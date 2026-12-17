@@ -1,96 +1,109 @@
-"""Bake Natural Earth's 1:10m Admin 0 (without lakes) into browser Path2D data."""
+"""Bake Natural Earth's 1:10m Admin 0 (without lakes) into globe geometry."""
 
 import json
 import sys
+import subprocess
 from pathlib import Path
 
 import geopandas as gpd
 import shapely as geo
+from shapely.geometry import mapping
 from pyproj import Geod
 
 ROOT = Path(__file__).resolve().parents[1]
-# 193 UN members, the two observer states, Kosovo and Taiwan.
-EXTRA = "CHN ISR PSX FRA KOS FIN DNK NLD GBR USA VAT AUS TWN NZL".split()
+# 193 UN members, the two observer states and Kosovo.
+EXTRA = "CHN ISR PSX FRA KOS FIN DNK NLD GBR USA VAT AUS NZL".split()
 GROUPS = {
-    "SOM": ["SOL"], "CYP": ["CYN", "CNM", "ESB", "WSB"], "CHN": ["HKG", "MAC"],
+    "SOM": ["SOL"], "CYP": ["CYN", "CNM", "ESB", "WSB"], "CHN": ["HKG", "MAC", "TWN"], "DNK": ["GRL"],
     "FIN": ["ALD"], "KAZ": ["KAB"], "CUB": ["USG"],
 }
 NAMES = {
     "CN": "China", "CZ": "Czechia", "US": "United States", "FM": "Micronesia",
     "CI": "Côte d’Ivoire", "CV": "Cabo Verde", "TL": "Timor-Leste",
 }
-# Integer units in a Robinson projection, with the origin at 0° latitude/longitude.
-UNITS_PER_METRE = 1 / 500
 ELLIPSOID = Geod(ellps="WGS84")
 
 
-def polygons(geometry):
-    return [p for p in geo.get_parts(geo.make_valid(geometry)) if p.geom_type == "Polygon"]
-
-
-def simplify(part, tolerance):
-    # Avoid collapsing atolls or very small enclaves to a single point.
-    return part.simplify(min(tolerance, part.area ** .5 * .08))
-
-
-def path(parts, tolerance):
-    commands = []
-    for part in parts:
-        simple = simplify(part, tolerance)
-        for ring in [simple.exterior, *simple.interiors]:
-            if part.area < 150:
-                points = [f"{x:.2f} {y:.2f}" for x, y in ring.coords[:-1]]
-                commands.append("M" + " ".join(points) + "z")
-                continue
-            points = [(round(x), round(y)) for x, y in ring.coords[:-1]]
-            # Relative coordinates keep neighboring vertices compact.
-            commands.append("M%d %dl" % points[0])
-            commands.append(" ".join(f"{x-u} {y-v}" for (u, v), (x, y) in zip(points, points[1:])))
-            commands.append("z")
-    return "".join(commands)
+def tile_shapes(regions, detailed):
+    """Only the close-up level needs spatial partitioning."""
+    if not detailed:
+        return [(None, regions)]
+    cells = []
+    shapes = list(regions.values())
+    keys = list(regions)
+    tree = geo.STRtree(shapes)
+    for lon in range(-180, 180, 10):
+        for lat in range(-90, 90, 10):
+            box = geo.box(lon, lat, lon + 10, lat + 10)
+            clipped = {}
+            for i in sorted(tree.query(box)):
+                cut = geo.intersection(shapes[i], box)
+                parts = [p for p in geo.get_parts(cut) if p.geom_type == "Polygon" and p.area]
+                if parts:
+                    clipped[keys[i]] = geo.MultiPolygon(parts)
+            if clipped:
+                cells.append(([lon + 5, lat + 5], clipped))
+    return cells
 
 
 def main(archive):
-    source = gpd.read_file(archive).set_index("ADM0_A3").drop("ATA")
-    projected = source.to_crs("+proj=robin +datum=WGS84").geometry.scale(
-        UNITS_PER_METRE, -UNITS_PER_METRE, origin=(0, 0)
-    )
-    countries = []
+    source = gpd.read_file(archive).set_index("ADM0_A3")
+    shapes = source.geometry.make_valid()
+    assert geo.coverage_is_valid(shapes.values)
+    land = geo.coverage_union_all(shapes.values)
+    islands = geo.STRtree(geo.get_parts(land))
+    countries, groups = [], {}
     for code, row in source.iterrows():
         if code not in EXTRA and (row.TYPE not in ("Sovereign country", "Sovereignty")
-                                  or code in ("SOL", "CYN")):
+                                  or code in ("SOL", "CYN", "TWN", "GRL")):
             continue
-        codes = [code, *GROUPS.get(code, [])]
-        # Rank using geodesic area before projection or simplification.
-        area = sum(abs(ELLIPSOID.geometry_area_perimeter(p)[0])
-                   for c in codes for p in polygons(source.loc[c].geometry)) / 1e6
-        parts = [p for c in codes for p in polygons(projected[c])]
-        main_part = max(parts, key=lambda p: p.area)
-        focus = geo.maximum_inscribed_circle(simplify(main_part, 5), tolerance=.02).coords[0]
-        # Retain small islands, including the atolls of Pacific microstates.
-        keep = [p for p in parts if p.area >= min(25, main_part.area * .01)]
         iso = row.ISO_A2_EH
-        countries.append(dict(id=iso, name=NAMES.get(iso, row.NAME_EN), area=round(area, 2),
-                              focus=[round(v, 2) for v in focus], path=path(keep, 5)))
-    assert len(countries) == len({c["id"] for c in countries}) == 197
+        codes = [code, *GROUPS.get(code, [])]
+        groups[iso] = codes
+        # Rank by geodesic area before any simplification.
+        parts = geo.get_parts(geo.coverage_union_all(shapes.loc[codes].values))
+        area = sum(abs(ELLIPSOID.geometry_area_perimeter(p)[0]) for p in parts) / 1e6
+        main_part = max(geo.get_parts(shapes[code]), key=lambda p: p.area)
+        circle = geo.maximum_inscribed_circle(main_part, tolerance=.0001)
+        focus = circle.coords[0]
+        country = dict(id=iso, name=NAMES.get(iso, row.NAME_EN), area=round(area, 2),
+                       focus=[round(v, 6) for v in focus])
+        # Keep a minimum visible size for tiny island nations. Never mark an
+        # inland country or a state that shares its main landmass with others.
+        if circle.length < 2:
+            index, = islands.query(geo.Point(focus), predicate="within")
+            if islands.geometries[index].equals(main_part):
+                country["islandRadius"] = round(circle.length, 5)
+        countries.append(country)
+    assert len(countries) == len(groups) == 196
     countries.sort(key=lambda c: -c["area"])
+    # Keep non-playable areas on the globe, including Antarctica.
+    grouped = {code for codes in groups.values() for code in codes}
+    groups.update({code: [code] for code in source.index if code not in grouped})
 
-    # Dissolve the original, shared edges *before* simplifying. No seams or
-    # hover targets can reveal a country on the unanswered map.
-    land = geo.union_all([geo.make_valid(g) for g in projected])
-    parts = [p for p in geo.get_parts(land) if p.geom_type == "Polygon"]
-    # Preserve tiny states at both levels of detail.
-    focus_points = geo.MultiPoint([c["focus"] for c in countries])
-    keep = [p for p in parts if p.area > 25 or p.distance(focus_points) < 1]
-    data = dict(
-        coast=path([p for p in keep if p.area > 350 or p.distance(focus_points) < 1], 30),
-        detail=path(keep, 5),
-        countries=countries,
-    )
-    output = ROOT / "assets/world.js"
-    output.write_text("// Generated by scripts/build_map.py from Natural Earth 5.1.1.\n"
-                      "const world = " + json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-                      + ";\n", encoding="utf-8")
+    # Shared edges are simplified once across all features at each scale.
+    # D3 expects clockwise exterior rings for spherical polygons.
+    levels = []
+    for tolerance, minimum in [(.32, .08), (.065, .0015), (.007, 0)]:
+        simplified = dict(zip(source.index, geo.coverage_simplify(shapes.values, tolerance)))
+        regions = {}
+        for key, codes in groups.items():
+            region = geo.coverage_union_all([simplified[c] for c in codes])
+            parts = geo.get_parts(region)
+            largest = max(parts, key=lambda p: p.area)
+            keep = [p for p in parts if p.area > minimum or p is largest]
+            regions[key] = geo.MultiPolygon(keep)
+        tiles = []
+        for center, pieces in tile_shapes(regions, minimum == 0):
+            features = []
+            for key, part in pieces.items():
+                shape = geo.orient_polygons(part, exterior_cw=True)
+                features.append(dict(type="Feature", id=key, geometry=mapping(shape)))
+            tiles.append(dict(center=center, regions=dict(type="FeatureCollection", features=features)))
+        levels.append(tiles)
+
+    subprocess.run(["node", ROOT / "scripts/pack_map.cjs"], check=True, text=True,
+                   input=json.dumps(dict(countries=countries, levels=levels)))
 
 
 if __name__ == "__main__":

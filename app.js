@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector)
-const map = new WorldMap($('#map'), $('#land'), world, guess)
+const map = new Globe($('#map'), world, guess)
 const promptCard = $('.prompt')
 const skipButton = $('#skip')
 const endButton = $('#end')
@@ -65,7 +65,7 @@ function next() {
   promptCard.className = 'prompt'
   if (!round.target) return finish()
   skipButton.disabled = round.queue.length < 2
-  $('#instruction').textContent = 'Find on the map'
+  $('#instruction').textContent = 'Find on the globe'
   $('#flag').className = 'flag:' + round.target.id
   $('#country').textContent = round.target.name
   $('#country').className = round.target.name.length > 13 ? 'long' : ''
@@ -95,7 +95,7 @@ function start(countries) {
 }
 
 function guess(point, touch) {
-  if (feedbackTimer || ended || $('dialog[open]')) return
+  if (feedbackTimer || ended || $('dialog[open]') || !map.canGuess(point)) return
   const country = round.target
   const correct = map.hit(country, point, touch)
   started = true
@@ -143,7 +143,7 @@ function finish() {
   $('#best').hidden = true
   if (!remaining && round.total === world.countries.length) {
     try {
-      const key = 'borderless.best'
+      const key = 'borderless.best.' + round.total
       let best = JSON.parse(localStorage.getItem(key))
       if (!best || round.found > best.score || (round.found === best.score && seconds() < best.time)) {
         best = { score: round.found, time: seconds() }

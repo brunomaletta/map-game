@@ -5,22 +5,50 @@ const { pathToFileURL } = require('node:url')
 const { resolve } = require('node:path')
 
 const url = pathToFileURL(resolve(process.argv[2] || __dirname + '/../index.html')).href
+const errors = []
 
-async function check(browser) {
-  const page = await browser.newPage({ viewport: {width: 1280, height: 720} })
-  const errors = []
+async function openGame(browser, options) {
+  const page = await browser.newPage(options)
+  page.setDefaultTimeout(10000)
   page.on('pageerror', e => errors.push(e.message))
   page.on('request', r => {
     if (/^https?:/.test(r.url())) errors.push('Unexpected network request ' + r.url())
   })
   await page.goto(url)
-  await page.waitForFunction(() => map.w && document.fonts.status === 'loaded')
-  const targetPosition = () => page.evaluate(() => {
-    const [x,y] = map.project(round.target.focus)
-    return [x, y + map.canvas.getBoundingClientRect().top]
-  })
+  await page.waitForFunction(() => map.land && document.fonts.status === 'loaded')
+  return page
+}
+
+async function check(browser) {
+  const page = await openGame(browser, { viewport: {width: 1280, height: 720} })
+  const click = async coords => {
+    const position = await page.evaluate(coords => {
+      const [x,y] = map.project(coords)
+      return [x, y + map.canvas.getBoundingClientRect().top]
+    }, coords)
+    await page.mouse.click(...position)
+  }
+  const view = async (center, zoom = 1) => {
+    await page.evaluate(({center, zoom}) => {
+      map.center = center
+      map.zoom = zoom
+      map.update()
+    }, {center, zoom})
+    await page.waitForFunction(() => !map.request && !map.settle)
+  }
+  const prompt = async id => {
+    await page.evaluate(id => {
+      round.queue.sort((a,b) => +(b.id === id) - +(a.id === id))
+      next()
+    }, id)
+  }
+  const ready = () => page.waitForFunction(() => !feedbackTimer && !map.request && !map.settle)
   const original = await page.textContent('#country')
-  assert.equal(await page.textContent('#time'), '00:00')
+  await click([-27, 30]) // Atlantic
+  await click([33, -1]) // Lake Victoria
+  await page.mouse.click(40, 120) // space
+  assert.equal(await page.evaluate(() => !started && !round.answers.length), true)
+  assert.equal(await page.textContent('#country'), original)
   await page.click('#skip')
   assert.notEqual(await page.textContent('#country'), original)
   assert.equal(await page.evaluate(() => round.queue.at(-1).name), original)
@@ -29,73 +57,105 @@ async function check(browser) {
   await page.waitForTimeout(1100)
   assert.equal(await page.textContent('#time'), clock)
   await page.keyboard.press('Escape')
-  await page.click('#plus')
-  await page.mouse.move(320, 310)
+  await page.mouse.move(640, 325)
   await page.mouse.down()
-  await page.mouse.move(420, 390, {steps: 6})
+  await page.mouse.move(760, 355, {steps: 6})
   await page.mouse.up()
-  assert.equal(await page.evaluate(() => map.zoom > 1 && map.center[0] < 0 && !round.answers.length), true)
+  await ready()
+  assert.ok(await page.evaluate(() => map.center[0] < 0 && !round.answers.length))
+  await page.click('#plus')
+  await ready()
+  assert.ok(await page.evaluate(() => map.zoom > 1))
   await page.click('#fit')
-  await page.mouse.click(...await targetPosition())
+  await ready()
+  assert.ok(await page.evaluate(() => map.zoom === 1 && !map.project([145,-30])))
+  console.log('Passed water, empty space, globe rotation, zoom, skip and timer checks')
+
+  await prompt('FR')
+  await click([2, 47])
+  await ready()
   assert.equal(await page.textContent('#found'), '1')
-  await page.waitForFunction(() => !feedbackTimer)
-  const [tx] = await targetPosition()
-  const oceanX = tx > 640 ? 40 : 1240
-  await page.mouse.move(oceanX, 125)
-  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -800)
-  await page.waitForFunction(() => map.zoom > 4)
-  await page.mouse.click(oceanX, 125)
-  await page.waitForSelector('#marker')
+  await prompt('ES')
+  await click([2, 47]) // already green
+  assert.equal(await page.textContent('#country'), 'Spain')
+  assert.equal(await page.evaluate(() => round.answers.length), 1)
+  await click([10, 52]) // incorrect, Spain becomes coral
+  await ready()
   assert.equal(await page.textContent('#missed'), '1')
-  assert.equal(await page.evaluate(() => map.zoom), 1)
-  const missed = await page.textContent('#country')
+  await click([-4, 40]) // already coral
+  await click([-20, 20]) // ocean
+  assert.equal(await page.evaluate(() => round.answers.length), 2)
+  const borders = await page.evaluate(() => {
+    const edges = ids => map.level.borders(new Set(ids)).coordinates
+    return [edges(['ES']).length, edges(['ES','FR']).length > 0, edges(['FR','BR']).length > 0]
+  })
+  assert.deepEqual(borders, [0, true, true])
+  await prompt('AU')
+  await click([10,52])
+  await page.waitForFunction(() => !map.flight && map.project([135,-25]))
+  await ready()
+  assert.equal(await page.textContent('#missed'), '2')
+  console.log('Passed colored-region protection, shared borders and far-side reveal')
+
+  for (const [id, island, mainland] of [
+    ['CN', [120.96,23.8], [110,35]], ['DK', [-42,73], [9.3,56]]
+  ]) {
+    await view(island, 12)
+    await prompt(id)
+    await click(island)
+    await ready()
+    assert.ok(await page.evaluate(() => round.answers.at(-1).correct))
+    await view(mainland, 12)
+    assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
+    await view(island)
+    assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
+  }
+  assert.equal(await page.textContent('#found'), '3')
   await page.click('#end')
   await page.click('#finish')
-  assert.equal(await page.textContent('#score'), '1 / 197')
+  assert.equal(await page.textContent('#score'), '3 / 196')
   await page.click('#practice')
-  assert.equal(await page.textContent('#country'), missed)
-  assert.ok(await page.isDisabled('#skip'))
-  await page.mouse.click(...await targetPosition())
-  await page.waitForSelector('#results[open]')
-  assert.equal(await page.textContent('#score'), '1 / 1')
-  await page.click('#restart')
-  assert.equal(await page.textContent('#found'), '0')
-  console.log('Passed controls, scoring, timer pause, map gestures and missed-country replay')
+  assert.deepEqual(await page.evaluate(() => round.queue.map(c => c.id).sort()), ['AU','ES'])
+  await page.evaluate(() => start(world.countries))
+  await ready()
+  console.log('Passed both island groupings, area selection and missed-country replay')
 
-  // Fast-forward only the inter-guess delay. Use real Canvas hit tests at
-  // the camera's default position and check each precise country interior.
+  // Center each country on the globe and use actual projected paths for a
+  // complete round. Fast-forward only the delay between guesses.
   const result = await page.evaluate(() => {
     const failures = []
     $('#sound').click()
-    map.ctx.save()
-    map.ctx.resetTransform()
-    for (const c of world.countries) {
-      if (!map.ctx.isPointInPath(map.shapes.get(c.id), ...c.focus, 'evenodd')) failures.push(c.name)
-    }
-    map.ctx.restore()
+    map.zoom = 40
     for (let i = 0; i < world.countries.length; i++) {
-      const xy = map.project(round.target.focus)
-      const point = map.unproject(xy.map(Math.round))
-      const el = document.elementFromPoint(xy[0], xy[1] + map.canvas.getBoundingClientRect().top)
-      if (el !== map.canvas || !map.hit(round.target, point, false)) failures.push(round.target.name)
-      guess(point, false)
+      const target = round.target
+      map.center = target.focus
+      map.orient()
+      map.draw()
+      const count = round.answers.length
+      guess(map.origin, false)
+      if (round.answers.length === count || !round.answers.at(-1).correct) {
+        failures.push(target.id)
+        if (round.answers.length === count) round.answer(false)
+      }
       next()
     }
     return { failures, score: $('#score').textContent, history: $('#best').textContent }
   })
   assert.deepEqual(result.failures, [])
-  assert.equal(result.score, '197 / 197')
-  assert.match(result.history, /197 \/ 197/)
+  assert.equal(result.score, '196 / 196')
+  assert.match(result.history, /196 \/ 196/)
   await page.click('#results [data-close]')
   await page.click('#skip')
-  assert.equal(await page.evaluate(() => round.queue.length), 197)
-  console.log('Passed all 197 country positions, full round, best score and restart')
+  assert.equal(await page.evaluate(() => round.queue.length), 196)
+  console.log('Passed all 196 country positions, full round, best score and restart')
 
-  const phone = await browser.newPage({
+  const phone = await openGame(browser, {
     isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2
   })
-  phone.on('pageerror', e => errors.push(e.message))
-  await phone.goto(url)
+  await phone.evaluate(() => {
+    round.queue.sort((a,b) => +(b.id === 'DZ') - +(a.id === 'DZ'))
+    next()
+  })
   const [x, y] = await phone.evaluate(() => {
     const [x, y] = map.project(round.target.focus)
     return [x, y + map.canvas.getBoundingClientRect().top]

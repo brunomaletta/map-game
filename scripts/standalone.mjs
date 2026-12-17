@@ -15,6 +15,6 @@ let html = read('index.html')
     return ''
   })
 
-const credits = ['Made with Natural Earth.', read('assets/flags-LICENSE.txt'), read('assets/outfit-LICENSE.txt')]
+const credits = ['Made with Natural Earth.', read('assets/geo-LICENSE.txt'), read('assets/flags-LICENSE.txt'), read('assets/outfit-LICENSE.txt')]
 html = html.replace('</body>', () => scripts.join('\n') + '\n<!--\n' + credits.join('\n') + '\n-->\n</body>')
 writeFileSync(process.argv[2] || 'Borderless.html', html)

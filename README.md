@@ -1,11 +1,12 @@
 # Borderless
 
-Find 197 countries on a world map with no internal borders. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+Find 196 countries on a globe that starts with all borders hidden. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
 
 ## Play
 
-- Click or tap the named country once. A correct answer turns green. A miss reveals the target in coral.
-- Use the wheel or pinch to zoom. Drag to pan. The map controls also work with `+`, `-`, the arrow keys and `Home`.
+- Click or tap the named country once. A correct answer turns green. A miss reveals the target in coral and turns the globe if needed.
+- Clicks on water, empty space or previously colored countries do not count. A shared border appears once both neighbors have been answered.
+- Use the wheel or pinch to zoom. Drag to rotate the globe. The map controls also work with `+`, `-`, the arrow keys and `Home`.
 - **Skip** or `S` moves the current country to the back of the queue without a penalty.
 - The clock starts with the first guess or skip. Opening help or switching tabs pauses it.
 - **End game** shows results without counting unplayed countries as misses. **Retry missed** starts a shorter round with just the misses. Completed world rounds have a personal best stored in the browser, ranked by score and then time.
@@ -16,12 +17,15 @@ Find 197 countries on a world map with no internal borders. Open [index.html](in
 
 ## Map and assets
 
-The set covers 193 UN members, Palestine, Vatican City, Kosovo and Taiwan. The map uses a Robinson projection. [Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Unlisted territories can appear as land without a separate prompt. Small targets get limited extra click or tap room that shrinks as you zoom in.
+The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. For this game, clicks on Taiwan count for China and clicks on Greenland count for Denmark. Each group gets a single prompt, color and combined area for the shuffle.
 
-The background uses a merged land shape, so neither antialiasing nor hovering can reveal unanswered borders. The game tests guesses against separate country paths and paints answered countries on a second canvas. The area calculation uses the unprojected shapes on the WGS84 ellipsoid.
+[Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Unlisted territories can appear as land without a separate prompt. Small targets get limited extra click or tap room that shrinks as you zoom in.
 
+The globe rotates spherical coordinates with [D3 Geo](https://d3js.org/d3-geo/projection). The renderer supersamples the stationary view, draws higher-detail geometry as you zoom and only processes nearby tiles at close range. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
+
+- D3 Geo, D3 Array, InternMap and TopoJSON Client are bundled locally in [geo.js](assets/geo.js) with [licenses](assets/geo-LICENSE.txt).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) from `@fontsource-variable/outfit` 5.3.1, [SIL Open Font License](assets/outfit-LICENSE.txt).
-- [Country Flag Icons](https://github.com/catamphetamine/country-flag-icons) 1.6.20, [MIT license](assets/flags-LICENSE.txt). The stylesheet includes only the 197 flags used by the game.
+- [Country Flag Icons](https://github.com/catamphetamine/country-flag-icons) 1.6.20, [MIT license](assets/flags-LICENSE.txt). The stylesheet includes only the 196 flags used by the game.
 
 ## Development
 
@@ -31,7 +35,7 @@ Run the game logic and dataset checks with Node.js 22 or later.
 node tests/game.test.js
 ```
 
-The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 197 target positions and touch controls.
+The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 196 target positions and touch controls.
 
 ```sh
 npm install --no-save --no-package-lock playwright-core@1.66.0
@@ -48,6 +52,14 @@ node tests/browser.cjs Borderless.html
 The prebuilt [world data](assets/world.js) is checked in. To regenerate it from Natural Earth 5.1.1, use Python with GeoPandas 1.1, Shapely 2.1, PyProj 3.7 and Pyogrio 0.12 in your environment.
 
 ```sh
+npm install --no-save --no-package-lock topojson-server@3.0.1 topojson-client@3.1.0
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries_lakes.zip -o /tmp/countries.zip
 python3 scripts/build_map.py /tmp/countries.zip
+```
+
+To rebuild the offline geography library, use the following commands.
+
+```sh
+npm install --no-save --no-package-lock d3-geo@3.1.2 d3-array@3.2.5 internmap@2.0.3 topojson-client@3.1.0 esbuild@0.28.2
+npx esbuild scripts/vendor.mjs --bundle --minify --global-name=geo --outfile=assets/geo.js
 ```

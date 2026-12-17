@@ -6,19 +6,27 @@ const { runInNewContext } = require('node:vm')
 const { Round, deal, formatTime } = require('../game.js')
 
 const asset = file => readFileSync(join(__dirname, '..', 'assets', file), 'utf8')
-const countries = runInNewContext(asset('world.js') + '\nworld.countries')
+const { countries, levels } = runInNewContext(asset('world.js') + '\nworld')
 const ids = cards => Array.from(cards, c => c.id)
 
 test('every country has a unique code, geometry, area, focus and flag', () => {
-  assert.equal(countries.length, 197)
-  assert.equal(new Set(ids(countries)).size, 197)
+  assert.equal(countries.length, 196)
+  assert.equal(new Set(ids(countries)).size, 196)
   const flags = asset('flags.css')
   for (const country of countries) {
     assert.ok(country.area > 0 && country.name)
-    assert.match(country.path, /^M.*z$/)
+    for (const tiles of levels) {
+      assert.ok(tiles.some(t => t.topology.objects.regions.geometries.some(g => g.id === country.id)))
+    }
     assert.ok(country.focus.length === 2 && country.focus.every(Number.isFinite))
     assert.ok(flags.includes('.flag\\:' + country.id + '{'), country.name)
   }
+})
+
+test('grouped regions share prompts and contribute to the total area', () => {
+  assert.ok(!ids(countries).some(id => ['GL', 'TW'].includes(id)))
+  assert.ok(countries.find(c => c.id === 'CN').area > 9400000)
+  assert.ok(countries.find(c => c.id === 'DK').area > 2000000)
 })
 
 test('area determines the order when the random offsets are equal', () => {
@@ -37,7 +45,7 @@ test('deals vary, contain no repeats, and favor larger countries early', () => {
     const order = deal(countries, random)
     assert.deepEqual(ids(order).sort(), ids(countries).sort())
     first.add(order[0].id)
-    for (const [j, pos] of [0, 98, 196].entries()) averages[j] += ranks.get(order[pos].id) / 200
+    for (const [j, pos] of [0, 98, 195].entries()) averages[j] += ranks.get(order[pos].id) / 200
   }
   assert.ok(first.size > 10)
   assert.ok(averages[0] < 20 && averages[2] > 176)

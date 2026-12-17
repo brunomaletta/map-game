@@ -1,34 +1,54 @@
-// Natural Earth geometry is stored in projected units of 500 m at map scale.
-// Drawing and hit testing share the same camera. Only the merged coastline
-// and already scored answers are painted. No hover geometry is exposed.
+// All positions on the globe are longitude/latitude pairs in degrees.
+// Projected paths use CSS pixels so drawing and picking share a coordinate system.
 const MAX_ZOOM = 100
+const DEG = Math.PI / 180
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
+const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180
+const HOME = [13, 18]
 
-function graticule() {
-  // Half-width and distance from the equator every 5° on the Robinson map.
-  const radii = [34012,33964,33855,33672,33406,33093,32651,32063,31345,30481,
-    29519,28400,27162,25839,24441,22897,21131,19461,18101]
-  const heights = [0,1070,2139,3209,4278,5348,6417,7487,8553,9610,
-    10654,11677,12672,13633,14551,15415,16205,16838,17250]
-  const lines = new Path2D()
-  for (let j = -18; j <= 18; j += 3) {
-    const y = Math.sign(j) * heights[Math.abs(j)]
-    lines.moveTo(-75000, y)
-    lines.lineTo(75000, y)
-  }
-  for (let i = -24; i <= 24; i++) {
-    lines.moveTo(radii[18] * i / 12, -17250)
-    for (let j = -17; j <= 18; j++) {
-      lines.lineTo(radii[Math.abs(j)] * i / 12, Math.sign(j) * heights[Math.abs(j)])
+function geography(topology) {
+  const { land, regions } = topology.objects
+  const features = geo.feature(topology, regions).features
+  return {
+    land: geo.feature(topology, land),
+    countries: new Map(features.map(f => [f.id, f])),
+    borders(played) {
+      return geo.mesh(topology, regions, (a, b) =>
+        a !== b && played.has(a.id) && played.has(b.id))
     }
   }
-  return lines
+}
+
+function visibleGeography(tiles, center, extent) {
+  // Each detailed cell spans 10 degrees. Eight degrees covers its corners.
+  const visible = tiles.filter(t => !t.center || geo.geoDistance(center, t.center) <= extent + 8*DEG)
+    .map(t => t.decoded ??= geography(t.topology))
+  if (visible.length === 1) return visible[0]
+  const collection = features => ({ type: 'FeatureCollection', features })
+  return {
+    land: collection(visible.map(t => t.land)),
+    countries: {
+      get(id) { return collection(visible.map(t => t.countries.get(id)).filter(Boolean)) }
+    },
+    borders(played) {
+      return { type: 'GeometryCollection', geometries: visible.map(t => t.borders(played)) }
+    }
+  }
 }
 
 function addPaperTexture() {
   const tile = document.createElement('canvas')
-  tile.width = tile.height = 180
   const ctx = tile.getContext('2d')
+  tile.width = 641
+  tile.height = 557
+  for (let i = 0; i < 170; i++) {
+    ctx.fillStyle = 'rgba(212,239,255,' + (.16 + Math.random() * .59) + ')'
+    ctx.beginPath()
+    ctx.arc(Math.random()*tile.width, Math.random()*tile.height, .35 + Math.random()**4, 0, 2*Math.PI)
+    ctx.fill()
+  }
+  document.querySelector('#sky').style.setProperty('--stars', 'url(' + tile.toDataURL() + ')')
+  tile.width = tile.height = 180
   const pixels = ctx.createImageData(tile.width, tile.height)
   for (let i = 0; i < pixels.data.length; i += 4) {
     const n = Math.random() * 255
@@ -38,21 +58,20 @@ function addPaperTexture() {
   document.querySelector('#grain').style.backgroundImage = 'url(' + tile.toDataURL() + ')'
 }
 
-class WorldMap {
-  constructor(canvas, land, data, onGuess) {
+class Globe {
+  constructor(canvas, data, onGuess) {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')
-    this.land = land.getContext('2d')
-    this.coast = new Path2D(data.coast)
-    this.detail = new Path2D(data.detail)
-    this.grid = graticule()
-    this.shapes = new Map(data.countries.map(c => [c.id, new Path2D(c.path)]))
+    this.buffer = document.createElement('canvas').getContext('2d')
+    this.projection = geo.geoOrthographic().precision(.2)
+    this.grid = geo.geoGraticule().step([15, 15])()
+    this.data = data
+    this.islands = data.countries.filter(c => c.islandRadius)
     this.answers = []
-    this.zoom = 1
-    this.center = [0, -2400]
     this.onGuess = onGuess
     this.marker = document.querySelector('#marker')
     this.errorMark = document.querySelector('#errorMark')
+    this.reset()
     addPaperTexture()
     this.bindControls()
     new ResizeObserver(() => this.resize()).observe(canvas)
@@ -62,191 +81,282 @@ class WorldMap {
   resize() {
     this.w = this.canvas.clientWidth
     this.h = this.canvas.clientHeight
-    this.dpr = Math.min(window.devicePixelRatio, 2)
-    for (const layer of [this.canvas, this.land.canvas]) {
-      layer.width = Math.round(this.w * this.dpr)
-      layer.height = Math.round(this.h * this.dpr)
-    }
     const dock = document.querySelector('.dock')
-    const reserved = dock.offsetHeight + parseFloat(getComputedStyle(dock).bottom)
-    this.mapHeight = Math.max(100, this.h - reserved)
-    this.base = Math.min(this.w / 70500, this.mapHeight / 30500)
+    const room = this.h - dock.offsetHeight - parseFloat(getComputedStyle(dock).bottom)
+    this.origin = [this.w / 2, room / 2]
+    this.base = Math.max(1, Math.min(this.w, room) * .465)
+    const sky = document.querySelector('#sky')
+    sky.style.setProperty('--cy', this.origin[1] + 'px')
+    sky.style.setProperty('--radius', this.base + 'px')
+    // Supersample on standard displays and keep a bounded scratch surface
+    // even on large, high-density screens.
+    const dpr = Math.min(devicePixelRatio, 3)
+    const extra = clamp(Math.sqrt(12000000 / (this.w * this.h)) / dpr, 1, 2)
+    for (const [layer, ratio] of [[this.canvas, dpr], [this.buffer.canvas, dpr * extra]]) {
+      layer.width = Math.round(this.w * ratio)
+      layer.height = Math.round(this.h * ratio)
+    }
     this.update()
   }
 
-  get scale() { return this.zoom * this.base }
-  get origin() { return [this.w / 2, this.mapHeight / 2] }
-
-  project([x, y]) {
-    return [this.w / 2 + (x - this.center[0]) * this.scale,
-      this.mapHeight / 2 + (y - this.center[1]) * this.scale]
-  }
-
-  unproject([x, y]) {
-    return [(x - this.w / 2) / this.scale + this.center[0],
-      (y - this.mapHeight / 2) / this.scale + this.center[1]]
-  }
+  get radius() { return this.base * this.zoom }
 
   reset() {
+    this.flight = null
+    this.center = [...HOME]
     this.zoom = 1
-    this.center = [0, -2400]
-    this.update()
+    if (this.origin) this.update()
+  }
+
+  orient() {
+    this.projection.translate(this.origin).scale(this.radius)
+      .rotate([-this.center[0], -this.center[1]])
+  }
+
+  project(location) {
+    if (geo.geoDistance(this.center, location) > Math.PI / 2) return null
+    return this.projection(location)
+  }
+
+  onScreen(point) {
+    return point && point[0] >= 0 && point[0] <= this.w && point[1] >= 0 && point[1] <= this.h
   }
 
   move(from, to, factor = 1) {
-    const before = this.unproject(from)
+    this.flight = null
+    const [cx, cy] = this.origin
+    const inside = Math.hypot(from[0] - cx, from[1] - cy) < this.radius
+    const anchor = inside && this.projection.invert(from)
+    const oldRadius = this.radius
     this.zoom = clamp(this.zoom * factor, 1, MAX_ZOOM)
-    if (this.zoom === 1) return this.reset()
-    const after = this.unproject(to)
-    this.center = this.center.map((v, i) => v + before[i] - after[i])
-    // Drawing complex coastline strokes is expensive while moving. Paint
-    // the raised edge once the camera comes to rest.
+    const u = (to[0] - cx) / this.radius
+    const v = (cy - to[1]) / this.radius
+    const z = Math.sqrt(Math.max(0, 1 - u*u - v*v))
+    // Keep the point under the pointer fixed as a zoom or drag rotates
+    // the sphere. Outside the limb, use the drag distance instead.
+    const sinLat = anchor && Math.sin(anchor[1] * DEG)
+    const span = Math.hypot(v, z)
+    if (anchor && z > .05 && Math.abs(sinLat) < span) {
+      const phi = Math.asin(sinLat / span) - Math.atan2(v, z)
+      const delta = Math.atan2(u, z * Math.cos(phi) - v * Math.sin(phi))
+      if (Math.abs(phi / DEG - this.center[1]) < 75 && Math.abs(phi) <= Math.PI / 2) {
+        this.center = [wrap(anchor[0] - delta / DEG), phi / DEG]
+      } else {
+        this.drag(from, to, oldRadius)
+      }
+    } else {
+      this.drag(from, to, oldRadius)
+    }
     clearTimeout(this.settle)
     this.settle = setTimeout(() => {
       this.settle = null
       this.update()
-    }, 110)
+    }, 100)
     this.update()
   }
 
-  update(cameraChanged = true) {
-    // Keep the land layer when painting a guess or clearing a marker.
-    if (cameraChanged) this.landDirty = true
-    this.center[0] = clamp(this.center[0], -34012, 34012)
-    this.center[1] = clamp(this.center[1], -16600, 12000)
-    if (!this.request) {
-      this.request = requestAnimationFrame(() => {
-        this.request = null
-        this.draw()
-      })
+  drag(from, to, radius) {
+    const [lon, lat] = this.center
+    const scale = radius * DEG
+    this.center = [
+      wrap(lon - (to[0] - from[0]) / (scale * Math.max(.28, Math.cos(lat * DEG)))),
+      clamp(lat + (to[1] - from[1]) / scale, -90, 90)
+    ]
+  }
+
+  flyTo(location) {
+    const zoom = Math.min(this.zoom, 1.6)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.center = location.slice()
+      this.zoom = zoom
+    } else {
+      this.flight = { start: performance.now(), from: this.center, to: location, zoom, initial: this.zoom }
     }
   }
 
-  prepare(ctx) {
-    const { dpr, scale } = this
-    const [x, y] = this.project([0, 0])
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, this.w, this.h)
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(scale, scale)
-  }
-
-  drawLand() {
-    const { land: ctx, scale, zoom } = this
-    this.prepare(ctx)
-    ctx.lineJoin = ctx.lineCap = 'round'
-    ctx.lineWidth = 1 / scale
-    const gridInk = ctx.createLinearGradient(0, -17300, 0, 17300)
-    gridInk.addColorStop(0, '#d3f7ff00')
-    gridInk.addColorStop(.1, '#d3f7ff20')
-    gridInk.addColorStop(.8, '#d3f7ff20')
-    gridInk.addColorStop(1, '#d3f7ff00')
-    ctx.strokeStyle = gridInk
-    ctx.stroke(this.grid)
-    if (zoom <= 2) this.drawWaves(ctx)
-
-    const coast = zoom > 2.5 ? this.detail : this.coast
-    // Shallow water, a small raised edge and a light paper surface.
-    if (!this.settle) {
-      const weight = Math.min(1, scale * 65)
-      for (const [width, color] of [[8, '#80e4dc30'], [3.8, '#9ce6db89']]) {
-        ctx.lineWidth = width * weight / scale
-        ctx.strokeStyle = color
-        ctx.stroke(coast)
+  update() {
+    this.orient()
+    if (this.request) return
+    this.request = requestAnimationFrame(now => {
+      this.request = null
+      if (this.flight) {
+        const { start, from, to, zoom, initial } = this.flight
+        const t = clamp((now - start) / 540, 0, 1)
+        const ease = t*t*(3 - 2*t)
+        this.center = [wrap(from[0] + ease * wrap(to[0] - from[0])), from[1] + ease * (to[1] - from[1])]
+        this.zoom = initial * (zoom / initial) ** ease
+        if (t === 1) this.flight = null
+        this.orient()
       }
-    }
-    ctx.save()
-    ctx.translate(0, Math.min(2.2 / scale, 145))
-    ctx.fillStyle = '#c6af83'
-    ctx.fill(coast, 'evenodd')
-    ctx.restore()
-    ctx.fillStyle = '#f9efcf'
-    ctx.fill(coast, 'evenodd')
-    ctx.restore()
-    this.landDirty = false
+      this.draw()
+      if (this.flight) this.update()
+    })
+  }
+
+  path(geometry) {
+    const path = new Path2D()
+    if (geometry) geo.geoPath(this.projection, path)(geometry)
+    return path
+  }
+
+  // Keep isolated islands visible without revealing any inland borders.
+  dot(path, country, answered) {
+    const size = country.islandRadius ?? Math.sqrt(country.area) / 111
+    const radius = answered ? 2.5 : 1.4
+    if (size * DEG * this.radius >= radius) return
+    const xy = this.project(country.focus)
+    if (!xy) return
+    path.moveTo(xy[0] + radius, xy[1])
+    path.arc(...xy, radius, 0, 2 * Math.PI, true)
   }
 
   draw() {
-    if (this.landDirty) this.drawLand()
-    const { ctx, scale, zoom } = this
-    this.prepare(ctx)
+    const moving = this.settle || this.flight
+    const extent = Math.asin(Math.min(1, Math.hypot(this.w / 2, this.h - this.origin[1]) / this.radius))
+    this.projection.clipAngle(Math.min(90, extent / DEG + 1))
+    const index = this.radius > 1700 && extent < 1 ? 2 : moving ? 0 : 1
+    this.level = visibleGeography(this.data.levels[index], this.center, extent)
+    const ctx = moving ? this.ctx : this.buffer
+    const [cx, cy] = this.origin
+    const r = this.radius
+    const ratio = ctx.canvas.width / this.w
+    ctx.setTransform(ratio, 0, 0, ctx.canvas.height / this.h, 0, 0)
+    ctx.clearRect(0, 0, this.w, this.h)
+    const disc = new Path2D()
+    disc.arc(cx, cy, r, 0, 2 * Math.PI)
+    ctx.save()
+    const ocean = ctx.createRadialGradient(cx - r*.28, cy - r*.34, 0, cx, cy, r)
+    ocean.addColorStop(0, '#36a6bb')
+    ocean.addColorStop(.65, '#1a809d')
+    ocean.addColorStop(1, '#145a7b')
+    ctx.fillStyle = ocean
+    ctx.fill(disc)
+    ctx.clip(disc)
+    ctx.lineJoin = ctx.lineCap = 'round'
+    ctx.lineWidth = 1
+    ctx.strokeStyle = '#d3f7ff32'
+    ctx.stroke(this.path(this.grid))
+
+    this.land = this.path(this.level.land)
+    this.dots = new Path2D()
+    for (const island of this.islands) this.dot(this.dots, island, false)
+    ctx.fillStyle = '#fff1cf'
+    ctx.fill(this.land, 'evenodd')
+    ctx.fill(this.dots)
+
+    this.played = new Map()
     for (const { country, correct } of this.answers) {
-      const shape = this.shapes.get(country.id)
+      const shape = this.path(this.level.countries.get(country.id))
+      const dot = new Path2D()
+      this.dot(dot, country, true)
       ctx.fillStyle = correct ? '#52d5a1' : '#ff8274'
       ctx.fill(shape, 'evenodd')
-      if (Math.sqrt(country.area) * scale < 2.5) {
-        ctx.beginPath()
-        ctx.arc(...country.focus, 2.5 / scale, 0, Math.PI * 2)
-        ctx.fill()
-      }
+      ctx.fill(dot)
+      this.played.set(country.id, { shape, dot })
     }
+    // Only arcs shared by two different answered countries qualify.
+    if (this.played.size > 1) {
+      ctx.strokeStyle = '#153a4bb5'
+      ctx.lineWidth = clamp(1 + Math.log2(this.zoom) * .14, 1, 2)
+      ctx.stroke(this.path(this.level.borders(this.played)))
+    }
+
+    // Directional light, darkened limb and a fine atmospheric rim.
+    const shade = ctx.createRadialGradient(cx - r*.32, cy - r*.38, r*.1, cx, cy, r)
+    shade.addColorStop(0, '#fff9d814')
+    shade.addColorStop(.53, '#08294400')
+    shade.addColorStop(.85, '#04244224')
+    shade.addColorStop(.98, '#05213b61')
+    shade.addColorStop(1, '#06213c7a')
+    ctx.fillStyle = shade
+    ctx.fill(disc)
+    const rim = ctx.createRadialGradient(cx, cy, r*.935, cx, cy, r)
+    rim.addColorStop(0, '#90efff00')
+    rim.addColorStop(.86, '#87e8ff36')
+    rim.addColorStop(1, '#adf5ffbd')
+    ctx.fillStyle = rim
+    ctx.fill(disc)
     ctx.restore()
+    if (!moving) {
+      const dst = this.ctx
+      dst.resetTransform()
+      dst.globalCompositeOperation = 'copy'
+      dst.imageSmoothingQuality = 'high'
+      dst.drawImage(ctx.canvas, 0, 0, this.canvas.width, this.canvas.height)
+      dst.globalCompositeOperation = 'source-over'
+      dst.setTransform(this.canvas.width / this.w, 0, 0, this.canvas.height / this.h, 0, 0)
+    }
     if (this.feedback) this.drawFeedback()
-    this.canvas.parentElement.classList.toggle('zoomed', zoom > 1)
-    document.querySelector('#plus').disabled = zoom === MAX_ZOOM
-    document.querySelector('#minus').disabled = zoom === 1
+    this.canvas.parentElement.classList.toggle('zoomed', this.zoom > 1)
+    document.querySelector('#plus').disabled = this.zoom >= MAX_ZOOM
+    document.querySelector('#minus').disabled = this.zoom <= 1
   }
 
-  drawWaves(ctx) {
-    if (this.w < 600) return
+  // Ignore empty space, water, lake holes and every answered region
+  // before applying any small-country assistance or starting the clock.
+  canGuess(point) {
+    if (Math.hypot(point[0] - this.origin[0], point[1] - this.origin[1]) > this.radius) return false
+    // A tap can arrive before the last drag/zoom frame. Always pick against
+    // the settled geometry at the current orientation, even for a quick tap.
+    if (!this.land || this.settle || this.request) {
+      clearTimeout(this.settle)
+      this.settle = null
+      this.draw()
+    }
+    const ctx = this.ctx
     ctx.save()
-    ctx.globalAlpha = Math.max(0, 2 - this.zoom) * .36
-    ctx.strokeStyle = '#b2e4ed'
-    ctx.lineWidth = 1.5
-    for (const [x, y] of [[-27800,-5600],[-25500,5800],[-7000,-6400],
-      [-4600,5300],[14900,6450],[30100,-4320],[20100,10150],[-18800,9000]]) {
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.scale(1 / this.scale, 1 / this.scale)
-      ctx.beginPath()
-      for (let i = 0; i < 2; i++) {
-        ctx.moveTo(-13 + i * 5, i * 5)
-        for (let j = 0; j < 3 - i; j++) {
-          const left = -13 + i * 5 + j * 9
-          ctx.bezierCurveTo(left + 3, i * 5 + 3, left + 6, i * 5 + 3, left + 9, i * 5)
-        }
+    ctx.resetTransform()
+    const contains = (shape, dot) =>
+      ctx.isPointInPath(shape, ...point, 'evenodd') || ctx.isPointInPath(dot, ...point)
+    let valid = contains(this.land, this.dots)
+    if (valid) {
+      for (const { shape, dot } of this.played.values()) {
+        if (contains(shape, dot)) { valid = false; break }
       }
-      ctx.stroke()
-      ctx.restore()
     }
     ctx.restore()
+    return valid
   }
 
   hit(country, point, touch) {
+    const shape = this.path(this.level.countries.get(country.id))
     const ctx = this.ctx
-    const shape = this.shapes.get(country.id)
     ctx.save()
     ctx.resetTransform()
     const inside = ctx.isPointInPath(shape, ...point, 'evenodd')
-    // Only small targets get extra room. Cap the geographic allowance so
-    // even a tiny screen can't turn a far-away guess into a correct answer.
-    const radius = (touch ? 10 : 5) / this.scale
-    const margin = clamp(radius - Math.sqrt(country.area) * .8, 0, touch ? 260 : 190)
+    const km = this.radius / 6371
+    const margin = clamp((touch ? 10 : 5) - Math.sqrt(country.area) * km * .4, 0, km * (touch ? 130 : 95))
     ctx.lineJoin = 'round'
-    ctx.lineWidth = 2 * margin
+    ctx.lineWidth = margin * 2
     const close = margin > 0 && ctx.isPointInStroke(shape, ...point)
     ctx.restore()
     return inside || close
   }
 
   reveal(country, correct, point) {
-    const focus = correct ? point : country.focus
-    const [x, y] = this.project(focus)
-    if (!correct && (x < 20 || x > this.w - 20 || y < 20 || y > this.mapHeight - 20)) {
-      this.reset()
-    }
-    this.feedback = { correct, point, focus }
+    const guess = this.projection.invert(point)
+    const focus = correct ? guess : country.focus
+    const xy = this.project(focus)
+    if (!correct && (!this.onScreen(xy) || xy[1] > this.origin[1]*2 ||
+        geo.geoDistance(this.center, focus) > 1.1)) this.flyTo(focus)
+    this.feedback = { correct, guess, focus }
     this.marker.textContent = (correct ? '✓ ' : '') + country.name
     this.marker.className = correct ? 'green reveal' : 'red reveal'
-    this.marker.hidden = false
-    this.errorMark.hidden = correct
-    this.update(false)
+    this.update()
   }
 
   drawFeedback() {
     const { ctx, feedback, marker, errorMark } = this
-    const [x, y] = this.project(feedback.focus)
+    const target = this.project(feedback.focus)
+    const guess = this.project(feedback.guess)
+    errorMark.hidden = feedback.correct || !this.onScreen(guess)
+    if (!errorMark.hidden) {
+      errorMark.style.left = guess[0] + 'px'
+      errorMark.style.top = guess[1] + 'px'
+    }
+    marker.hidden = !this.onScreen(target)
+    if (marker.hidden) return
+    const [x, y] = target
     ctx.beginPath()
     ctx.arc(x, y, 9, 0, 2 * Math.PI)
     ctx.strokeStyle = '#102737'
@@ -261,18 +371,13 @@ class WorldMap {
     marker.style.top = y + 'px'
     marker.style.setProperty('--arrow', (half + x - left) + 'px')
     marker.classList.toggle('below', y < marker.offsetHeight + 20)
-    if (!feedback.correct) {
-      const [px, py] = this.project(feedback.point)
-      errorMark.style.left = px + 'px'
-      errorMark.style.top = py + 'px'
-    }
   }
 
   clearFeedback() {
     if (!this.feedback) return
     this.feedback = null
     this.marker.hidden = this.errorMark.hidden = true
-    this.update(false)
+    this.update()
   }
 
   bindControls() {
@@ -293,7 +398,7 @@ class WorldMap {
       if (e.key === '+' || e.key === '=') zoom(1.7)
       else if (e.key === '-') zoom(1 / 1.7)
       else if (e.key === 'Home') this.reset()
-      else if (Object.hasOwn(arrows, e.key)) this.move([0, 0], arrows[e.key])
+      else if (Object.hasOwn(arrows, e.key)) this.move(this.origin, this.origin.map((p, i) => p + arrows[e.key][i]))
       else return
       e.preventDefault()
     })
@@ -326,7 +431,7 @@ class WorldMap {
     canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
       if (!pointers.delete(e.pointerId)) return
       if (!pointers.size) canvas.classList.remove('dragging')
-      if (tap && e.type === 'pointerup') this.onGuess(this.unproject(position(e)), e.pointerType === 'touch')
+      if (tap && e.type === 'pointerup') this.onGuess(position(e), e.pointerType === 'touch')
       tap = null
     }
   }
