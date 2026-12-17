@@ -10,29 +10,108 @@ const HOME = [13, 18]
 function geography(topology) {
   const { land, regions } = topology.objects
   const features = geo.feature(topology, regions).features
+  let borderKey, borders
   return {
     land: geo.feature(topology, land),
     countries: new Map(features.map(f => [f.id, f])),
-    borders(played) {
-      return geo.mesh(topology, regions, (a, b) =>
-        a !== b && played.has(a.id) && played.has(b.id))
+    borders(played, key) {
+      if (key !== borderKey) {
+        borders = geo.mesh(topology, regions, (a, b) =>
+          a !== b && played.has(a.id) && played.has(b.id))
+        borderKey = key
+      }
+      return borders
     }
   }
 }
 
-function visibleGeography(tiles, center, extent) {
-  // Each detailed cell spans 10 degrees. Eight degrees covers its corners.
-  const visible = tiles.filter(t => !t.center || geo.geoDistance(center, t.center) <= extent + 8*DEG)
-    .map(t => t.decoded ??= geography(t.topology))
-  if (visible.length === 1) return visible[0]
-  const collection = features => ({ type: 'FeatureCollection', features })
+function visibleGeography(tiles, view, extent) {
+  // Cells span at most ten degrees. Eight degrees covers all four corners
+  // regardless of latitude or orientation.
+  const pad = 8 * DEG
+  const margin = view.radius * pad
+  const visible = []
+  const land = []
+  const countries = new Map()
+  for (const tile of tiles) {
+    const distance = geo.geoDistance(view.center, tile.center)
+    if (distance > extent + pad) continue
+    const [x, y] = view.projection(tile.center)
+    if (x < -margin || y < -margin || x > view.w + margin || y > view.h + margin) continue
+    const data = tile.decoded ??= geography(tile.topology)
+    const clip = distance + pad >= Math.PI / 2
+    visible.push({data, clip})
+    land.push({geometry: data.land.geometry, clip})
+    for (const [id, feature] of data.countries) {
+      if (!countries.has(id)) countries.set(id, [])
+      countries.get(id).push({geometry: feature.geometry, clip})
+    }
+  }
   return {
-    land: collection(visible.map(t => t.land)),
-    countries: {
-      get(id) { return collection(visible.map(t => t.countries.get(id)).filter(Boolean)) }
-    },
+    land, countries,
     borders(played) {
-      return { type: 'GeometryCollection', geometries: visible.map(t => t.borders(played)) }
+      const key = [...played.keys()].join(',')
+      return visible.map(({data, clip}) => ({geometry: data.borders(played, key), clip}))
+    }
+  }
+}
+
+// For tiles that lie entirely on the visible hemisphere, project
+// cached unit vectors onto the camera axes instead of clipping every ring
+// against the horizon and evaluating trigonometry for every vertex per frame.
+const vectors = new WeakMap()
+function unitVectors(points) {
+  let line = vectors.get(points)
+  if (line) return line
+  const coords = []
+  for (const [lon, lat] of points) {
+    const cosLat = Math.cos(lat * DEG)
+    const x = cosLat * Math.cos(lon * DEG)
+    const y = cosLat * Math.sin(lon * DEG)
+    const z = Math.sin(lat * DEG)
+    // Normalizing points along a chord puts them on the great circle.
+    // Keep each segment under .01 radians, including long tile edges.
+    const i = coords.length - 3
+    if (i >= 0) {
+      const dx = x - coords[i], dy = y - coords[i+1], dz = z - coords[i+2]
+      const n = Math.ceil(Math.sqrt(dx*dx + dy*dy + dz*dz) / .01)
+      for (let j = 1; j < n; j++) {
+        const a = coords[i] + dx*j/n, b = coords[i+1] + dy*j/n, c = coords[i+2] + dz*j/n
+        const length = Math.sqrt(a*a + b*b + c*c)
+        coords.push(a / length, b / length, c / length)
+      }
+    }
+    coords.push(x, y, z)
+  }
+  line = Float64Array.from(coords)
+  vectors.set(points, line)
+  return line
+}
+
+function tileProjection([lon, lat], [cx, cy], r) {
+  const sin = Math.sin(lon * DEG), cos = Math.cos(lon * DEG)
+  const xx = -r * sin, xy = r * cos
+  const yx = r * Math.sin(lat * DEG) * cos, yy = r * Math.sin(lat * DEG) * sin
+  const yz = -r * Math.cos(lat * DEG)
+  return (geometry, path) => {
+    function line(points) {
+      const v = unitVectors(points)
+      for (let i = 0; i < v.length; i += 3) {
+        const x = cx + xx*v[i] + xy*v[i+1]
+        const y = cy + yx*v[i] + yy*v[i+1] + yz*v[i+2]
+        if (i === 0) path.moveTo(x, y)
+        else path.lineTo(x, y)
+      }
+    }
+    if (geometry.type === 'MultiLineString') {
+      for (const points of geometry.coordinates) line(points)
+    } else {
+      for (const polygon of geometry.coordinates) {
+        for (const ring of polygon) {
+          line(ring)
+          path.closePath()
+        }
+      }
     }
   }
 }
@@ -153,7 +232,7 @@ class Globe {
     this.settle = setTimeout(() => {
       this.settle = null
       this.update()
-    }, 100)
+    }, 170)
     this.update()
   }
 
@@ -195,9 +274,17 @@ class Globe {
     })
   }
 
-  path(geometry) {
+  path(pieces) {
     const path = new Path2D()
-    if (geometry) geo.geoPath(this.projection, path)(geometry)
+    if (!pieces) return path
+    // Grow small paths individually. Appending thousands of rings straight
+    // into one large canvas path gets progressively slower in Chrome.
+    for (const {geometry, clip} of pieces) {
+      const piece = new Path2D()
+      if (clip) geo.geoPath(this.projection, piece)(geometry)
+      else this.tilePath(geometry, piece)
+      path.addPath(piece)
+    }
     return path
   }
 
@@ -240,17 +327,22 @@ class Globe {
   }
 
   draw() {
-    const moving = this.settle || this.flight
+    const moving = Boolean(this.settle || this.flight)
+    this.canvas.classList.toggle('moving', moving)
     const extent = Math.asin(Math.min(1, Math.hypot(this.w / 2, this.h - this.origin[1]) / this.radius))
-    this.projection.clipAngle(Math.min(90, extent / DEG + 1))
-    const index = this.radius > 1700 && extent < 1 ? 2 : moving ? 0 : 1
-    this.level = visibleGeography(this.data.levels[index], this.center, extent)
+    this.projection.precision(moving ? .5 : .2).clipAngle(Math.min(90, extent / DEG + 1))
+    // Once the whole viewport is inside the rim, no disc clipping is needed.
+    const coversView = Math.sin(extent) < .935
+    let index = 1
+    if (moving && (this.radius < 1150 || extent >= 1.2)) index = 0
+    if (extent < 1 && this.radius > (moving ? 3900 : 1700)) index = 2
+    this.level = visibleGeography(this.data.levels[index], this, extent)
     const ctx = moving ? this.ctx : this.buffer
     const [cx, cy] = this.origin
     const r = this.radius
     const ratio = ctx.canvas.width / this.w
     ctx.setTransform(ratio, 0, 0, ctx.canvas.height / this.h, 0, 0)
-    ctx.clearRect(0, 0, this.w, this.h)
+    if (!coversView) ctx.clearRect(0, 0, this.w, this.h)
     const disc = new Path2D()
     disc.arc(cx, cy, r, 0, 2 * Math.PI)
     ctx.save()
@@ -259,13 +351,19 @@ class Globe {
     ocean.addColorStop(.65, '#1a809d')
     ocean.addColorStop(1, '#145a7b')
     ctx.fillStyle = ocean
-    ctx.fill(disc)
-    ctx.clip(disc)
+    if (coversView) ctx.fillRect(0, 0, this.w, this.h)
+    else {
+      ctx.fill(disc)
+      ctx.clip(disc)
+    }
     ctx.lineJoin = ctx.lineCap = 'round'
     ctx.lineWidth = 1
     ctx.strokeStyle = '#d3f7ff32'
-    ctx.stroke(this.path(this.grid))
+    const grid = new Path2D()
+    geo.geoPath(this.projection, grid)(this.grid)
+    ctx.stroke(grid)
 
+    this.tilePath = tileProjection(this.center, this.origin, r)
     this.land = this.path(this.level.land)
     this.dots = new Path2D()
     for (const island of this.islands) this.dot(this.dots, island, false)
@@ -299,13 +397,16 @@ class Globe {
     shade.addColorStop(.98, '#05213b61')
     shade.addColorStop(1, '#06213c7a')
     ctx.fillStyle = shade
-    ctx.fill(disc)
-    const rim = ctx.createRadialGradient(cx, cy, r*.935, cx, cy, r)
-    rim.addColorStop(0, '#90efff00')
-    rim.addColorStop(.86, '#87e8ff36')
-    rim.addColorStop(1, '#adf5ffbd')
-    ctx.fillStyle = rim
-    ctx.fill(disc)
+    if (coversView) ctx.fillRect(0, 0, this.w, this.h)
+    else {
+      ctx.fill(disc)
+      const rim = ctx.createRadialGradient(cx, cy, r*.935, cx, cy, r)
+      rim.addColorStop(0, '#90efff00')
+      rim.addColorStop(.86, '#87e8ff36')
+      rim.addColorStop(1, '#adf5ffbd')
+      ctx.fillStyle = rim
+      ctx.fill(disc)
+    }
     ctx.restore()
     if (!moving) {
       const dst = this.ctx

@@ -24,7 +24,7 @@ The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. For th
 
 [Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Unlisted territories can appear as land without a separate prompt. Small targets get limited extra click or tap room that shrinks as you zoom in.
 
-The globe rotates spherical coordinates with [D3 Geo](https://d3js.org/d3-geo/projection). The renderer supersamples the stationary view, draws higher-detail geometry as you zoom and only processes nearby tiles at close range. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
+The renderer skips offscreen tiles at every zoom level. It projects cached unit vectors for fully visible tiles and uses [D3 Geo](https://d3js.org/d3-geo/projection) to clip tiles at the horizon. It uses lighter geometry during navigation, then redraws at high resolution when you stop or tap. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
 
 - D3 Geo, D3 Array, InternMap and TopoJSON Client are bundled locally in [geo.js](assets/geo.js) with [licenses](assets/geo-LICENSE.txt).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) from `@fontsource-variable/outfit` 5.3.1, [SIL Open Font License](assets/outfit-LICENSE.txt).

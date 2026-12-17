@@ -139,10 +139,41 @@ async function check(browser) {
   await click([-20, 20]) // ocean
   assert.equal(await page.evaluate(() => round.answers.length), 2)
   const borders = await page.evaluate(() => {
-    const edges = ids => map.level.borders(new Set(ids)).coordinates
+    const edges = ids => map.level.borders(new Set(ids)).flatMap(p => p.geometry.coordinates)
     return [edges(['ES']).length, edges(['ES','FR']).length > 0, edges(['FR','BR']).length > 0]
   })
   assert.deepEqual(borders, [0, true, true])
+  // Zoom through all detail levels over France and drag the same geographic
+  // point. A quick tap before the detail redraw must still hit answered land.
+  await view([2, 47], 2)
+  const pointer = [650, 333]
+  const anchor = await page.evaluate(([x, y]) => map.projection.invert(
+    [x, y - map.canvas.getBoundingClientRect().top]), pointer)
+  const checkAnchor = async (x, y) => {
+    const [px, py] = await page.evaluate(coords => {
+      const [x, y] = map.project(coords)
+      return [x, y + map.canvas.getBoundingClientRect().top]
+    }, anchor)
+    assert.ok(Math.hypot(x - px, y - py) < 1)
+  }
+  await page.mouse.move(...pointer)
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -220)
+  await page.waitForFunction(() => map.zoom > 30)
+  await checkAnchor(...pointer)
+  await page.mouse.down()
+  await page.mouse.move(530, 385, {steps: 12})
+  await page.mouse.up()
+  await checkAnchor(530, 385)
+  await page.mouse.click(530, 385)
+  assert.equal(await page.evaluate(() => round.answers.length), 2)
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 220)
+  await page.waitForFunction(() => map.zoom < 2.1)
+  await ready()
+  await checkAnchor(530, 385)
+  assert.equal(await page.evaluate(() => round.answers.length), 2)
+  console.log('Passed pointer-anchored zoom, close-up drag and immediate click')
+
+  await view([13, 18])
   await prompt('AU')
   await click([10,52])
   await page.waitForFunction(() => !map.flight && map.project([135,-25]))

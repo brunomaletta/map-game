@@ -23,6 +23,19 @@ test('every country has a unique code, geometry, area, focus and flag', () => {
   }
 })
 
+test('tile bounds fit the visibility margin at every level of detail', () => {
+  for (const tiles of levels) {
+    for (const { center, topology } of tiles) {
+      const [west, south, east, north] = topology.bbox
+      for (const lon of [west, east]) {
+        for (const lat of [south, north]) {
+          assert.ok(Math.hypot(lon - center[0], lat - center[1]) < 8)
+        }
+      }
+    }
+  }
+})
+
 test('grouped regions share prompts and contribute to the total area', () => {
   assert.ok(!ids(countries).some(id => ['GL', 'TW'].includes(id)))
   assert.ok(countries.find(c => c.id === 'CN').area > 9400000)

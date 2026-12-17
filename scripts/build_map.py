@@ -24,17 +24,19 @@ NAMES = {
 ELLIPSOID = Geod(ellps="WGS84")
 
 
-def tile_shapes(regions, detailed):
-    """Only the close-up level needs spatial partitioning."""
-    if not detailed:
-        return [(None, regions)]
+def tile_shapes(regions):
+    """Partition each level so the renderer can skip off-screen geometry."""
     cells = []
     shapes = list(regions.values())
     keys = list(regions)
     tree = geo.STRtree(shapes)
-    for lon in range(-180, 180, 10):
-        for lat in range(-90, 90, 10):
-            box = geo.box(lon, lat, lon + 10, lat + 10)
+    # Keep cells under ten degrees and avoid cutting exactly along
+    # whole-degree borders, which would split their two owners across tiles.
+    meridians = [360 * i / 37 - 180 for i in range(38)]
+    parallels = [180 * i / 19 - 90 for i in range(20)]
+    for west, east in zip(meridians, meridians[1:]):
+        for south, north in zip(parallels, parallels[1:]):
+            box = geo.box(west, south, east, north)
             clipped = {}
             for i in sorted(tree.query(box)):
                 cut = geo.intersection(shapes[i], box)
@@ -42,7 +44,7 @@ def tile_shapes(regions, detailed):
                 if parts:
                     clipped[keys[i]] = geo.MultiPolygon(parts)
             if clipped:
-                cells.append(([lon + 5, lat + 5], clipped))
+                cells.append(([(west + east) / 2, (south + north) / 2], clipped))
     return cells
 
 
@@ -94,7 +96,7 @@ def main(archive):
             keep = [p for p in parts if p.area > minimum or p is largest]
             regions[key] = geo.MultiPolygon(keep)
         tiles = []
-        for center, pieces in tile_shapes(regions, minimum == 0):
+        for center, pieces in tile_shapes(regions):
             features = []
             for key, part in pieces.items():
                 shape = geo.orient_polygons(part, exterior_cw=True)

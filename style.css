@@ -126,6 +126,7 @@ main {
 #map.dragging { cursor: grabbing; }
 #grain, .compass, #marker, #errorMark { pointer-events: none; }
 #grain { mix-blend-mode: overlay; opacity: .041; }
+#map.moving + #grain { visibility: hidden; }
 .compass {
   position: absolute;
   bottom: var(--edge);
