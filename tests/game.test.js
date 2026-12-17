@@ -1,0 +1,68 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { join } = require('node:path')
+const { runInNewContext } = require('node:vm')
+const { Round, deal, formatTime } = require('../game.js')
+
+const asset = file => readFileSync(join(__dirname, '..', 'assets', file), 'utf8')
+const countries = runInNewContext(asset('world.js') + '\nworld.countries')
+const ids = cards => Array.from(cards, c => c.id)
+
+test('every country has a unique code, geometry, area, focus and flag', () => {
+  assert.equal(countries.length, 197)
+  assert.equal(new Set(ids(countries)).size, 197)
+  const flags = asset('flags.css')
+  for (const country of countries) {
+    assert.ok(country.area > 0 && country.name)
+    assert.match(country.path, /^M.*z$/)
+    assert.ok(country.focus.length === 2 && country.focus.every(Number.isFinite))
+    assert.ok(flags.includes('.flag\\:' + country.id + '{'), country.name)
+  }
+})
+
+test('area determines the order when the random offsets are equal', () => {
+  const reversed = [...countries].reverse()
+  assert.deepEqual(ids(deal(reversed, () => .5)), ids(countries))
+  assert.equal(reversed[0].id, 'VA')
+})
+
+test('deals vary, contain no repeats, and favor larger countries early', () => {
+  let seed = 42
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  const first = new Set()
+  const ranks = new Map(countries.map((c, i) => [c.id, i]))
+  const averages = [0, 0, 0]
+  for (let i = 0; i < 200; i++) {
+    const order = deal(countries, random)
+    assert.deepEqual(ids(order).sort(), ids(countries).sort())
+    first.add(order[0].id)
+    for (const [j, pos] of [0, 98, 196].entries()) averages[j] += ranks.get(order[pos].id) / 200
+  }
+  assert.ok(first.size > 10)
+  assert.ok(averages[0] < 20 && averages[2] > 176)
+  assert.ok(averages[1] > 80 && averages[1] < 116)
+})
+
+test('a skip only moves the target to the back, including on a retry', () => {
+  const round = new Round(countries.slice(0, 3), () => .5)
+  const skipped = round.target
+  round.skip()
+  assert.equal(round.queue.at(-1), skipped)
+  assert.equal(round.answers.length, 0)
+  round.answer(true)
+  round.answer(false)
+  round.skip()
+  assert.equal(round.target, skipped)
+  round.answer(true)
+  assert.equal(round.found, 2)
+  assert.equal(round.missed, 1)
+  assert.equal(round.target, undefined)
+  assert.equal(round.total, 3)
+})
+
+test('the clock handles minute changes and long rounds', () => {
+  assert.equal(formatTime(0), '00:00')
+  assert.equal(formatTime(61), '01:01')
+  assert.equal(formatTime(6003), '100:03')
+})

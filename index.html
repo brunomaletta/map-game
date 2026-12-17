@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102737">
+  <meta name="description" content="Find 197 countries on a world map with no borders. A new, loosely size-ordered challenge every time.">
+  <title>Borderless · World map game</title>
+  <link rel="icon" href="assets/globe.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assets/flags.css">
+  <script defer src="assets/world.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="assets/globe.svg" alt="" width="46" height="46">Borderless</h1>
+    <section class="stats" aria-label="Score">
+      <div class="stat">
+        <svg class="green" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.8 2.8L16.5 9"/></svg>
+        <div><span class="label">Found</span><strong id="found">0</strong><span class="total"> / <span id="total">197</span></span></div>
+      </div>
+      <div class="stat">
+        <svg class="red" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+        <div><span class="label">Missed</span><strong id="missed">0</strong></div>
+      </div>
+      <div class="stat">
+        <svg class="gold" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m6 2 1.5-1.5M12 9v5"/></svg>
+        <div><span class="label">Time</span><strong id="time">00:00</strong></div>
+      </div>
+    </section>
+    <nav aria-label="Game controls">
+      <button id="sound" class="icon" title="Mute sounds" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
+      <button id="help" class="icon" aria-label="How to play" title="How to play">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2c-.9.5-1.5 1-1.5 2m0 3.2h.01"/></svg>
+      </button>
+      <button id="end" class="secondary">
+        <svg viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 4 15 0v10c-6 4-10-5-15 0"/></svg>
+        <span>End game</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <canvas id="land" aria-hidden="true"></canvas>
+    <canvas id="map" role="application" aria-label="World map. Click the requested country. Use plus and minus to zoom, arrow keys to pan, or Home to reset the view." tabindex="0"></canvas>
+    <div id="grain"></div>
+    <img class="compass" alt="" src="assets/compass.svg">
+    <div id="marker" hidden></div>
+    <div id="errorMark" hidden>×</div>
+    <aside aria-label="Map controls">
+      <div class="zoom">
+        <button class="icon" id="plus" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button class="icon" id="minus" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+      <button class="icon" id="fit" title="Reset map (Home)" aria-label="Reset map">
+        <svg viewBox="0 0 24 24"><path d="M4 9V5q0-1 1-1h4m6 0h4q1 0 1 1v4m0 6v4q0 1-1 1h-4m-6 0H5q-1 0-1-1v-4"/><circle cx="12" cy="12" r="2.7"/></svg>
+      </button>
+    </aside>
+
+    <div class="dock">
+      <section class="prompt" aria-label="Current country">
+        <div id="flag" aria-hidden="true"></div>
+        <div class="target" aria-live="polite" aria-atomic="true">
+          <div class="label gold">
+            <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <span id="instruction">Find on the map</span>
+          </div>
+          <h2 id="country"></h2>
+        </div>
+        <button id="skip" class="primary" title="Move this country to the end (S)"><span>Skip</span>
+          <svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg>
+        </button>
+      </section>
+      <div class="tips">
+        <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>
+        <span id="zoomTip">Scroll to zoom</span><i></i>
+        <svg viewBox="0 0 24 24"><path d="M7 13V5a1.6 1.6 0 0 1 3.2 0v5-7a1.6 1.6 0 0 1 3.2 0v7-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v7a7 7 0 0 1-7 7q-4 0-6-3l-4.5-6c-1.4-2 1-3.5 2.5-2z"/></svg>
+        Drag to pan
+      </div>
+    </div>
+  </main>
+
+  <dialog id="how" aria-labelledby="howTitle">
+    <h2 id="howTitle">How to play</h2>
+    <p>Click or tap the country shown on the card. Each country gets one guess. Borders stay hidden until you answer.</p>
+    <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Skip a country to try it at the end.</p>
+    <p>The order changes every game. Larger countries tend to come first. Zoom in to find small islands and city-states.</p>
+    <p>The clock starts with your first guess or skip. It pauses while this window is open.</p>
+    <button class="primary" data-close>Got it</button>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="endTitle">
+    <h2 id="endTitle">End this game?</h2>
+    <p id="remaining"></p>
+    <div class="actions">
+      <button class="secondary" data-close>Keep playing</button>
+      <button class="primary" id="finish">End game</button>
+    </div>
+  </dialog>
+  <dialog id="results" aria-labelledby="resultTitle">
+    <img src="assets/globe.svg" alt="" width="60" height="60">
+    <h2 id="resultTitle"></h2>
+    <p class="score"><strong id="score"></strong> countries found</p>
+    <p id="detail"></p>
+    <p id="best"></p>
+    <div class="actions">
+      <button class="primary" id="restart">New game</button>
+      <button class="secondary" id="practice">Retry missed</button>
+    </div>
+    <button class="text" data-close>View map</button>
+  </dialog>
+</body>
+</html>
