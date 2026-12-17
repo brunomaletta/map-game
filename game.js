@@ -23,8 +23,31 @@ function scoreGuess(country, correct, km = Infinity) {
   }
 }
 
+// A team or a practice round may only have a few countries in a region.
+// The award still requires every prompt from the full world deck.
+function regionStats(countries, answers, selected = countries) {
+  const groups = new Map()
+  for (const { region: name } of countries) {
+    if (!groups.has(name)) groups.set(name, { name, size: 0, total: 0, played: 0, found: 0, points: 0 })
+    groups.get(name).size++
+  }
+  for (const country of selected) groups.get(country.region).total++
+  for (const { country, correct, points } of answers) {
+    const group = groups.get(country.region)
+    group.played++
+    if (correct) group.found++
+    group.points += points
+  }
+  return [...groups.values()].filter(group => group.total).map(group => ({
+    ...group,
+    perfect: group.found === group.size,
+    accuracy: group.played ? group.points / (group.played * MAX_POINTS) : null
+  })).sort((a, b) => a.name.localeCompare(b.name))
+}
+
 class Round {
   constructor(countries, random) {
+    this.countries = countries
     this.queue = deal(countries, random)
     this.total = this.queue.length
     this.answers = []
@@ -162,4 +185,4 @@ function formatTime(seconds) {
     .map(n => String(n).padStart(2, '0')).join(':')
 }
 
-if (typeof module !== 'undefined') module.exports = { deal, Round, formatTime, TeamMatch, distancePoints }
+if (typeof module !== 'undefined') module.exports = { deal, Round, formatTime, TeamMatch, distancePoints, regionStats }

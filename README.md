@@ -1,6 +1,6 @@
 # Borderless
 
-[Play solo](https://brunomaletta.github.io/map-game/) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams)
+[Play solo](https://brunomaletta.github.io/map-game/) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
 
 Find 196 countries on a globe that starts with all borders hidden. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
 
@@ -24,6 +24,14 @@ A miss earns up to 800 points based on the shortest distance across the globe to
 In solo mode, **Found** counts direct hits. **Accuracy** is the percentage of the available points earned on guesses so far. For example, a direct hit and a miss worth 400 points give you 1,400 of 2,000 possible points and 70% accuracy. Skips and unplayed countries have no effect on accuracy.
 
 Finish all 196 countries to record separate personal bests for countries found and points scored in this browser. Faster times break ties. Ending early and retrying misses leave both records unchanged.
+
+## Perfect regions and map review
+
+Find every country in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared globe. Finding a subset of a region on a short list or retry only counts toward the countries you played.
+
+The eight regions are Africa (54), Asia (48), Europe (45), Oceania (14), the Caribbean (13), South America (12), Central America (7) and North America (3). The game groups Canada, Mexico and the US in North America. Central America runs from Belize and Guatemala through Panama. Each prompt belongs to one region, including all of its linked territories.
+
+After the game, select a region to turn the globe to it. Country names appear as space allows. Zoom in, hover or tap to identify smaller countries. The results show direct hits out of the countries assigned, points and accuracy on completed guesses. The bars show hits, misses and unplayed countries. In Teams, expand a team to see its own regional breakdown.
 
 ## Play on one screen with teams
 

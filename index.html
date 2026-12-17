@@ -63,12 +63,14 @@
   </header>
 
   <main>
+    <div class="playfield">
     <div id="sky" aria-hidden="true"></div>
     <canvas id="map" role="application" aria-label="Rotating globe. Click the requested country. Use plus and minus to zoom, arrow keys to rotate, or Home to reset the view." tabindex="0"></canvas>
     <div id="grain"></div>
     <img class="compass" alt="" src="assets/compass.svg">
     <div id="marker" hidden></div>
     <div id="errorMark" hidden>×</div>
+    <div id="award" role="status" hidden></div>
     <aside aria-label="Globe controls">
       <div class="zoom">
         <button class="icon" id="plus" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -80,6 +82,11 @@
     </aside>
 
     <div class="dock">
+      <div class="legend">
+        <span><i class="perfect-swatch"></i>Perfect region</span>
+        <span><i class="found-swatch"></i>Found</span>
+        <span><i class="missed-swatch"></i>Missed</span>
+      </div>
       <section class="prompt" aria-label="Current country">
         <img id="flag" alt="" draggable="false" hidden>
         <div class="target" aria-live="polite" aria-atomic="true">
@@ -102,6 +109,32 @@
         Drag to rotate
       </div>
     </div>
+    </div>
+    <dialog id="results" aria-labelledby="resultTitle">
+      <div class="result-heading">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v7c0 7-4 10-8 10s-8-3-8-10zM8 7H3v3c0 4 3 7 7 7m14-10h5v3c0 4-3 7-7 7m-6 4v4m-6 3h12"/><path d="m16 7.4 1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" stroke="none" fill="currentColor"/></svg>
+        <h2 id="resultTitle" tabindex="-1" autofocus></h2>
+      </div>
+      <button class="icon dismiss" aria-label="View full globe" title="View full globe" data-close>
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+      <p class="score"><strong id="score"></strong> countries found</p>
+      <p id="detail"></p>
+      <div class="score-summary">
+        <span><strong id="finalPoints" class="gold"></strong> pts</span>
+        <span><strong id="finalAccuracy"></strong> accuracy</span>
+      </div>
+      <div id="regionResults"></div>
+      <details id="best" hidden>
+        <summary>Personal bests</summary>
+        <div>Most found <strong id="bestFound"></strong></div>
+        <div>Highest score <strong id="bestPoints"></strong></div>
+      </details>
+      <div class="actions">
+        <button class="primary" id="restart">New game</button>
+        <button class="secondary" id="practice">Retry missed</button>
+      </div>
+    </dialog>
   </main>
 
   <dialog id="setup" class="team-dialog" aria-labelledby="setupTitle">
@@ -161,6 +194,7 @@
     <div class="ranking-labels label"><span>Team</span><span>Hits</span><span>Avg pts</span></div>
     <div id="ranking"></div>
     <p class="scoring">Ranked by average points per guess. Select a team to review its guesses.</p>
+    <div id="teamRegions" hidden></div>
     <button class="primary" id="resume" data-close>Keep playing</button>
     <div id="matchActions" hidden>
       <div class="actions">
@@ -189,6 +223,8 @@
     <h2 id="howTitle">How to play</h2>
     <p>Drag to turn the globe. Click or tap the named country for one guess. Clicks on water or countries already colored in don’t count.</p>
     <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a country to try it at the end.</p>
+    <p>Find every country in a region to turn it <b class="lime">striped lime green</b> and earn a star. In Teams, everyone contributes to the same globe. Select a region in the results to see it up close.</p>
+    <p>Country names appear when the game ends. Zoom in to see more names. Hover over a country or tap it to identify it.</p>
     <p>The order changes every game. Larger countries tend to come first. Zoom in for small islands and city-states. Ivory spots in colored areas are still in play.</p>
     <p><b class="gold">Scoring</b> works the same in both modes. A direct hit earns 800 points plus a 200-point bonus. A miss earns up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
     <p>In <b>Solo</b>, accuracy shows the percentage of possible points earned on guesses so far. The clock starts with your first guess or skip and pauses while this window is open.</p>
@@ -202,26 +238,6 @@
       <button class="secondary" data-close>Keep playing</button>
       <button class="primary" id="finish">End game</button>
     </div>
-  </dialog>
-  <dialog id="results" aria-labelledby="resultTitle">
-    <img src="assets/globe.svg" alt="" width="60" height="60">
-    <h2 id="resultTitle"></h2>
-    <p class="score"><strong id="score"></strong> countries found</p>
-    <div class="score-summary">
-      <div><span class="label">Score</span><strong id="finalPoints" class="gold"></strong></div>
-      <div><span class="label">Accuracy</span><strong id="finalAccuracy"></strong></div>
-    </div>
-    <p id="detail"></p>
-    <div id="best" hidden>
-      <div class="label">Personal bests</div>
-      <div>Most found <strong id="bestFound"></strong></div>
-      <div>Highest score <strong id="bestPoints"></strong></div>
-    </div>
-    <div class="actions">
-      <button class="primary" id="restart">New game</button>
-      <button class="secondary" id="practice">Retry missed</button>
-    </div>
-    <button class="text" data-close>View globe</button>
   </dialog>
 </body>
 </html>

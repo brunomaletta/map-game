@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { runInNewContext } = require('node:vm')
-const { Round, deal, formatTime, TeamMatch, distancePoints } = require('../game.js')
+const { Round, deal, formatTime, TeamMatch, distancePoints, regionStats } = require('../game.js')
 
 const asset = file => readFileSync(join(__dirname, '..', 'assets', file), 'utf8')
 const { countries, levels } = runInNewContext(asset('world.js') + '\nworld')
@@ -66,6 +66,37 @@ test('area determines the order when the random offsets are equal', () => {
   const reversed = [...countries].reverse()
   assert.deepEqual(ids(deal(reversed, () => .5)), ids(countries))
   assert.equal(reversed[0].id, 'VA')
+})
+
+test('all prompts belong to one of eight regions including the two smaller Americas groups', () => {
+  const groups = regionStats(countries, [])
+  assert.deepEqual(Object.fromEntries(groups.map(g => [g.name, g.total])), {
+    Africa: 54, Asia: 48, Caribbean: 13, 'Central America': 7, Europe: 45,
+    'North America': 3, Oceania: 14, 'South America': 12
+  })
+  assert.ok(groups.every(g => !g.perfect && g.accuracy === null && g.points === 0))
+  const members = name => ids(countries.filter(c => c.region === name)).sort()
+  assert.deepEqual(members('Central America'), ['BZ','CR','GT','HN','NI','PA','SV'])
+  assert.deepEqual(members('North America'), ['CA','MX','US'])
+})
+
+test('a star requires all regional prompts and is independent of nearby misses or team quotas', () => {
+  const central = countries.filter(c => c.region === 'Central America')
+  const islands = countries.filter(c => c.region === 'Caribbean')
+  const selected = [...central, ...islands.slice(0, 2)]
+  const answers = selected.map(country => ({country, correct: true, points: 1000}))
+  const partial = regionStats(countries, answers.slice(0, 6), selected)
+  assert.ok(partial.every(g => !g.perfect))
+  const [caribbean, mainland] = regionStats(countries, answers, selected)
+  assert.equal(mainland.perfect, true)
+  assert.equal(mainland.points, 7000)
+  assert.equal(caribbean.total, 2)
+  assert.equal(caribbean.accuracy, 1)
+  assert.equal(caribbean.perfect, false)
+  answers[0] = { country: central[0], correct: false, points: 800 }
+  const missed = regionStats(countries, answers, selected)[1]
+  assert.equal(missed.accuracy, 6800/7000)
+  assert.equal(missed.perfect, false)
 })
 
 test('deals vary, contain no repeats, and favor larger countries early', () => {

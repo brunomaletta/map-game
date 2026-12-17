@@ -7,6 +7,7 @@ const pointsFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }
 let round
 let ended
 let feedbackTimer
+let awardTimer
 let audio
 
 // Store accumulated play time separately so dialogs and hidden tabs pause it.
@@ -74,6 +75,53 @@ function showPoints(answer) {
   $('#turnPoints').hidden = false
 }
 
+const regionViews = {
+  Africa: [[18, 3], 1], Asia: [[90, 28], 1], Europe: [[17, 52], 1.45],
+  'North America': [[-103, 47], 1], 'Central America': [[-85, 13], 5.8],
+  Caribbean: [[-73, 17], 4], Oceania: [[155, -22], 1], 'South America': [[-60, -19], 1.15]
+}
+
+function checkPerfect(country) {
+  const group = regionStats(world.countries, round.answers).find(g => g.name === country.region)
+  if (!group.perfect) return
+  map.perfect.add(group.name)
+  const award = $('#award')
+  award.textContent = '★  Perfect region!  ·  ' + group.name + '  ' + group.found + ' / ' + group.size
+  award.hidden = false
+  clearTimeout(awardTimer)
+  awardTimer = setTimeout(() => { award.hidden = true }, 3000)
+}
+
+function showRegions(container, selected, answers, label = 'Regions') {
+  const groups = regionStats(world.countries, answers, selected)
+  const perfect = groups.filter(g => g.perfect)
+  const heading = element('div', 'region-heading', label)
+  if (perfect.length) heading.append(element('span', 'perfect-count', '★ ' + perfect.length + ' perfect'))
+  const columns = element('div', 'region-grid label')
+  for (const text of ['Region', 'Found', 'Points', 'Accuracy']) columns.append(element('span', '', text))
+  container.replaceChildren(heading, columns)
+  for (const group of groups) {
+    const row = element('button', 'region-grid region-row')
+    row.classList.toggle('perfect', group.perfect)
+    row.title = 'View ' + group.name + ' on the globe'
+    const name = element('span', 'region-name', group.name)
+    if (group.perfect) name.append(element('span', 'star', ' ★'))
+    const bar = element('span', 'region-bar')
+    bar.style.setProperty('--found', group.found / group.total * 100 + '%')
+    bar.style.setProperty('--played', group.played / group.total * 100 + '%')
+    name.append(bar)
+    const accuracy = group.accuracy === null ? '—' : group.accuracy === 1 ? '100%' : (group.accuracy * 100).toFixed(1) + '%'
+    row.append(name, element('span', '', group.found + ' / ' + group.total),
+      element('span', '', group.played ? pointsFormat.format(group.points) : '—'), element('span', '', accuracy))
+    row.onclick = () => {
+      if ($('#standings').open) $('#standings').close()
+      map.flyTo(...regionViews[group.name])
+    }
+    container.append(row)
+  }
+  return perfect
+}
+
 function next() {
   clearTimeout(feedbackTimer)
   feedbackTimer = null
@@ -108,14 +156,18 @@ function setAction(label, title, arrow = true) {
   skipButton.querySelector('svg').hidden = !arrow
 }
 
-function start(countries) {
+function start(countries, practice = false) {
   const game = new Round(countries)
-  game.practice = countries !== world.countries
+  game.practice = practice
   begin(game)
 }
 
 function begin(game) {
-  $('dialog[open]')?.close()
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+  $('#award').hidden = true
+  map.perfect.clear()
+  map.review = false
+  map.marker.hidden = true
   ended = started = false
   runningSince = null
   elapsed = 0
@@ -144,6 +196,7 @@ function guess(point) {
   const nearest = correct ? null : map.distanceTo(country, point)
   started = true
   const answer = round.answer(correct, nearest?.km)
+  if (correct) checkPerfect(country)
   syncClock()
   updateStats()
   showPoints(answer)
@@ -187,6 +240,7 @@ function finish() {
   clearTimeout(feedbackTimer)
   feedbackTimer = null
   ended = true
+  map.review = true
   syncClock()
   $('dialog[open]')?.close()
   map.clearFeedback()
@@ -195,6 +249,7 @@ function finish() {
   $('#flag').hidden = true
   promptCard.className = 'prompt'
   $('#turnPoints').hidden = true
+  $('#award').hidden = true
   skipButton.disabled = false
   if (round instanceof TeamMatch) return finishMatch()
   const missed = round.answers.filter(a => !a.correct).map(a => a.country)
@@ -206,8 +261,9 @@ function finish() {
   $('#score').textContent = score
   $('#finalPoints').textContent = $('#points').textContent + ' / ' + $('#maxPoints').textContent
   $('#finalAccuracy').textContent = $('#accuracy').textContent
-  $('#detail').textContent = missed.length + ' missed · ' + remaining + ' unplayed · ' + duration
+  $('#detail').textContent = missed.length + ' missed · ' + (remaining ? remaining + ' unplayed · ' : '') + duration
   $('#best').hidden = true
+  $('#best').open = false
   if (!remaining && !round.practice) {
     try {
       // Keep the original country-count record across the scoring update.
@@ -219,12 +275,15 @@ function finish() {
     } catch { /* Storage can be unavailable on local files or in private browsing. */ }
   }
   $('#practice').hidden = !missed.length
-  $('#practice').onclick = () => start(missed)
+  $('#practice').onclick = () => start(missed, true)
   $('#instruction').textContent = title
   $('#country').className = ''
   $('#country').textContent = score
   setAction('New game', 'Play all countries', false)
-  openDialog($('#results'))
+  const perfect = showRegions($('#regionResults'), round.countries, round.answers)
+  map.perfect = new Set(perfect.map(group => group.name))
+  $('#results').show()
+  if (perfect.length) map.flyTo(...regionViews[perfect[0].name])
 }
 
 skipButton.onclick = () => {
@@ -240,7 +299,10 @@ $('#finish').onclick = finish
 $('#settings').onclick = () => openDialog($('#preferences'))
 $('#help').onclick = () => openDialog($('#how'))
 endButton.onclick = () => {
-  if (ended) return round instanceof TeamMatch ? showStandings() : openDialog($('#results'))
+  if (ended) {
+    if (round instanceof TeamMatch) return showStandings()
+    return $('#results').open ? $('#results').close() : $('#results').show()
+  }
   if (round instanceof TeamMatch) {
     if (round.result && round.last) return finish()
     $('#remaining').textContent = round.answers.length + ' of ' + round.total + ' turns played. Show the standings now?'
@@ -271,9 +333,30 @@ for (const dialog of document.querySelectorAll('dialog')) {
   dialog.onclose = syncClock
 }
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#results').open && !$('dialog:modal')) $('#results').close()
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || ended || $('dialog[open]')) return
   if (e.key.toLowerCase() === 's') skip()
 })
+// A shareable example of a scored globe. Practice rounds cannot set records.
+function previewResults() {
+  const misses = {
+    ES: 405, HU: 319, UA: 140, FI: 807, AL: 54, BG: 600, KZ: 270, TH: 990,
+    IR: 820, JP: 332, NP: 201, SY: 59, KH: 620, AM: 192, MY: 84, PH: 87, MX: 230,
+    CU: 408, BD: 746, GD: 62, BS: 1150, NZ: 601, TV: 2800, FJ: 460, SB: 900
+  }
+  start(world.countries, true)
+  elapsed = (18 * 60 + 42) * 1000
+  while (round.target) {
+    const km = misses[round.target.id]
+    round.answer(km === undefined, km)
+  }
+  updateStats()
+  finish()
+  $('#resultTitle').textContent = 'Sample round'
+  map.flyTo([-78, 8], 1)
+}
+
 if (matchMedia('(pointer: coarse)').matches) $('#zoomTip').textContent = 'Pinch to zoom'
-start(world.countries)
+if (location.hash === '#preview') previewResults()
+else start(world.countries)
 initTeams()

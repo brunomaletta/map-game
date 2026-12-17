@@ -154,6 +154,8 @@ function showStandings() {
   $('#boardStatus').textContent = round.answers.length + ' of ' + round.total + ' turns played'
   $('#boardTitle').textContent = ended ? matchTitle() : 'Standings'
   const ranking = $('#ranking')
+  $('#teamRegions').hidden = !ended
+  if (ended) showRegions($('#teamRegions'), round.turns.map(t => t.country), round.answers, 'All teams')
   ranking.replaceChildren()
   for (const team of round.standings()) {
     const row = element('details', 'rank-row')
@@ -164,6 +166,12 @@ function showStandings() {
     row.append(summary)
     const info = pointsFormat.format(team.points) + ' pts · ' + team.played + ' of ' + team.count + ' played'
     row.append(element('div', 'team-info', info))
+    if (ended) {
+      const breakdown = element('div', 'team-breakdown')
+      const countries = round.turns.filter(t => t.team === team.index).map(t => t.country)
+      showRegions(breakdown, countries, round.answers.filter(a => a.team === team.index))
+      row.append(breakdown)
+    }
     for (const answer of round.answers) {
       if (answer.team !== team.index) continue
       const line = element('div', 'answer-row')

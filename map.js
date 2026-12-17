@@ -191,6 +191,25 @@ class Globe {
     this.islands = data.countries.filter(c => c.islandRadius)
     this.microstates = data.countries.filter(c => !c.islandRadius && c.area < 500)
     this.answers = []
+    this.review = false
+    this.labels = []
+    this.perfect = new Set()
+    // A subtle stripe remains visible when the two greens are hard to distinguish.
+    const stripe = document.createElement('canvas')
+    stripe.width = stripe.height = 12
+    const ink = stripe.getContext('2d')
+    ink.fillStyle = '#b2f55b'
+    ink.fillRect(0, 0, 12, 12)
+    ink.strokeStyle = '#ecff9b66'
+    ink.lineWidth = 3
+    ink.moveTo(-3, 15)
+    ink.lineTo(15, -3)
+    ink.moveTo(-3, 3)
+    ink.lineTo(3, -3)
+    ink.moveTo(9, 15)
+    ink.lineTo(15, 9)
+    ink.stroke()
+    this.perfectFill = this.ctx.createPattern(stripe, 'repeat')
     this.onGuess = onGuess
     this.marker = document.querySelector('#marker')
     this.errorMark = document.querySelector('#errorMark')
@@ -287,14 +306,15 @@ class Globe {
     ]
   }
 
-  flyTo(location) {
-    const zoom = Math.min(this.zoom, 1.6)
+  flyTo(location, zoom = Math.min(this.zoom, 1.6)) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.center = location.slice()
       this.zoom = zoom
+      this.flight = null
     } else {
       this.flight = { start: performance.now(), from: this.center, to: location, zoom, initial: this.zoom }
     }
+    this.update()
   }
 
   update() {
@@ -370,6 +390,7 @@ class Globe {
 
   draw() {
     const moving = Boolean(this.settle || this.flight)
+    if (this.review) this.marker.hidden = true
     this.canvas.classList.toggle('moving', moving)
     const extent = Math.asin(Math.min(1, Math.hypot(this.w / 2, this.h - this.origin[1]) / this.radius))
     this.projection.precision(moving ? .5 : .2).clipAngle(Math.min(90, extent / DEG + 1))
@@ -418,7 +439,7 @@ class Globe {
       const shape = this.path(this.level.countries.get(country.id))
       const dot = new Path2D()
       this.dot(dot, country, true)
-      ctx.fillStyle = correct ? '#52d5a1' : '#ff8274'
+      ctx.fillStyle = this.perfect.has(country.region) ? this.perfectFill : correct ? '#52d5a1' : '#ff8274'
       ctx.fill(shape, 'evenodd')
       ctx.fill(dot)
       this.played.set(country.id, { shape, dot })
@@ -459,10 +480,86 @@ class Globe {
       dst.globalCompositeOperation = 'source-over'
       dst.setTransform(this.canvas.width / this.w, 0, 0, this.canvas.height / this.h, 0, 0)
     }
+    this.labels = []
+    this.reviewShapes = null
+    if (this.review && !moving) this.drawNames()
     if (this.feedback) this.drawFeedback()
     this.canvas.parentElement.classList.toggle('zoomed', this.zoom > 1)
     document.querySelector('#plus').disabled = this.zoom >= MAX_ZOOM
     document.querySelector('#minus').disabled = this.zoom <= 1
+  }
+
+  // The deck is in descending area order, so broad labels get space first.
+  // Only label the visible hemisphere and reserve room around each name.
+  drawNames() {
+    const ctx = this.ctx
+    this.reviewShapes = new Map(this.played)
+    const controls = this.canvas.parentElement.querySelector('aside')
+    ctx.save()
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineJoin = 'round'
+    ctx.fillStyle = '#fffefa'
+    ctx.strokeStyle = '#092838e6'
+    ctx.lineWidth = 3.2
+    const r = this.radius
+    for (const country of this.data.countries) {
+      const point = this.project(country.focus)
+      if (!this.onScreen(point)) continue
+      const [x, y] = point
+      const distance = Math.hypot(x - this.origin[0], y - this.origin[1])
+      if (distance > r * .947) continue
+      const size = Math.sqrt(country.area) * r / EARTH_RADIUS_KM
+      const small = size < 30
+      if (size < Math.min(30, r * .14) && this.zoom < 3.5) continue
+      const font = clamp(Math.round(size / 6), r < 180 ? 10 : 12, 15)
+      ctx.font = '650 ' + font + 'px Outfit, sans-serif'
+      const half = ctx.measureText(country.name).width / 2
+      if (this.zoom < 3.5 && half * 2 > size * (r < 180 ? 2 : 1.22)) continue
+      const options = [[x, y]]
+      if (this.zoom >= 3.5) {
+        // Try either side of small islands before writing on top of them.
+        if (small || size < half) options.pop()
+        options.push([x + half + 10, y], [x - half - 10, y], [x, y - 16], [x, y + 16])
+      }
+      const spot = options.find(([cx, cy]) => {
+        if (cx - half < 4 || cx + half > this.w - 4 || cy < 10 || cy > 2 * this.origin[1] - 10) return false
+        if (cx + half > controls.offsetLeft - 6 && cy > controls.offsetTop - 12) return false
+        return !this.labels.some(l => Math.abs(l.x - cx) < l.half + half + 8 && Math.abs(l.y - cy) < font + 6)
+      })
+      if (!spot) continue
+      const [cx, cy] = spot
+      this.labels.push({ x: cx, y: cy, half, country })
+      ctx.strokeText(country.name, cx, cy)
+      ctx.fillText(country.name, cx, cy)
+    }
+    ctx.restore()
+  }
+
+  // Reuse answered paths. On an early finish, build the remaining paths
+  // lazily for inspection, never while the player is dragging the globe.
+  inspect(point) {
+    if (!this.review || this.flight || this.settle || this.request || !this.reviewShapes) return
+    const ctx = this.ctx
+    ctx.save()
+    ctx.resetTransform()
+    const country = this.data.countries.findLast(c => {
+      const pieces = this.level.countries.get(c.id)
+      if (!pieces) return false
+      if (!this.reviewShapes.has(c.id)) {
+        const dot = this.openDots.get(c.id) || new Path2D()
+        if (c.islandRadius) this.dot(dot, c, false)
+        this.reviewShapes.set(c.id, { shape: this.path(pieces), dot })
+      }
+      const { shape, dot } = this.reviewShapes.get(c.id)
+      return ctx.isPointInPath(dot, ...point) || ctx.isPointInPath(shape, ...point, 'evenodd')
+    })
+    ctx.restore()
+    this.marker.hidden = !country
+    if (!country) return
+    this.marker.textContent = country.name
+    this.marker.className = 'inspection'
+    this.placeMarker(...point)
   }
 
   // A marker for an unanswered enclave takes precedence over the
@@ -569,6 +666,11 @@ class Globe {
     ctx.lineWidth = 2
     ctx.strokeStyle = '#fff'
     ctx.stroke()
+    this.placeMarker(x, y)
+  }
+
+  placeMarker(x, y) {
+    const marker = this.marker
     const half = marker.offsetWidth / 2
     const left = clamp(x, half + 5, this.w - half - 5)
     marker.style.left = left + 'px'
@@ -597,7 +699,7 @@ class Globe {
       this.move(p, p, Math.exp(-clamp(delta * .0025, -.6, .6)))
     }, { passive: false })
     document.addEventListener('keydown', e => {
-      if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return
+      if (document.querySelector('dialog:modal') || e.metaKey || e.ctrlKey || e.altKey) return
       const arrows = { ArrowUp: [0, 65], ArrowDown: [0, -65], ArrowLeft: [65, 0], ArrowRight: [-65, 0] }
       if (e.key === '+' || e.key === '=') zoom(1.7)
       else if (e.key === '-') zoom(1 / 1.7)
@@ -616,6 +718,9 @@ class Globe {
       return { at: [(a[0]+b[0])/2, (a[1]+b[1])/2], span: Math.max(1, distance(a,b)) }
     }
     let tap
+    canvas.onpointerleave = e => {
+      if (this.review && e.pointerType === 'mouse') this.marker.hidden = true
+    }
     canvas.onpointerdown = e => {
       if (e.button !== 0) return
       canvas.setPointerCapture(e.pointerId)
@@ -623,7 +728,10 @@ class Globe {
       tap = pointers.size === 1 ? position(e) : null
     }
     canvas.onpointermove = e => {
-      if (!pointers.has(e.pointerId)) return
+      if (!pointers.has(e.pointerId)) {
+        if (this.review && e.pointerType === 'mouse') this.inspect(position(e))
+        return
+      }
       if (tap && distance(position(e), tap) < (e.pointerType === 'touch' ? 9 : 5)) return
       tap = null
       canvas.classList.add('dragging')
@@ -635,7 +743,10 @@ class Globe {
     canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
       if (!pointers.delete(e.pointerId)) return
       if (!pointers.size) canvas.classList.remove('dragging')
-      if (tap && e.type === 'pointerup') this.onGuess(position(e))
+      if (tap && e.type === 'pointerup') {
+        if (this.review) this.inspect(position(e))
+        else this.onGuess(position(e))
+      }
       tap = null
     }
   }

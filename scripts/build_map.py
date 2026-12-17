@@ -89,7 +89,13 @@ def main(archive):
         main_part = max(geo.get_parts(shapes[code]), key=lambda p: p.area)
         circle = geo.maximum_inscribed_circle(main_part, tolerance=.0001)
         focus = circle.coords[0]
-        country = dict(id=iso, name=NAMES.get(iso, row.NAME_EN), area=round(area, 2),
+        # Natural Earth files Mauritius, Seychelles and Maldives under open ocean.
+        region = row.REGION_UN if row.CONTINENT == "Seven seas (open ocean)" else row.CONTINENT
+        # Keep Mexico with Canada and the US. The isthmus and the Caribbean
+        # islands are separate challenges in the game.
+        if iso != "MX" and row.SUBREGION in ("Central America", "Caribbean"):
+            region = row.SUBREGION
+        country = dict(id=iso, name=NAMES.get(iso, row.NAME_EN), region=region, area=round(area, 2),
                        focus=[round(v, 6) for v in focus])
         # Keep a minimum visible size for tiny island nations. Never mark an
         # inland country or a state that shares its main landmass with others.

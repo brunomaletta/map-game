@@ -332,8 +332,25 @@ async function check(browser) {
   assert.equal(await page.textContent('#finalAccuracy'), '100.0%')
   assert.match(result.history, /196 \/ 196/)
   assert.match(result.history, /196,000/)
+  assert.equal(await page.locator('#regionResults .perfect').count(), 8)
+  assert.equal(await page.evaluate(() => map.perfect.size), 8)
+  await page.locator('#regionResults .region-row').filter({ hasText: 'Central America' }).click()
+  await page.waitForFunction(() => !map.flight && !map.request && map.zoom > 5 && map.labels.length > 0)
+  assert.ok(await page.evaluate(() => map.labels.some(l => l.country.id === 'NI')))
+  const pos = await page.evaluate(() => {
+    const [x, y] = map.project(world.countries.find(c => c.id === 'NI').focus)
+    return [x, y + map.canvas.getBoundingClientRect().top]
+  })
+  await page.mouse.move(...pos)
+  assert.equal(await page.textContent('#marker'), 'Nicaragua')
+  assert.ok(await page.isVisible('#marker'))
+  await page.locator('#regionResults .region-row').filter({ hasText: 'Caribbean' }).click()
+  await page.waitForFunction(() => !map.flight && !map.request && map.zoom === 4)
+  assert.ok(await page.evaluate(() => map.labels.some(l => l.country.id === 'CU')))
   await page.click('#results [data-close]')
   await page.click('#skip')
+  await ready()
+  assert.ok(await page.evaluate(() => !map.review && !map.labels.length && !map.perfect.size && map.marker.hidden))
   assert.equal(await page.evaluate(() => round.queue.length), 196)
   console.log('Passed all 196 country positions, full round, best score and restart')
 
@@ -363,6 +380,16 @@ async function check(browser) {
   await phone.tap('#fit')
   assert.equal(await phone.evaluate(() => map.zoom), 1)
   await checkEnclaves(phone, true)
+  await phone.tap('#end')
+  await phone.tap('#finish')
+  await phone.locator('#regionResults .region-row').filter({hasText:'Caribbean'}).tap()
+  await phone.waitForFunction(() => !map.request && !map.flight && map.zoom === 4)
+  const island = await phone.evaluate(() => {
+    const [x,y] = map.project(world.countries.find(c => c.id === 'JM').focus)
+    return [x, y + map.canvas.getBoundingClientRect().top]
+  })
+  await phone.touchscreen.tap(...island)
+  assert.equal(await phone.textContent('#marker'), 'Jamaica')
   assert.deepEqual(errors, [])
   console.log('Passed touch controls. No page errors or external requests')
 }
