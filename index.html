@@ -13,11 +13,18 @@
   <script defer src="assets/world.js"></script>
   <script defer src="game.js"></script>
   <script defer src="map.js"></script>
+  <script defer src="teams.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <header>
-    <h1><img src="assets/globe.svg" alt="" width="46" height="46">Borderless</h1>
+    <div class="brand">
+      <h1><img src="assets/globe.svg" alt="" width="46" height="46">Borderless</h1>
+      <button id="teams" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 6"/></svg>
+        <span>Teams</span>
+      </button>
+    </div>
     <section class="stats" aria-label="Score">
       <div class="stat">
         <svg class="green" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.8 2.8L16.5 9"/></svg>
@@ -32,6 +39,7 @@
         <div><span class="label">Time</span><strong id="time">00:00</strong></div>
       </div>
     </section>
+    <section id="teamScores" aria-label="Team averages" hidden></section>
     <nav aria-label="Game controls">
       <button id="settings" class="icon" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="preferences">
         <svg viewBox="0 0 24 24"><path d="m9.8 2-.6 2.4-1.8 1-2.4-.7-2.2 3.8 1.8 1.8v3.4l-1.8 1.8L5 19.3l2.4-.7 1.8 1 .6 2.4h4.4l.6-2.4 1.8-1 2.4.7 2.2-3.8-1.8-1.8v-3.4l1.8-1.8L19 4.7l-2.4.7-1.8-1-.6-2.4z"/><circle cx="12" cy="12" r="3.5"/></svg>
@@ -39,7 +47,7 @@
       <button id="help" class="icon" aria-label="How to play" title="How to play">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2c-.9.5-1.5 1-1.5 2m0 3.2h.01"/></svg>
       </button>
-      <button id="end" class="secondary">
+      <button id="end" class="secondary" title="End game">
         <svg viewBox="0 0 24 24"><path d="M5 21V4c5-5 9 4 15 0v10c-6 4-10-5-15 0"/></svg>
         <span>End game</span>
       </button>
@@ -72,11 +80,13 @@
             <span id="instruction">Find on the globe</span>
           </div>
           <h2 id="country"></h2>
+          <div id="turnPoints" hidden></div>
         </div>
         <button id="skip" class="primary" title="Move this country to the end (S)"><span>Skip</span>
           <svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg>
         </button>
       </section>
+      <div id="turnHint" hidden></div>
       <div class="tips">
         <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>
         <span id="zoomTip">Scroll to zoom</span><i></i>
@@ -86,6 +96,60 @@
     </div>
   </main>
 
+  <dialog id="setup" class="team-dialog" aria-labelledby="setupTitle">
+    <form id="teamForm" novalidate>
+      <button type="button" class="icon dismiss" aria-label="Close" data-close>
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+      <div class="label gold">Pass and play</div>
+      <h2 id="setupTitle">Team match</h2>
+      <p>Take turns on one screen. Each team gets a similar mix of large and small countries.</p>
+      <div class="team-count">
+        <label for="teamCount">Number of teams</label>
+        <div class="stepper">
+          <button type="button" aria-label="Remove a team" data-step="-1">−</button>
+          <input id="teamCount" type="number" inputmode="numeric" value="2" min="2" required>
+          <button type="button" aria-label="Add a team" data-step="1">+</button>
+        </div>
+      </div>
+      <div class="roster-labels label"><span>Team name</span><span>Countries</span></div>
+      <div id="roster"></div>
+      <div id="matchSize" aria-live="polite"></div>
+      <p class="scoring"><strong>Highest average wins.</strong> A direct hit earns 1,000 points. Every 1,000 km from the nearest border halves the score.</p>
+      <p id="replaceSolo" hidden>Starting a match ends your current solo game.</p>
+      <button class="primary" id="startMatch">Start match</button>
+    </form>
+  </dialog>
+  <template id="teamRow">
+    <div class="team-row">
+      <i class="team-dot"></i>
+      <input class="team-name" type="text" maxlength="18" autocomplete="off" spellcheck="false">
+      <div class="stepper">
+        <button type="button" data-step="-1">−</button>
+        <input class="quota" type="number" min="1" value="5" inputmode="numeric" required>
+        <button type="button" data-step="1">+</button>
+      </div>
+    </div>
+  </template>
+  <dialog id="standings" class="team-dialog" aria-labelledby="boardTitle">
+    <button class="icon dismiss" aria-label="Close" data-close>
+      <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <div class="label gold" id="boardStatus"></div>
+    <h2 id="boardTitle">Standings</h2>
+    <div class="ranking-labels label"><span>Team</span><span>Hits</span><span>Avg pts</span></div>
+    <div id="ranking"></div>
+    <p class="scoring">Ranked by average points per guess. Select a team to review its guesses.</p>
+    <button class="primary" id="resume" data-close>Keep playing</button>
+    <div id="matchActions" hidden>
+      <div class="actions">
+        <button class="primary" id="rematch">Rematch</button>
+        <button class="secondary" id="editTeams">Edit teams</button>
+      </div>
+      <button class="text" id="solo">Play solo</button>
+      <button class="text" data-close>View globe</button>
+    </div>
+  </dialog>
   <dialog id="preferences" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">Settings</h2>
     <label>
@@ -105,7 +169,9 @@
     <p>Drag to turn the globe. Click or tap the named country for one guess. Clicks on water or countries already colored in don’t count.</p>
     <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a country to try it at the end.</p>
     <p>The order changes every game. Larger countries tend to come first. Zoom in for small islands and city-states. Ivory spots in colored areas are still in play.</p>
-    <p>The clock starts with your first guess or skip. It pauses while this window is open.</p>
+    <p>In <b>Teams</b>, choose a country count for each team. Take turns on one screen and press Next after reviewing each guess. Skips only change your team’s order.</p>
+    <p>The highest average wins. A hit earns 1,000 points. A miss earns 500 points at 1,000 km from the nearest border or coast, 250 at 2,000 km, and so on.</p>
+    <p>The solo clock starts with your first guess or skip. It pauses while this window is open.</p>
     <button class="primary" data-close>Got it</button>
   </dialog>
   <dialog id="confirm" aria-labelledby="endTitle">

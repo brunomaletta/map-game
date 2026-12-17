@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { runInNewContext } = require('node:vm')
-const { Round, deal, formatTime } = require('../game.js')
+const { Round, deal, formatTime, TeamMatch, distancePoints } = require('../game.js')
 
 const asset = file => readFileSync(join(__dirname, '..', 'assets', file), 'utf8')
 const { countries, levels } = runInNewContext(asset('world.js') + '\nworld')
@@ -106,4 +106,78 @@ test('the clock handles minute changes and long rounds', () => {
   assert.equal(formatTime(0), '00:00')
   assert.equal(formatTime(61), '01:01')
   assert.equal(formatTime(6003), '100:03')
+})
+
+const { nearestBoundary } = require('../map.js')
+const roster = (...counts) => counts.map((count, i) => ({name: 'Team ' + (i + 1), count}))
+
+test('teams receive unique, size-matched selections at all deck sizes', () => {
+  let seed = 17
+  const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+  const starts = new Set()
+  for (let i = 0; i < 50; i++) {
+    const match = new TeamMatch(countries, roster(8, 8, 8), random)
+    starts.add(match.target.id)
+    assert.equal(new Set(match.turns.map(turn => turn.country.id)).size, 24)
+    for (let j = 0; j < 24; j += 3) {
+      const group = match.turns.slice(j, j+3)
+      assert.deepEqual(group.map(t => t.team), [0, 1, 2])
+      const ranks = group.map(t => countries.indexOf(t.country))
+      assert.equal(Math.max(...ranks) - Math.min(...ranks), 2)
+    }
+    for (const {index} of match.teams) {
+      const picks = match.turns.filter(t => t.team === index)
+      const ranks = picks.map(t => countries.indexOf(t.country)).sort((a, b) => a-b)
+      ranks.forEach((rank, k) => assert.ok(Math.abs(rank - (k + .5) * 196 / 8) < 15))
+    }
+  }
+  assert.ok(starts.size > 10)
+  const full = new TeamMatch(countries, roster(70, 34, 92), random)
+  assert.equal(new Set(full.turns.map(t => t.country.id)).size, 196)
+  for (const {index,count} of full.teams) assert.equal(full.turns.filter(t => t.team === index).length, count)
+  for (const counts of [[1], [197, 1], [0, 2], [2, 1.5]]) {
+    assert.throws(() => new TeamMatch(countries, roster(...counts)), RangeError)
+  }
+})
+
+test('unequal teams rotate, skip within their own deal and win on average, not total', () => {
+  const match = new TeamMatch(countries, roster(1, 2), () => .5)
+  assert.deepEqual(match.turns.map(t => t.team), [1, 0, 1])
+  const before = match.turns.map(t => t.country)
+  match.skip()
+  assert.deepEqual(match.turns.map(t => t.country), before.reverse())
+  match.answer(false, 1000)
+  match.answer(true, 0)
+  match.skip()
+  assert.equal(match.answers.length, 1)
+  assert.equal(match.result.points, 500)
+  match.advance()
+  assert.equal(match.current.index, 0)
+  assert.equal(match.canSkip, false)
+  match.answer(true, 0)
+  match.advance()
+  assert.ok(match.last)
+  match.answer(true, 0)
+  assert.equal(match.teams[1].points, 1500)
+  assert.equal(match.teams[1].average, 750)
+  assert.equal(match.standings()[0].name, 'Team 1')
+})
+
+test('distance scores halve every 1,000 km and stay within the displayed range', () => {
+  assert.deepEqual([0, 1000, 2000, 3000, 20015].map(distancePoints), [1000, 500, 250, 125, 0])
+  const match = new TeamMatch(countries, roster(1, 1))
+  match.answer(false, .1)
+  assert.equal(match.result.points, 999)
+})
+
+test('distance uses the nearest spherical edge or endpoint, including across the date line', () => {
+  const degree = Math.PI / 180 * 6371
+  const close = (a, b) => assert.ok(Math.abs(a - b) < .001, a + ' vs ' + b)
+  const near = nearestBoundary([12.345, 1], [[[60, 10], [58, 16]], [[0, 0], [20, 0]]])
+  close(near.km, degree)
+  close(near.location[0], 12.345)
+  close(near.location[1], 0)
+  close(nearestBoundary([179.9, 2], [[[179, 0], [-179, 0]]]).km, 2 * degree)
+  close(nearestBoundary([-3, 0], [[[1, 0], [2, 0]]]).km, 4 * degree)
+  close(nearestBoundary([0, 89], [[[180, 89], [180, 89]]]).km, 2 * degree)
 })

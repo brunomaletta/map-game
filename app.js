@@ -19,7 +19,7 @@ function seconds() {
 }
 
 function syncClock() {
-  const shouldRun = started && !ended && round.target && !document.hidden && !$('dialog[open]')
+  const shouldRun = started && !ended && round instanceof Round && round.target && !document.hidden && !$('dialog[open]')
   if (shouldRun && runningSince === null) runningSince = performance.now()
   if (!shouldRun && runningSince !== null) {
     elapsed += performance.now() - runningSince
@@ -52,6 +52,7 @@ function chime(frequencies) {
 }
 
 function updateStats() {
+  if (round instanceof TeamMatch) return renderTeams()
   $('#found').textContent = round.found
   $('#total').textContent = round.total
   $('#missed').textContent = round.missed
@@ -63,8 +64,17 @@ function next() {
   map.clearFeedback()
   promptCard.className = 'prompt'
   if (!round.target) return finish()
-  skipButton.disabled = round.queue.length < 2
-  $('#instruction').textContent = 'Find on the globe'
+  $('#turnPoints').hidden = true
+  if (round instanceof TeamMatch) {
+    renderTeams()
+    skipButton.disabled = !round.canSkip
+    setAction('Skip', 'Move this country to the end of this team’s list (S)')
+    $('#instruction').textContent = round.current.name + ' · ' + (round.current.played + 1) + ' / ' + round.current.count
+    $('#turnHint').textContent = 'Turn ' + (round.turn + 1) + ' of ' + round.total + ' · Find the country on the globe'
+  } else {
+    skipButton.disabled = round.queue.length < 2
+    $('#instruction').textContent = 'Find on the globe'
+  }
   $('#flag').src = flags[round.target.id]
   $('#flag').alt = 'Flag of ' + round.target.name
   $('#country').textContent = round.target.name
@@ -76,43 +86,61 @@ function next() {
   }
 }
 
+function setAction(label, title, arrow = true) {
+  skipButton.querySelector('span').textContent = label
+  skipButton.title = title
+  skipButton.querySelector('svg').hidden = !arrow
+}
+
 function start(countries) {
+  begin(new Round(countries))
+}
+
+function begin(game) {
   $('dialog[open]')?.close()
   ended = started = false
   runningSince = null
   elapsed = 0
-  round = new Round(countries)
+  round = game
+  const teams = round instanceof TeamMatch
+  document.body.classList.toggle('team-mode', teams)
+  $('.stats').hidden = teams
+  $('#teamScores').hidden = !teams
+  $('#turnHint').hidden = !teams
+  $('#teams span').textContent = teams ? 'Scores' : 'Teams'
   map.answers = round.answers
   map.reset()
-  endButton.querySelector('span').textContent = 'End game'
+  endButton.querySelector('span').textContent = endButton.title = 'End game'
   $('#flag').hidden = !$('#showFlags').checked
-  skipButton.querySelector('span').textContent = 'Skip'
-  skipButton.title = 'Move this country to the end (S)'
-  skipButton.querySelector('svg').hidden = false
+  setAction('Skip', 'Move this country to the end (S)')
   syncClock()
-  updateStats()
+  if (!teams) updateStats()
   next()
 }
 
 function guess(point, touch) {
-  if (feedbackTimer || ended || $('dialog[open]') || !map.canGuess(point)) return
+  if (feedbackTimer || round.result || ended || $('dialog[open]') || !map.canGuess(point)) return
   const country = round.target
-  const correct = map.hit(country, point, touch)
+  const correct = Boolean(map.hit(country, point, touch))
+  const teams = round instanceof TeamMatch
+  const nearest = teams && !correct ? map.distanceTo(country, point) : null
   started = true
-  round.answer(correct)
+  round.answer(correct, nearest?.km ?? 0)
   syncClock()
   updateStats()
-  map.reveal(country, correct, point)
+  map.reveal(country, correct, point, nearest)
   promptCard.classList.add(correct ? 'correct' : 'wrong')
-  $('#instruction').textContent = correct ? 'Correct!' : 'Missed'
-  skipButton.disabled = true
-  feedbackTimer = setTimeout(next, correct ? 800 : 2100)
+  if (teams) showTurnResult()
+  else {
+    $('#instruction').textContent = correct ? 'Correct!' : 'Missed'
+    skipButton.disabled = true
+    feedbackTimer = setTimeout(next, correct ? 800 : 2100)
+  }
   chime(correct ? [523, 784] : [294, 220])
 }
 
 function skip() {
-  if (ended) return start(world.countries)
-  if (skipButton.disabled) return
+  if (skipButton.disabled || round.result) return
   started = true
   syncClock()
   round.skip()
@@ -132,6 +160,12 @@ function finish() {
   $('dialog[open]')?.close()
   map.clearFeedback()
   map.reset()
+  endButton.querySelector('span').textContent = endButton.title = 'Results'
+  $('#flag').hidden = true
+  promptCard.className = 'prompt'
+  $('#turnPoints').hidden = true
+  skipButton.disabled = false
+  if (round instanceof TeamMatch) return finishMatch()
   const missed = round.answers.filter(a => !a.correct).map(a => a.country)
   const remaining = round.queue.length
   const duration = formatTime(seconds())
@@ -155,26 +189,32 @@ function finish() {
   }
   $('#practice').hidden = !missed.length
   $('#practice').onclick = () => start(missed)
-  endButton.querySelector('span').textContent = 'Results'
-  $('#flag').hidden = true
-  promptCard.className = 'prompt'
   $('#instruction').textContent = title
   $('#country').className = ''
   $('#country').textContent = score
-  skipButton.disabled = false
-  skipButton.querySelector('span').textContent = 'New game'
-  skipButton.title = 'Play all countries'
-  skipButton.querySelector('svg').hidden = true
+  setAction('New game', 'Play all countries', false)
   openDialog($('#results'))
 }
 
-skipButton.onclick = skip
+skipButton.onclick = () => {
+  if (ended) return round instanceof TeamMatch ? openTeamSetup() : start(world.countries)
+  if (!round.result) return skip()
+  if (round.last) return finish()
+  round.advance()
+  map.reset()
+  next()
+}
 $('#restart').onclick = () => start(world.countries)
 $('#finish').onclick = finish
 $('#settings').onclick = () => openDialog($('#preferences'))
 $('#help').onclick = () => openDialog($('#how'))
 endButton.onclick = () => {
-  if (ended) return openDialog($('#results'))
+  if (ended) return round instanceof TeamMatch ? showStandings() : openDialog($('#results'))
+  if (round instanceof TeamMatch) {
+    if (round.result && round.last) return finish()
+    $('#remaining').textContent = round.answers.length + ' of ' + round.total + ' turns played. Show the standings now?'
+    return openDialog($('#confirm'))
+  }
   if (!round.target) return finish()
   $('#remaining').textContent = 'You’ve found ' + round.found + ' of ' + round.total
     + ' countries. Unplayed countries won’t count as misses.'
@@ -205,3 +245,4 @@ document.addEventListener('keydown', e => {
 })
 if (matchMedia('(pointer: coarse)').matches) $('#zoomTip').textContent = 'Pinch to zoom'
 start(world.countries)
+initTeams()

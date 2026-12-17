@@ -1,0 +1,118 @@
+// Shared-screen test with real pointer events and a fixed three-country draw.
+const { chromium } = require('playwright-core')
+const assert = require('node:assert/strict')
+const { pathToFileURL } = require('node:url')
+const { resolve } = require('node:path')
+
+const source = process.argv[2] || __dirname + '/../index.html'
+const url = source.startsWith('https:') ? new URL(source) : pathToFileURL(resolve(source))
+url.hash = 'teams'
+
+async function check(browser, mobile) {
+  const page = await browser.newPage({
+    viewport: mobile ? {width: 390, height: 844} : {width: 1366, height: 768},
+    isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce'
+  })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.setDefaultTimeout(10000)
+  await page.goto(url.href)
+  const ready = () => page.waitForFunction(() => map.land && !map.request && !map.flight)
+  const pick = async (location, zoom = 10) => {
+    await page.evaluate(({location,zoom}) => {
+      map.center = location
+      map.zoom = zoom
+      map.update()
+    }, {location,zoom})
+    await ready()
+    const xy = await page.evaluate(() => [map.origin[0], map.origin[1] + map.canvas.getBoundingClientRect().top])
+    if (mobile) await page.touchscreen.tap(...xy)
+    else await page.mouse.click(...xy)
+    await ready()
+  }
+  const click = selector => mobile ? page.tap(selector) : page.click(selector)
+  const assertTurns = async n => assert.equal(await page.evaluate(() => round.answers.length), n)
+  await page.waitForSelector('#setup[open]')
+  await click('[aria-label="Add a team"]')
+  assert.equal(await page.locator('.team-row').count(), 3)
+  await click('[aria-label="Remove a team"]')
+  const quota = page.locator('.quota')
+  await quota.first().fill('195')
+  assert.ok(await page.isDisabled('#startMatch'))
+  await quota.first().fill('1')
+  await quota.last().fill('2')
+  const names = page.locator('.team-name')
+  await names.first().fill('Red')
+  await names.last().fill('Red')
+  assert.ok(await page.isDisabled('#startMatch'))
+  await names.last().fill('Blue')
+  await click('#startMatch')
+  await ready()
+  assert.equal(await page.textContent('#teamScores [aria-current] .team-label'), 'Blue')
+  const target = await page.textContent('#country')
+  await click('#skip')
+  assert.notEqual(await page.textContent('#country'), target)
+  await page.evaluate(() => {
+    for (const [i, id] of ['DE', 'US', 'BR'].entries()) {
+      round.turns[i].country = world.countries.find(c => c.id === id)
+    }
+    next()
+  })
+  await pick([-27, 30]) // Atlantic
+  await assertTurns(0)
+  await pick([-2, 40]) // Spain, about 1,140 km away from Germany
+  await assertTurns(1)
+  const miss = await page.evaluate(() => round.result)
+  assert.ok(miss.km > 1100 && miss.km < 1200)
+  assert.equal(miss.points, Math.round(1000 * 2 ** (-miss.km / 1000)))
+  assert.match(await page.textContent('#turnPoints'), /km away/)
+  await pick([20, 51])
+  await page.keyboard.press('s')
+  await assertTurns(1)
+  await click('#teams')
+  await click('#ranking summary')
+  assert.match(await page.textContent('#ranking .answer-row'), /Germany/)
+  await click('#resume')
+  await click('#skip')
+  assert.ok(await page.isDisabled('#skip'))
+  await pick([10, 51]) // Germany already revealed
+  await assertTurns(1)
+  await pick([-66.5, 18.2]) // Puerto Rico counts for the US
+  await assertTurns(2)
+  assert.match(await page.textContent('#turnPoints'), /1,000 pts · Direct hit/)
+  await click('#skip')
+  await pick([-48,-15])
+  await click('#skip')
+  assert.equal(await page.textContent('#boardTitle'), 'Red wins!')
+  assert.deepEqual(await page.evaluate(() => round.standings().map(t => t.points)), [1000, 1000 + miss.points])
+  await click('#rematch')
+  await assertTurns(0)
+  assert.deepEqual(await page.evaluate(() => round.teams.map(t => t.count)), [1, 2])
+  await click('#end')
+  await click('#finish')
+  assert.equal(await page.textContent('#boardTitle'), 'Match ended')
+  await click('#editTeams')
+  await quota.last().fill('1')
+  await click('#startMatch')
+  for (let i = 0; i < 2; i++) {
+    await pick(await page.evaluate(() => round.target.focus), 40)
+    await click('#skip')
+  }
+  assert.equal(await page.textContent('#boardTitle'), 'Tie for first!')
+  await click('#solo')
+  await assertTurns(0)
+  assert.ok(await page.isVisible('.stats'))
+  await click('#teams')
+  assert.ok(await page.isVisible('#setup'))
+  assert.deepEqual(errors, [])
+  console.log('Passed team setup, turns, distances, ranking, ties and replay on ' + (mobile ? 'touch' : 'desktop'))
+  await page.close()
+}
+
+;(async () => {
+  const browser = await chromium.launch({channel:'chrome', chromiumSandbox:true})
+  try {
+    await check(browser, false)
+    await check(browser, true)
+  } finally { await browser.close() }
+})().catch(error => { console.error(error); process.exitCode = 1 })

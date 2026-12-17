@@ -1,6 +1,6 @@
 # Borderless
 
-[Play Borderless](https://brunomaletta.github.io/map-game/)
+[Play solo](https://brunomaletta.github.io/map-game/) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams)
 
 Find 196 countries on a globe that starts with all borders hidden. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
 
@@ -15,9 +15,20 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 - The clock starts with the first guess or skip. Opening a dialog or switching tabs pauses it.
 - **End game** shows results without counting unplayed countries as misses. **Retry missed** starts a shorter round with just the misses. Completed world rounds have a personal best stored in the browser, ranked by score and then time.
 
+## Play on one screen with teams
+
+Choose **Teams**. Give each team a name and its own number of countries. Teams can have different counts, with up to 196 guesses in total. Everyone takes turns on the same globe. Shorter schedules are spread across the match.
+
+- The highlighted team guesses the country on the card. **Skip** moves that country to the end of that team's list. Water and previously revealed countries are ignored.
+- A hit earns **1,000 points**. For a miss, the game measures the shortest distance on the globe to any border or coastline of the target, including its linked territories. The score halves every 1,000 km. For example, a guess 2,000 km away earns 250 points. Scores are rounded to whole points, with a maximum of 999 for a miss.
+- Review the distance and points together, then choose **Next**. Open **Scores** any time and select a team to see its guesses.
+- The highest **average points per guess** wins, so a longer schedule gives no automatic advantage. Equal top averages share first place. A rematch keeps names and counts and deals new countries.
+
 ## How the shuffle works
 
 [game.js](game.js) sorts the countries from largest to smallest by approximate land area. Each country gets an independent random offset of up to a quarter of the deck in either direction. Sorting again by these adjusted ranks gives a fresh sequence without fixed groups or duplicates. In a full round, the offset is about ±49 places. This is a change to the sort key, so the final position can move farther.
+
+In team mode, the game divides the area ranking into as many bands as each team has guesses. It samples once per band and assigns distinct countries across all teams. Teams with equal counts get neighboring ranks and share the same shuffle of their size bands. Smaller and larger teams both get a spread of country sizes.
 
 ## Map and assets
 
@@ -48,6 +59,7 @@ The optional browser checks use a local installation of Google Chrome. They exer
 ```sh
 npm install --no-save --no-package-lock playwright-core@1.66.0
 node tests/browser.cjs
+node tests/teams.cjs
 ```
 
 To generate and test a self-contained offline copy, run the following from the repository root.
@@ -55,6 +67,7 @@ To generate and test a self-contained offline copy, run the following from the r
 ```sh
 node scripts/standalone.mjs
 node tests/browser.cjs Borderless.html
+node tests/teams.cjs Borderless.html
 ```
 
 The prebuilt [world data](assets/world.js) is checked in. To regenerate it from Natural Earth 5.1.1, use Python with GeoPandas 1.1, Shapely 2.1, PyProj 3.7 and Pyogrio 0.12 in your environment.

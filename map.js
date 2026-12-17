@@ -88,6 +88,48 @@ function unitVectors(points) {
   return line
 }
 
+// Find the closest point on a spherical boundary, including segment interiors.
+// Comparing unit-vector dot products works across the date line and near poles.
+function nearestBoundary(guess, rings) {
+  const [px, py, pz] = unitVectors([guess])
+  let best = -Infinity
+  let nearest
+  function consider(x, y, z) {
+    const dot = px*x + py*y + pz*z
+    if (dot > best) {
+      best = dot
+      nearest = [x, y, z]
+    }
+    return dot
+  }
+  for (const ring of rings) {
+    const v = unitVectors(ring)
+    let pa = consider(v[0], v[1], v[2])
+    for (let i = 3; i < v.length; i += 3) {
+      const ax = v[i-3], ay = v[i-2], az = v[i-1]
+      const bx = v[i], by = v[i+1], bz = v[i+2]
+      const pb = consider(bx, by, bz)
+      const ab = ax*bx + ay*by + az*bz
+      // Project the guess onto the plane of the arc. Positive weights
+      // mean the closest direction lies between its endpoints.
+      const u = pa - ab*pb, w = pb - ab*pa
+      if (u > 0 && w > 0) {
+        const x = u*ax + w*bx, y = u*ay + w*by, z = u*az + w*bz
+        const length = Math.hypot(x, y, z)
+        consider(x / length, y / length, z / length)
+      }
+      pa = pb
+    }
+  }
+  const [x, y, z] = nearest
+  return {
+    km: EARTH_RADIUS_KM * Math.acos(clamp(best, -1, 1)),
+    location: [Math.atan2(y, x) / DEG, Math.atan2(z, Math.hypot(x, y)) / DEG]
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { nearestBoundary }
+
 function tileProjection([lon, lat], [cx, cy], r) {
   const sin = Math.sin(lon * DEG), cos = Math.cos(lon * DEG)
   const xx = -r * sin, xy = r * cos
@@ -468,13 +510,26 @@ class Globe {
     return inside || close
   }
 
-  reveal(country, correct, point) {
+  distanceTo(country, point) {
+    // Score against the full-resolution country, including offscreen
+    // territories. Decode only this country's pieces in unseen tiles.
+    const rings = []
+    for (const tile of this.data.levels.at(-1)) {
+      const region = tile.topology.objects.regions.geometries.find(g => g.id === country.id)
+      if (!region) continue
+      const feature = tile.decoded?.countries.get(country.id) ?? geo.feature(tile.topology, region)
+      for (const polygon of feature.geometry.coordinates) rings.push(...polygon)
+    }
+    return nearestBoundary(this.projection.invert(point), rings)
+  }
+
+  reveal(country, correct, point, nearest) {
     const guess = this.projection.invert(point)
-    const focus = correct ? guess : country.focus
+    const focus = correct ? guess : nearest?.location ?? country.focus
     const xy = this.project(focus)
     if (!correct && (!this.onScreen(xy) || xy[1] > this.origin[1]*2 ||
         geo.geoDistance(this.center, focus) > 1.1)) this.flyTo(focus)
-    this.feedback = { correct, guess, focus }
+    this.feedback = { correct, guess, focus, showDistance: !!nearest }
     this.marker.textContent = (correct ? '✓ ' : '') + country.name
     this.marker.className = correct ? 'green reveal' : 'red reveal'
     this.update()
@@ -482,6 +537,19 @@ class Globe {
 
   drawFeedback() {
     const { ctx, feedback, marker, errorMark } = this
+    if (feedback.showDistance) {
+      const path = new Path2D()
+      geo.geoPath(this.projection, path)({ type: 'LineString', coordinates: [feedback.guess, feedback.focus] })
+      ctx.save()
+      ctx.setLineDash([6, 5])
+      ctx.strokeStyle = '#102737'
+      ctx.lineWidth = 4
+      ctx.stroke(path)
+      ctx.strokeStyle = '#fff9ee'
+      ctx.lineWidth = 2
+      ctx.stroke(path)
+      ctx.restore()
+    }
     const target = this.project(feedback.focus)
     const guess = this.project(feedback.guess)
     errorMark.hidden = feedback.correct || !this.onScreen(guess)

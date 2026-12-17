@@ -1,0 +1,199 @@
+// Team setup and shared-screen scoreboard. The match rules live in game.js.
+const teamColors = ['#61e0ae', '#8ccaff', '#fca2b4', '#ffce58', '#c7a9ff', '#ffab79']
+const pointsFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+function colorTeam(element, index) {
+  element.style.setProperty('--team', teamColors[index % teamColors.length])
+}
+
+function teamNames() {
+  return Array.from($('#roster').children, row => {
+    const field = row.querySelector('.team-name')
+    return { name: field.value.trim() || field.placeholder, count: row.querySelector('.quota').valueAsNumber }
+  })
+}
+
+function resizeRoster() {
+  const field = $('#teamCount')
+  const roster = $('#roster')
+  if (!field.validity.valid) return
+  while (roster.childElementCount > field.valueAsNumber) roster.lastElementChild.remove()
+  while (roster.childElementCount < field.valueAsNumber) {
+    const index = roster.childElementCount
+    const row = $('#teamRow').content.firstElementChild.cloneNode(true)
+    colorTeam(row, index)
+    const name = 'Team ' + (index + 1)
+    row.querySelector('.team-name').placeholder = name
+    row.querySelector('.team-name').setAttribute('aria-label', name + ' name')
+    const count = row.querySelector('.quota')
+    count.max = world.countries.length - 1
+    count.setAttribute('aria-label', name + ' countries')
+    row.querySelector('[data-step="-1"]').setAttribute('aria-label', 'Fewer countries for ' + name)
+    row.querySelector('[data-step="1"]').setAttribute('aria-label', 'More countries for ' + name)
+    roster.append(row)
+  }
+}
+
+function validateMatch() {
+  const teams = teamNames()
+  const total = teams.reduce((n, t) => n + t.count, 0)
+  const max = world.countries.length
+  const names = new Set(teams.map(t => t.name.toLowerCase()))
+  let error = ''
+  if (!$('#teamCount').validity.valid) error = 'Choose between 2 and ' + max + ' teams.'
+  else if (!$('#teamForm').checkValidity()) error = 'Give each team at least one whole country.'
+  else if (total > max) error = 'Choose ' + (total - max) + ' fewer countries. The limit is ' + max + '.'
+  else if (names.size < teams.length) error = 'Give each team a different name.'
+  $('#matchSize').textContent = error || total + ' of ' + max + ' countries · No repeats'
+  $('#matchSize').classList.toggle('red', !!error)
+  $('#startMatch').disabled = !!error
+  for (const field of document.querySelectorAll('.stepper input')) {
+    field.previousElementSibling.disabled = field.valueAsNumber <= Number(field.min)
+    field.nextElementSibling.disabled = field.valueAsNumber >= Number(field.max)
+  }
+  return !error
+}
+
+function openTeamSetup() {
+  $('dialog[open]')?.close()
+  $('#replaceSolo').hidden = !started || ended
+  resizeRoster()
+  validateMatch()
+  openDialog($('#setup'))
+}
+
+function initTeams() {
+  new ResizeObserver(centerActiveTeam).observe($('#teamScores'))
+  $('#teamCount').max = world.countries.length
+  $('#teams').onclick = () => round instanceof TeamMatch ? showStandings() : openTeamSetup()
+  $('#editTeams').onclick = openTeamSetup
+  $('#rematch').onclick = () => begin(new TeamMatch(world.countries, round.teams))
+  $('#solo').onclick = () => start(world.countries)
+  $('#teamForm').oninput = e => {
+    if (e.target === $('#teamCount')) resizeRoster()
+    validateMatch()
+  }
+  $('#teamForm').onclick = e => {
+    const button = e.target.closest('[data-step]')
+    if (!button) return
+    const field = button.parentElement.querySelector('input')
+    if (button.dataset.step === '1') field.stepUp()
+    else field.stepDown()
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    if (field === $('#teamCount')) $('#roster').scrollTop = $('#roster').scrollHeight
+  }
+  $('#teamForm').onsubmit = e => {
+    e.preventDefault()
+    if (validateMatch()) begin(new TeamMatch(world.countries, teamNames()))
+  }
+  if (location.hash === '#teams') openTeamSetup()
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag)
+  node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function teamLabel(team) {
+  const label = element('span', 'team-label')
+  label.append(element('i', 'team-dot'), element('span', '', team.name))
+  return label
+}
+
+function average(team) {
+  return team.played ? pointsFormat.format(team.average) : '—'
+}
+
+function renderTeams() {
+  const strip = $('#teamScores')
+  strip.replaceChildren()
+  for (const team of round.teams) {
+    const item = element('button', 'team-stat')
+    colorTeam(item, team.index)
+    if (!ended && team === round.current) item.setAttribute('aria-current', 'step')
+    item.title = team.name + ' · ' + team.played + ' / ' + team.count + ' played · View scores'
+    item.onclick = showStandings
+    const score = element('strong', '', average(team))
+    score.append(element('small', '', ' avg'))
+    item.append(teamLabel(team), score)
+    strip.append(item)
+  }
+  colorTeam(promptCard, round.current.index)
+  centerActiveTeam()
+}
+
+function centerActiveTeam() {
+  const strip = $('#teamScores')
+  if (!strip.clientWidth) return
+  // Fit whole scores so a partly visible number can't be misread.
+  const style = getComputedStyle(strip)
+  const gap = parseFloat(style.columnGap)
+  const available = strip.clientWidth + gap
+  const visible = Math.max(1, Math.floor(available / (parseFloat(style.getPropertyValue('--min-score')) + gap)))
+  const stride = strip.childElementCount <= visible ? Math.min(175 + gap, available / strip.childElementCount) : available / visible
+  strip.style.setProperty('--score-width', (stride - gap) + 'px')
+  if (!ended) strip.scrollLeft = Math.max(0, round.current.index - Math.floor(visible / 2)) * stride
+}
+
+function distanceLabel(answer) {
+  if (answer.correct) return 'Direct hit'
+  return (answer.km < 1 ? '<1' : pointsFormat.format(Math.round(answer.km))) + ' km away'
+}
+
+function showTurnResult() {
+  const result = round.result
+  const points = element('strong', result.correct ? 'green' : 'gold', '+' + pointsFormat.format(result.points) + ' pts')
+  $('#turnPoints').replaceChildren(points, ' · ' + distanceLabel(result))
+  $('#turnPoints').hidden = false
+  skipButton.disabled = false
+  setAction(round.last ? 'Results' : 'Next', round.last ? 'See final scores' : 'Next turn')
+  $('#turnHint').textContent = round.last ? 'All turns complete' :
+    'Up next · ' + round.teams[round.turns[round.turn + 1].team].name
+}
+
+function matchTitle() {
+  if (round.answers.length < round.total) return 'Match ended'
+  const [first, second] = round.standings()
+  return first.average === second.average ? 'Tie for first!' : first.name + ' wins!'
+}
+
+function showStandings() {
+  $('#boardStatus').textContent = round.answers.length + ' of ' + round.total + ' turns played'
+  $('#boardTitle').textContent = ended ? matchTitle() : 'Standings'
+  const ranking = $('#ranking')
+  ranking.replaceChildren()
+  for (const team of round.standings()) {
+    const row = element('details', 'rank-row')
+    colorTeam(row, team.index)
+    const summary = element('summary', '')
+    summary.append(teamLabel(team), element('span', '', team.hits + ' / ' + team.played),
+      element('strong', 'gold', average(team)))
+    row.append(summary)
+    const info = pointsFormat.format(team.points) + ' pts · ' + team.played + ' of ' + team.count + ' played'
+    row.append(element('div', 'team-info', info))
+    for (const answer of round.answers) {
+      if (answer.team !== team.index) continue
+      const line = element('div', 'answer-row')
+      line.append(element('span', '', answer.country.name), element('span', '', distanceLabel(answer)),
+        element('b', answer.correct ? 'green' : '', '+' + pointsFormat.format(answer.points)))
+      row.append(line)
+    }
+    ranking.append(row)
+  }
+  $('#resume').hidden = ended
+  $('#matchActions').hidden = !ended
+  openDialog($('#standings'))
+}
+
+function finishMatch() {
+  renderTeams()
+  $('#turnHint').hidden = true
+  $('#instruction').textContent = 'Team match'
+  const title = matchTitle()
+  $('#country').className = title.length > 13 ? 'long' : ''
+  $('#country').textContent = title
+  setAction('New match', 'Set up a team match', false)
+  showStandings()
+}
