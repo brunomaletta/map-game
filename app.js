@@ -66,7 +66,8 @@ function next() {
   if (!round.target) return finish()
   skipButton.disabled = round.queue.length < 2
   $('#instruction').textContent = 'Find on the globe'
-  $('#flag').className = 'flag:' + round.target.id
+  $('#flag').src = flags[round.target.id]
+  $('#flag').alt = 'Flag of ' + round.target.name
   $('#country').textContent = round.target.name
   $('#country').className = round.target.name.length > 13 ? 'long' : ''
   for (const el of [$('#flag'), $('.target')]) {

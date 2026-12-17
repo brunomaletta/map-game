@@ -28,7 +28,7 @@ The renderer skips offscreen tiles at every zoom level. It projects cached unit 
 
 - D3 Geo, D3 Array, InternMap and TopoJSON Client are bundled locally in [geo.js](assets/geo.js) with [licenses](assets/geo-LICENSE.txt).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) from `@fontsource-variable/outfit` 5.3.1, [SIL Open Font License](assets/outfit-LICENSE.txt).
-- [Country Flag Icons](https://github.com/catamphetamine/country-flag-icons) 1.6.20, [MIT license](assets/flags-LICENSE.txt). The stylesheet includes only the 196 flags used by the game.
+- [Flagpedia](https://flagpedia.net/download) supplies the [public-domain flags](assets/flags-LICENSE.txt). The game bundles the 196 national flags at their original proportions in [flags.js](assets/flags.js).
 
 ## Deployment
 
@@ -63,6 +63,8 @@ npm install --no-save --no-package-lock topojson-server@3.0.1 topojson-client@3.
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries_lakes.zip -o /tmp/countries.zip
 python3 scripts/build_map.py /tmp/countries.zip
 ```
+
+To refresh the flags, download and extract [Flagpedia’s 320-pixel PNG archive](https://flagcdn.com/w320.zip), then run `node scripts/pack_flags.cjs /path/to/extracted/flags`.
 
 To rebuild the offline geography library, use the following commands.
 

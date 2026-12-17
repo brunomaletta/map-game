@@ -96,6 +96,18 @@ async function check(browser) {
     }, id)
   }
   const ready = () => page.waitForFunction(() => !feedbackTimer && !map.request && !map.settle)
+  const loaded = await page.evaluate(async () => {
+    const flag = document.querySelector('#flag')
+    if (getComputedStyle(flag).objectFit !== 'contain') throw new Error('Flag must fit without cropping')
+    for (const country of world.countries) {
+      const image = new Image()
+      image.src = flags[country.id]
+      await image.decode()
+    }
+    return world.countries.length
+  })
+  assert.equal(loaded, 196)
+  console.log('Decoded all 196 flag images')
   const original = await page.textContent('#country')
   await click([-27, 30]) // Atlantic
   await click([33, -1]) // Lake Victoria
@@ -212,6 +224,7 @@ async function check(browser) {
     map.zoom = 40
     for (let i = 0; i < world.countries.length; i++) {
       const target = round.target
+      if ($('#flag').src !== flags[target.id]) throw new Error('Wrong flag for ' + target.name)
       map.center = target.focus
       map.orient()
       map.draw()

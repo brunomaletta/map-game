@@ -12,14 +12,22 @@ const ids = cards => Array.from(cards, c => c.id)
 test('every country has a unique code, geometry, area, focus and flag', () => {
   assert.equal(countries.length, 196)
   assert.equal(new Set(ids(countries)).size, 196)
-  const flags = asset('flags.css')
+  const flags = runInNewContext(asset('flags.js') + '\nflags')
+  assert.deepEqual(Object.keys(flags).sort(), ids(countries).sort())
   for (const country of countries) {
     assert.ok(country.area > 0 && country.name)
     for (const tiles of levels) {
       assert.ok(tiles.some(t => t.topology.objects.regions.geometries.some(g => g.id === country.id)))
     }
     assert.ok(country.focus.length === 2 && country.focus.every(Number.isFinite))
-    assert.ok(flags.includes('.flag\\:' + country.id + '{'), country.name)
+    const src = flags[country.id]
+    assert.match(src, /^data:image\/png;base64,iVBORw0KGgo/, country.name)
+    const png = Buffer.from(src.split(',')[1], 'base64')
+    assert.equal(png.readUInt32BE(16), 320)
+    const height = png.readUInt32BE(20)
+    assert.ok(height > 0)
+    if (['CH', 'VA'].includes(country.id)) assert.equal(height, 320)
+    if (country.id === 'NP') assert.ok(height > 320)
   }
 })
 

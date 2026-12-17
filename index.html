@@ -8,7 +8,7 @@
   <title>Borderless · World map game</title>
   <link rel="icon" href="assets/globe.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="assets/flags.css">
+  <script defer src="assets/flags.js"></script>
   <script defer src="assets/geo.js"></script>
   <script defer src="assets/world.js"></script>
   <script defer src="game.js"></script>
@@ -65,7 +65,7 @@
 
     <div class="dock">
       <section class="prompt" aria-label="Current country">
-        <div id="flag" aria-hidden="true"></div>
+        <img id="flag" alt="" draggable="false">
         <div class="target" aria-live="polite" aria-atomic="true">
           <div class="label gold">
             <svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>
