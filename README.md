@@ -1,5 +1,7 @@
 # Borderless
 
+[Play Borderless](https://brunomaletta.github.io/map-game/)
+
 Find 196 countries on a globe that starts with all borders hidden. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
 
 ## Play
@@ -27,6 +29,10 @@ The globe rotates spherical coordinates with [D3 Geo](https://d3js.org/d3-geo/pr
 - D3 Geo, D3 Array, InternMap and TopoJSON Client are bundled locally in [geo.js](assets/geo.js) with [licenses](assets/geo-LICENSE.txt).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) from `@fontsource-variable/outfit` 5.3.1, [SIL Open Font License](assets/outfit-LICENSE.txt).
 - [Country Flag Icons](https://github.com/catamphetamine/country-flag-icons) 1.6.20, [MIT license](assets/flags-LICENSE.txt). The stylesheet includes only the 196 flags used by the game.
+
+## Deployment
+
+The [Pages workflow](.github/workflows/pages.yml) checks the game and publishes the browser files to GitHub Pages after each push to `main`. You can also run it manually from the Actions tab.
 
 ## Development
 
