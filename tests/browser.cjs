@@ -158,10 +158,15 @@ async function check(browser) {
   assert.ok(await page.evaluate(() => map.zoom === 1 && !map.project([145,-30])))
   console.log('Passed water, empty space, globe rotation, zoom, skip and timer checks')
 
+  const newCaledonia = [165.6, -21.5]
+  await view(newCaledonia, 12)
   await prompt('FR')
-  await click([2, 47])
+  await click(newCaledonia)
   await ready()
   assert.equal(await page.textContent('#found'), '1')
+  await view(newCaledonia)
+  assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
+  await view([13, 18])
   await prompt('ES')
   await click([2, 47]) // already green
   assert.equal(await page.textContent('#country'), 'Spain')
@@ -213,12 +218,18 @@ async function check(browser) {
   await page.waitForFunction(() => !map.flight && map.project([135,-25]))
   await ready()
   assert.equal(await page.textContent('#missed'), '2')
+  await view([167.968, -29.039], 60) // Norfolk Island shares Australia's miss
+  assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
   console.log('Passed colored-region protection, shared borders and far-side reveal')
 
   for (const [id, island, mainland] of [
-    ['CN', [120.96,23.8], [110,35]], ['DK', [-42,73], [9.3,56]]
+    ['CN', [120.96,23.8], [110,35]], ['DK', [-42,73], [9.3,56]],
+    ['US', [-66.5,18.2], [-98,39]], // Puerto Rico
+    ['GB', [-64.6761,32.3734], [-2,52]], // Bermuda
+    ['NL', [-69.9586,12.507], [5.4,52]], // Aruba
+    ['NZ', [-159.77,-21.22], [175,-38.5]] // Cook Islands
   ]) {
-    await view(island, 12)
+    await view(island, 40)
     await prompt(id)
     await click(island)
     await ready()
@@ -228,11 +239,11 @@ async function check(browser) {
     await view(island)
     assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
   }
-  assert.equal(await page.textContent('#found'), '3')
+  assert.equal(await page.textContent('#found'), '7')
   await toggleFlags(false)
   await page.click('#end')
   await page.click('#finish')
-  assert.equal(await page.textContent('#score'), '3 / 196')
+  assert.equal(await page.textContent('#score'), '7 / 196')
   await page.click('#practice')
   assert.ok(await flag.isHidden())
   assert.deepEqual(await page.evaluate(() => round.queue.map(c => c.id).sort()), ['AU','ES'])
@@ -240,7 +251,7 @@ async function check(browser) {
   await ready()
   assert.ok(await flag.isHidden())
   await toggleFlags(true)
-  console.log('Passed both island groupings, area selection and missed-country replay')
+  console.log('Passed island groupings, area selection and missed-country replay')
 
   // Center each country on the globe and use actual projected paths for a
   // complete round. Fast-forward only the delay between guesses.

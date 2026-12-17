@@ -13,6 +13,7 @@ from pyproj import Geod
 ROOT = Path(__file__).resolve().parents[1]
 # 193 UN members, the two observer states and Kosovo.
 EXTRA = "CHN ISR PSX FRA KOS FIN DNK NLD GBR USA VAT AUS NZL".split()
+# Explicit game groupings take precedence over Natural Earth's links.
 GROUPS = {
     "SOM": ["SOL"], "CYP": ["CYN", "CNM", "ESB", "WSB"], "CHN": ["HKG", "MAC", "TWN"], "DNK": ["GRL"],
     "FIN": ["ALD"], "KAZ": ["KAB"], "CUB": ["USG"],
@@ -22,6 +23,29 @@ NAMES = {
     "CI": "Côte d’Ivoire", "CV": "Cabo Verde", "TL": "Timor-Leste",
 }
 ELLIPSOID = Geod(ellps="WGS84")
+
+
+def playable_groups(source):
+    """Match unprompted territories to a single existing country by SOV_A3."""
+    groups = {}
+    owners = {}
+    assigned = {code for parts in GROUPS.values() for code in parts}
+    for code, row in source.iterrows():
+        if code in assigned:
+            continue
+        if code in EXTRA or row.TYPE in ("Sovereign country", "Sovereignty"):
+            groups[code] = [code, *GROUPS.get(code, [])]
+            owners.setdefault(row.SOV_A3, []).append(code)
+
+    # Two playable countries can share a sovereignty code. Keep both
+    # prompts independent and leave ambiguous territory links unassigned.
+    for code, sovereign in source.SOV_A3.items():
+        if code in groups or code in assigned:
+            continue
+        candidates = owners.get(sovereign, [])
+        if len(candidates) == 1:
+            groups[candidates[0]].append(code)
+    return groups
 
 
 def tile_shapes(regions):
@@ -55,12 +79,9 @@ def main(archive):
     land = geo.coverage_union_all(shapes.values)
     islands = geo.STRtree(geo.get_parts(land))
     countries, groups = [], {}
-    for code, row in source.iterrows():
-        if code not in EXTRA and (row.TYPE not in ("Sovereign country", "Sovereignty")
-                                  or code in ("SOL", "CYN", "TWN", "GRL")):
-            continue
+    for code, codes in playable_groups(source).items():
+        row = source.loc[code]
         iso = row.ISO_A2_EH
-        codes = [code, *GROUPS.get(code, [])]
         groups[iso] = codes
         # Rank by geodesic area before any simplification.
         parts = geo.get_parts(geo.coverage_union_all(shapes.loc[codes].values))
@@ -87,14 +108,16 @@ def main(archive):
     # D3 expects clockwise exterior rings for spherical polygons.
     levels = []
     for tolerance, minimum in [(.32, .08), (.065, .0015), (.007, 0)]:
-        simplified = dict(zip(source.index, geo.coverage_simplify(shapes.values, tolerance)))
-        regions = {}
-        for key, codes in groups.items():
-            region = geo.coverage_union_all([simplified[c] for c in codes])
-            parts = geo.get_parts(region)
+        # Keep the largest part of each territory before grouping. Otherwise
+        # small islands can vanish at lower detail when attached to a mainland.
+        simplified = {}
+        for code, shape in zip(source.index, geo.coverage_simplify(shapes.values, tolerance)):
+            parts = geo.get_parts(shape)
             largest = max(parts, key=lambda p: p.area)
             keep = [p for p in parts if p.area > minimum or p is largest]
-            regions[key] = geo.MultiPolygon(keep)
+            simplified[code] = geo.MultiPolygon(keep)
+        regions = {key: geo.coverage_union_all([simplified[c] for c in codes])
+                   for key, codes in groups.items()}
         tiles = []
         for center, pieces in tile_shapes(regions):
             features = []

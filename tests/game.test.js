@@ -44,8 +44,20 @@ test('tile bounds fit the visibility margin at every level of detail', () => {
   }
 })
 
+test('only regions without a matching prompt stay unassigned at any zoom', () => {
+  const playable = new Set(ids(countries))
+  for (const tiles of levels) {
+    const shapes = tiles.flatMap(t => t.topology.objects.regions.geometries)
+    const unassigned = new Set(shapes.map(g => g.id).filter(id => !playable.has(id)))
+    assert.deepEqual([...unassigned].sort(),
+      ['ATA', 'BJN', 'BRI', 'BRT', 'KAS', 'PGA', 'SAH', 'SCR', 'SER', 'SPI'])
+  }
+})
+
 test('grouped regions share prompts and contribute to the total area', () => {
-  assert.ok(!ids(countries).some(id => ['GL', 'TW'].includes(id)))
+  assert.ok(!ids(countries).some(id => ['GL', 'TW', 'PR', 'NC'].includes(id)))
+  assert.ok(countries.find(c => c.id === 'US').area > 9317000)
+  assert.ok(countries.find(c => c.id === 'FR').area > 655000)
   assert.ok(countries.find(c => c.id === 'CN').area > 9400000)
   assert.ok(countries.find(c => c.id === 'DK').area > 2000000)
 })

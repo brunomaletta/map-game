@@ -21,9 +21,9 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 
 ## Map and assets
 
-The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. For this game, clicks on Taiwan count for China and clicks on Greenland count for Denmark. Each group gets a single prompt, color and combined area for the shuffle.
+The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. The game groups Taiwan with China and Greenland with Denmark. It also groups territories with an existing prompt when Natural Earth links them to a single country. For example, Puerto Rico counts for the United States, New Caledonia for France and Bermuda for the United Kingdom. Clicking any part of a group answers the same prompt and colors the whole group. The shuffle uses its combined area.
 
-[Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Unlisted territories can appear as land without a separate prompt. Small targets get limited extra click or tap room that shrinks as you zoom in.
+[Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Areas without a match, such as Antarctica, remain unassigned. Small targets get limited extra click or tap room that shrinks as you zoom in.
 
 The renderer skips offscreen tiles at every zoom level. It projects cached unit vectors for fully visible tiles and uses [D3 Geo](https://d3js.org/d3-geo/projection) to clip tiles at the horizon. It uses lighter geometry during navigation, then redraws at high resolution when you stop or tap. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
 
