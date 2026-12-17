@@ -34,7 +34,7 @@ class Round {
 // bands. Sharing the offset within a band keeps equally sized teams close.
 // Reserve one rank per slot, then distribute unused ranks by percentile.
 // This keeps every country unique even when all 196 slots are requested.
-function teamDeal(countries, teams, random = Math.random) {
+function teamDeal(countries, teams, turnOrder, random) {
   const sorted = [...countries].sort((a, b) => b.area - a.area)
   const remaining = sorted.length - teams.reduce((n, t) => n + t.count, 0)
   if (teams.length < 2 || remaining < 0 || teams.some(t => !Number.isInteger(t.count) || t.count < 1)) {
@@ -61,8 +61,26 @@ function teamDeal(countries, teams, random = Math.random) {
     const shuffled = deal(slots.map(slot => slot.country), () => jitter[i++] ??= random())
     slots.forEach((slot, j) => { slot.country = shuffled[j] })
   })
-  // Space each team's turns across the full match, even with unequal counts.
-  return turns.sort((a, b) => a.position - b.position || a.team - b.team)
+  // Schedule only after dealing so turn order never changes a team's draw.
+  if (turnOrder === 'grouped') return turns.sort((a, b) => a.team - b.team || a.position - b.position)
+  turns.sort((a, b) => a.position - b.position || a.team - b.team)
+  const left = teams.map(t => t.count)
+  // If one team has more turns than all the others plus one, consecutive
+  // turns are unavoidable. Keep the shorter teams spread across the match.
+  if (Math.max(...left) > Math.ceil(turns.length / 2)) return turns
+
+  const schedule = []
+  while (turns.length) {
+    // A team holding more than half the remaining turns must play now
+    // to leave enough other turns between its guesses.
+    const required = left.findIndex(n => n > turns.length / 2)
+    const previous = schedule.at(-1)?.team
+    const next = turns.findIndex(t => required >= 0 ? t.team === required : t.team !== previous)
+    const [turn] = turns.splice(next, 1)
+    left[turn.team]--
+    schedule.push(turn)
+  }
+  return schedule
 }
 
 function distancePoints(km) {
@@ -70,10 +88,11 @@ function distancePoints(km) {
 }
 
 class TeamMatch {
-  constructor(countries, teams, random) {
+  constructor(countries, teams, { turnOrder = 'alternate', random = Math.random } = {}) {
     this.teams = teams.map(({name, count}, index) =>
       ({ name, count, index, played: 0, points: 0, hits: 0, average: 0 }))
-    this.turns = teamDeal(countries, this.teams, random)
+    this.turnOrder = turnOrder
+    this.turns = teamDeal(countries, this.teams, turnOrder, random)
     this.answers = []
     this.turn = 0
   }

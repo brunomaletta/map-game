@@ -33,6 +33,7 @@ async function check(browser, mobile) {
   const click = selector => mobile ? page.tap(selector) : page.click(selector)
   const assertTurns = async n => assert.equal(await page.evaluate(() => round.answers.length), n)
   await page.waitForSelector('#setup[open]')
+  assert.ok(await page.isChecked('[name="turnOrder"][value="alternate"]'))
   await click('[aria-label="Add a team"]')
   assert.equal(await page.locator('.team-row').count(), 3)
   await click('[aria-label="Remove a team"]')
@@ -92,13 +93,20 @@ async function check(browser, mobile) {
   await click('#finish')
   assert.equal(await page.textContent('#boardTitle'), 'Match ended')
   await click('#editTeams')
-  await quota.last().fill('1')
+  await click('[name="turnOrder"][value="grouped"]')
+  await quota.first().fill('2')
   await click('#startMatch')
-  for (let i = 0; i < 2; i++) {
+  const order = ['Red', 'Red', 'Blue', 'Blue']
+  for (const team of order) {
+    assert.equal(await page.textContent('#teamScores [aria-current] .team-label'), team)
     await pick(await page.evaluate(() => round.target.focus), 40)
     await click('#skip')
   }
   assert.equal(await page.textContent('#boardTitle'), 'Tie for first!')
+  await click('#rematch')
+  assert.deepEqual(await page.evaluate(() => round.turns.map(t => round.teams[t.team].name)), order)
+  await click('#end')
+  await click('#finish')
   await click('#solo')
   await assertTurns(0)
   assert.ok(await page.isVisible('.stats'))

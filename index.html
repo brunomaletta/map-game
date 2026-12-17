@@ -115,6 +115,19 @@
       <div class="roster-labels label"><span>Team name</span><span>Countries</span></div>
       <div id="roster"></div>
       <div id="matchSize" aria-live="polite"></div>
+      <fieldset class="turn-order">
+        <legend class="label">Turn order</legend>
+        <div>
+          <label>
+            <input type="radio" name="turnOrder" value="alternate" checked>
+            <span>Alternate turns</span>
+          </label>
+          <label>
+            <input type="radio" name="turnOrder" value="grouped">
+            <span>One team at a time</span>
+          </label>
+        </div>
+      </fieldset>
       <p class="scoring"><strong>Highest average wins.</strong> A direct hit earns 1,000 points. Every 1,000 km from the nearest border halves the score.</p>
       <p id="replaceSolo" hidden>Starting a match ends your current solo game.</p>
       <button class="primary" id="startMatch">Start match</button>
@@ -169,7 +182,7 @@
     <p>Drag to turn the globe. Click or tap the named country for one guess. Clicks on water or countries already colored in don’t count.</p>
     <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a country to try it at the end.</p>
     <p>The order changes every game. Larger countries tend to come first. Zoom in for small islands and city-states. Ivory spots in colored areas are still in play.</p>
-    <p>In <b>Teams</b>, choose a country count for each team. Take turns on one screen and press Next after reviewing each guess. Skips only change your team’s order.</p>
+    <p>In <b>Teams</b>, set each team’s country count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. Skips only change your team’s order.</p>
     <p>The highest average wins. A hit earns 1,000 points. A miss earns 500 points at 1,000 km from the nearest border or coast, 250 at 2,000 km, and so on.</p>
     <p>The solo clock starts with your first guess or skip. It pauses while this window is open.</p>
     <button class="primary" data-close>Got it</button>

@@ -116,7 +116,7 @@ test('teams receive unique, size-matched selections at all deck sizes', () => {
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
   const starts = new Set()
   for (let i = 0; i < 50; i++) {
-    const match = new TeamMatch(countries, roster(8, 8, 8), random)
+    const match = new TeamMatch(countries, roster(8, 8, 8), { random })
     starts.add(match.target.id)
     assert.equal(new Set(match.turns.map(turn => turn.country.id)).size, 24)
     for (let j = 0; j < 24; j += 3) {
@@ -132,7 +132,7 @@ test('teams receive unique, size-matched selections at all deck sizes', () => {
     }
   }
   assert.ok(starts.size > 10)
-  const full = new TeamMatch(countries, roster(70, 34, 92), random)
+  const full = new TeamMatch(countries, roster(70, 34, 92), { random })
   assert.equal(new Set(full.turns.map(t => t.country.id)).size, 196)
   for (const {index,count} of full.teams) assert.equal(full.turns.filter(t => t.team === index).length, count)
   for (const counts of [[1], [197, 1], [0, 2], [2, 1.5]]) {
@@ -140,8 +140,31 @@ test('teams receive unique, size-matched selections at all deck sizes', () => {
   }
 })
 
+test('alternating teams avoid back-to-back turns whenever possible', () => {
+  for (const counts of [[4, 2, 2], [1, 3, 2], [5, 3, 1], [1, 1, 2, 4]]) {
+    const { turns } = new TeamMatch(countries, roster(...counts))
+    for (let i = 1; i < turns.length; i++) assert.notEqual(turns[i].team, turns[i-1].team)
+  }
+})
+
+test('grouping turns keeps each team’s deal intact and skips stay within its block', () => {
+  const teams = roster(2, 3, 1)
+  const random = () => .5
+  const alternating = new TeamMatch(countries, teams, { random })
+  const grouped = new TeamMatch(countries, teams, { random, turnOrder: 'grouped' })
+  assert.equal(alternating.turnOrder, 'alternate')
+  assert.deepEqual(grouped.turns.map(t => t.team), [0, 0, 1, 1, 1, 2])
+  const picks = (match, index) => match.turns.filter(t => t.team === index).map(t => t.country.id)
+  for (const { index } of grouped.teams) {
+    assert.deepEqual(picks(grouped, index), picks(alternating, index))
+  }
+  grouped.skip()
+  assert.deepEqual(picks(grouped, 0), picks(alternating, 0).reverse())
+  assert.deepEqual(picks(grouped, 1), picks(alternating, 1))
+})
+
 test('unequal teams rotate, skip within their own deal and win on average, not total', () => {
-  const match = new TeamMatch(countries, roster(1, 2), () => .5)
+  const match = new TeamMatch(countries, roster(1, 2), { random: () => .5 })
   assert.deepEqual(match.turns.map(t => t.team), [1, 0, 1])
   const before = match.turns.map(t => t.country)
   match.skip()

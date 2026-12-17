@@ -67,7 +67,7 @@ function initTeams() {
   $('#teamCount').max = world.countries.length
   $('#teams').onclick = () => round instanceof TeamMatch ? showStandings() : openTeamSetup()
   $('#editTeams').onclick = openTeamSetup
-  $('#rematch').onclick = () => begin(new TeamMatch(world.countries, round.teams))
+  $('#rematch').onclick = () => begin(new TeamMatch(world.countries, round.teams, { turnOrder: round.turnOrder }))
   $('#solo').onclick = () => start(world.countries)
   $('#teamForm').oninput = e => {
     if (e.target === $('#teamCount')) resizeRoster()
@@ -84,7 +84,8 @@ function initTeams() {
   }
   $('#teamForm').onsubmit = e => {
     e.preventDefault()
-    if (validateMatch()) begin(new TeamMatch(world.countries, teamNames()))
+    const turnOrder = e.currentTarget.elements.turnOrder.value
+    if (validateMatch()) begin(new TeamMatch(world.countries, teamNames(), { turnOrder }))
   }
   if (location.hash === '#teams') openTeamSetup()
 }

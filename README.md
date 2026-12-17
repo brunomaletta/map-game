@@ -17,12 +17,12 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 
 ## Play on one screen with teams
 
-Choose **Teams**. Give each team a name and its own number of countries. Teams can have different counts, with up to 196 guesses in total. Everyone takes turns on the same globe. Shorter schedules are spread across the match.
+Choose **Teams**. Give each team a name and its own number of countries. Teams can have different counts, with up to 196 guesses in total. Under **Turn order**, choose **Alternate turns** to spread each team's guesses across the match, or **One team at a time** to finish each team's list in setup order.
 
 - The highlighted team guesses the country on the card. **Skip** moves that country to the end of that team's list. Water and previously revealed countries are ignored.
 - A hit earns **1,000 points**. For a miss, the game measures the shortest distance on the globe to any border or coastline of the target, including its linked territories. The score halves every 1,000 km. For example, a guess 2,000 km away earns 250 points. Scores are rounded to whole points, with a maximum of 999 for a miss.
 - Review the distance and points together, then choose **Next**. Open **Scores** any time and select a team to see its guesses.
-- The highest **average points per guess** wins, so a longer schedule gives no automatic advantage. Equal top averages share first place. A rematch keeps names and counts and deals new countries.
+- The highest **average points per guess** wins, so a longer schedule gives no automatic advantage. Equal top averages share first place. A rematch keeps names, counts and turn order and deals new countries.
 
 ## How the shuffle works
 
