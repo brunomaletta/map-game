@@ -11,7 +11,8 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 - Small unplayed countries like Vatican City stay visible as clickable ivory spots when their neighbors are colored. Zoom in for a larger target.
 - Use the wheel or pinch to zoom. Drag to rotate the globe. The map controls also work with `+`, `-`, the arrow keys and `Home`.
 - **Skip** or `S` moves the current country to the back of the queue without a penalty.
-- The clock starts with the first guess or skip. Opening help or switching tabs pauses it.
+- Open **Settings** with the gear button to turn off **Show country flags** or **Sound effects**. The browser remembers both choices between games.
+- The clock starts with the first guess or skip. Opening a dialog or switching tabs pauses it.
 - **End game** shows results without counting unplayed countries as misses. **Retry missed** starts a shorter round with just the misses. Completed world rounds have a personal best stored in the browser, ranked by score and then time.
 
 ## How the shuffle works

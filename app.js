@@ -6,7 +6,6 @@ const endButton = $('#end')
 let round
 let ended
 let feedbackTimer
-let soundEnabled = true
 let audio
 
 // Store accumulated play time separately so dialogs and hidden tabs pause it.
@@ -35,7 +34,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', syncClock)
 
 function chime(frequencies) {
-  if (!soundEnabled || !window.AudioContext) return
+  if (!$('#sound').checked || !window.AudioContext) return
   audio ??= new AudioContext()
   if (audio.state === 'suspended') audio.resume()
   frequencies.forEach((hz, i) => {
@@ -86,7 +85,7 @@ function start(countries) {
   map.answers = round.answers
   map.reset()
   endButton.querySelector('span').textContent = 'End game'
-  $('#flag').hidden = false
+  $('#flag').hidden = !$('#showFlags').checked
   skipButton.querySelector('span').textContent = 'Skip'
   skipButton.title = 'Move this country to the end (S)'
   skipButton.querySelector('svg').hidden = false
@@ -172,6 +171,7 @@ function finish() {
 skipButton.onclick = skip
 $('#restart').onclick = () => start(world.countries)
 $('#finish').onclick = finish
+$('#settings').onclick = () => openDialog($('#preferences'))
 $('#help').onclick = () => openDialog($('#how'))
 endButton.onclick = () => {
   if (ended) return openDialog($('#results'))
@@ -180,11 +180,18 @@ endButton.onclick = () => {
     + ' countries. Unplayed countries won’t count as misses.'
   openDialog($('#confirm'))
 }
-$('#sound').onclick = () => {
-  soundEnabled = !soundEnabled
-  $('#sound').setAttribute('aria-pressed', soundEnabled)
-  $('#sound').title = soundEnabled ? 'Mute sounds' : 'Enable sounds'
-  chime([660])
+for (const input of document.querySelectorAll('#preferences input')) {
+  const key = 'borderless.' + input.id
+  try {
+    input.checked = localStorage.getItem(key) !== 'false'
+  } catch { /* Use the defaults when storage is unavailable. */ }
+  input.onchange = () => {
+    if (input.id === 'showFlags') $('#flag').hidden = ended || !input.checked
+    if (input.id === 'sound') chime([660])
+    try {
+      localStorage.setItem(key, String(input.checked))
+    } catch { /* The setting still applies for this session. */ }
+  }
 }
 for (const button of document.querySelectorAll('[data-close]')) {
   button.onclick = () => button.closest('dialog').close()

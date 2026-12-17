@@ -108,6 +108,28 @@ async function check(browser) {
   })
   assert.equal(loaded, 196)
   console.log('Decoded all 196 flag images')
+  const showFlags = page.getByRole('switch', { name: 'Show country flags' })
+  const flag = page.locator('#flag')
+  const toggleFlags = async enabled => {
+    await page.click('#settings')
+    assert.equal(await showFlags.isChecked(), !enabled)
+    await showFlags.click()
+    assert.equal(await flag.isVisible(), enabled)
+    await page.click('#preferences [data-close]')
+  }
+  assert.ok(await flag.isVisible())
+  const beforeSettings = await page.textContent('#country')
+  await toggleFlags(false)
+  assert.equal(await page.textContent('#country'), beforeSettings)
+  assert.ok(await page.evaluate(() => !started && !round.answers.length))
+  await page.click('#skip')
+  assert.ok(await flag.isHidden())
+  await page.reload()
+  await page.waitForFunction(() => map.land && document.fonts.status === 'loaded')
+  assert.ok(await flag.isHidden())
+  await toggleFlags(true)
+  assert.ok(await page.evaluate(() => $('#flag').src === flags[round.target.id]))
+  console.log('Passed flag setting, skip and reload checks')
   const original = await page.textContent('#country')
   await click([-27, 30]) // Atlantic
   await click([33, -1]) // Lake Victoria
@@ -207,13 +229,17 @@ async function check(browser) {
     assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
   }
   assert.equal(await page.textContent('#found'), '3')
+  await toggleFlags(false)
   await page.click('#end')
   await page.click('#finish')
   assert.equal(await page.textContent('#score'), '3 / 196')
   await page.click('#practice')
+  assert.ok(await flag.isHidden())
   assert.deepEqual(await page.evaluate(() => round.queue.map(c => c.id).sort()), ['AU','ES'])
   await page.evaluate(() => start(world.countries))
   await ready()
+  assert.ok(await flag.isHidden())
+  await toggleFlags(true)
   console.log('Passed both island groupings, area selection and missed-country replay')
 
   // Center each country on the globe and use actual projected paths for a
@@ -250,6 +276,13 @@ async function check(browser) {
   const phone = await openGame(browser, {
     isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2
   })
+  const nameWidth = () => phone.locator('.target').evaluate(el => el.offsetWidth)
+  const withFlag = await nameWidth()
+  await phone.tap('#settings')
+  await phone.tap('#showFlags')
+  await phone.tap('#preferences [data-close]')
+  assert.ok(await phone.isHidden('#flag'))
+  assert.ok(await nameWidth() > withFlag)
   await phone.evaluate(() => {
     round.queue.sort((a,b) => +(b.id === 'DZ') - +(a.id === 'DZ'))
     next()

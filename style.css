@@ -98,7 +98,6 @@ header {
 h1 { gap: 10px; font-weight: 800; font-size: 30px; letter-spacing: -1.2px; }
 nav { gap: 4px; }
 #end { margin-left: 12px; min-height: 40px; padding: 0 16px; font-size: 15px; }
-#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
 .stats { position: absolute; left: 50%; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
 .stat { gap: 12px; padding: 0 clamp(24px, 2.7vw, 52px); line-height: 1; }
 .stat + .stat { border-left: 1px solid var(--line); }
@@ -238,7 +237,43 @@ dialog { width: min(420px, 92vw); padding: 30px; }
 dialog::backdrop { background: #0219289c; backdrop-filter: blur(3px); }
 dialog h2 { font-size: 30px; }
 dialog p { color: #cee0e9; margin-top: 16px; line-height: 1.45; }
-#how button { margin-top: 24px; width: 100%; }
+#how button, #preferences button { margin-top: 24px; width: 100%; }
+#preferences h2 { margin-bottom: 14px; }
+#preferences label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#preferences label + label { border-top: 1px solid var(--line); }
+#preferences svg { color: var(--gold); flex: none; }
+#preferences input {
+  appearance: none;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  margin: 0 0 0 auto;
+  background: #62798a;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#preferences input::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+#preferences input:checked { background: var(--green); }
+#preferences input:checked::before { transform: translateX(20px); background: var(--navy); }
+@media (forced-colors: active) {
+  #preferences input { appearance: auto; }
+  #preferences input::before { display: none; }
+}
 .actions { margin-top: 26px; gap: 10px; }
 .actions button { flex: 1; padding: 0 8px; }
 #results { text-align: center; }
@@ -334,6 +369,8 @@ dialog p { color: #cee0e9; margin-top: 16px; line-height: 1.45; }
 }
 
 @media (max-width: 355px) {
+  #preferences { padding: 20px; }
+  #preferences label { gap: 8px; }
   h1 { gap: 4px; font-size: 20px; }
   h1 img { width: 28px; height: 28px; }
   .stat { gap: 5px; }
