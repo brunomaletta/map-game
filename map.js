@@ -1,6 +1,7 @@
 // All positions on the globe are longitude/latitude pairs in degrees.
 // Projected paths use CSS pixels so drawing and picking share a coordinate system.
 const MAX_ZOOM = 100
+const EARTH_RADIUS_KM = 6371
 const DEG = Math.PI / 180
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
 const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180
@@ -67,6 +68,7 @@ class Globe {
     this.grid = geo.geoGraticule().step([15, 15])()
     this.data = data
     this.islands = data.countries.filter(c => c.islandRadius)
+    this.microstates = data.countries.filter(c => !c.islandRadius && c.area < 500)
     this.answers = []
     this.onGuess = onGuess
     this.marker = document.querySelector('#marker')
@@ -210,6 +212,33 @@ class Globe {
     path.arc(...xy, radius, 0, 2 * Math.PI, true)
   }
 
+  // A tiny enclave can disappear between pixels once its neighbor is
+  // colored. Keep an ivory patch on the land, using the very same path
+  // for picking. On untouched land it blends into the blank globe.
+  drawMicrostates(ctx) {
+    this.openDots = new Map()
+    const maxRadius = matchMedia('(pointer: coarse)').matches ? 11 : 7
+    // Limit markers to 50 km when zoomed out so neighboring spots
+    // such as Vatican City and San Marino stay distinct.
+    const pixelsPerKm = this.radius / EARTH_RADIUS_KM
+    const radius = Math.min(maxRadius, 50 * pixelsPerKm)
+    for (const country of this.microstates) {
+      if (this.played.has(country.id)) continue
+      if (Math.sqrt(country.area / Math.PI) * pixelsPerKm >= radius) continue
+      const xy = this.project(country.focus)
+      if (!this.onScreen(xy)) continue
+      const dot = new Path2D()
+      dot.arc(...xy, radius, 0, Math.PI * 2)
+      this.openDots.set(country.id, dot)
+    }
+    if (!this.openDots.size || !this.played.size) return
+    ctx.save()
+    ctx.clip(this.land, 'evenodd')
+    ctx.fillStyle = '#fff1cf'
+    for (const dot of this.openDots.values()) ctx.fill(dot)
+    ctx.restore()
+  }
+
   draw() {
     const moving = this.settle || this.flight
     const extent = Math.asin(Math.min(1, Math.hypot(this.w / 2, this.h - this.origin[1]) / this.radius))
@@ -254,6 +283,7 @@ class Globe {
       ctx.fill(dot)
       this.played.set(country.id, { shape, dot })
     }
+    this.drawMicrostates(ctx)
     // Only arcs shared by two different answered countries qualify.
     if (this.played.size > 1) {
       ctx.strokeStyle = '#153a4bb5'
@@ -292,8 +322,8 @@ class Globe {
     document.querySelector('#minus').disabled = this.zoom <= 1
   }
 
-  // Ignore empty space, water, lake holes and every answered region
-  // before applying any small-country assistance or starting the clock.
+  // A marker for an unanswered enclave takes precedence over the
+  // surrounding answer, but only on land, never over water.
   canGuess(point) {
     if (Math.hypot(point[0] - this.origin[0], point[1] - this.origin[1]) > this.radius) return false
     // A tap can arrive before the last drag/zoom frame. Always pick against
@@ -308,8 +338,10 @@ class Globe {
     ctx.resetTransform()
     const contains = (shape, dot) =>
       ctx.isPointInPath(shape, ...point, 'evenodd') || ctx.isPointInPath(dot, ...point)
-    let valid = contains(this.land, this.dots)
-    if (valid) {
+    const land = ctx.isPointInPath(this.land, ...point, 'evenodd')
+    const open = land && Array.from(this.openDots.values()).some(dot => ctx.isPointInPath(dot, ...point))
+    let valid = land || ctx.isPointInPath(this.dots, ...point)
+    if (valid && !open) {
       for (const { shape, dot } of this.played.values()) {
         if (contains(shape, dot)) { valid = false; break }
       }
@@ -323,8 +355,10 @@ class Globe {
     const ctx = this.ctx
     ctx.save()
     ctx.resetTransform()
-    const inside = ctx.isPointInPath(shape, ...point, 'evenodd')
-    const km = this.radius / 6371
+    const dot = this.openDots.get(country.id)
+    const inside = ctx.isPointInPath(shape, ...point, 'evenodd') ||
+      (dot && ctx.isPointInPath(dot, ...point))
+    const km = this.radius / EARTH_RADIUS_KM
     const margin = clamp((touch ? 10 : 5) - Math.sqrt(country.area) * km * .4, 0, km * (touch ? 130 : 95))
     ctx.lineJoin = 'round'
     ctx.lineWidth = margin * 2

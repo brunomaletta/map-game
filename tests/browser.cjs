@@ -19,6 +19,59 @@ async function openGame(browser, options) {
   return page
 }
 
+// Use real whole-pixel input. The exact geographic center of Vatican
+// City can be clickable even when every neighboring screen pixel is Italy.
+async function checkEnclaves(page, touch) {
+  const tap = async (coords, offset = 0) => {
+    const [x, y] = await page.evaluate(coords => {
+      const [x, y] = map.project(coords)
+      return [Math.round(x), Math.round(y + map.canvas.getBoundingClientRect().top)]
+    }, coords)
+    if (touch) await page.touchscreen.tap(x + offset, y)
+    else await page.mouse.click(x + offset, y)
+  }
+  const ready = () => page.waitForFunction(() => !feedbackTimer && !map.request && !map.settle)
+  await ready()
+  await page.evaluate(() => {
+    start(world.countries)
+    const order = ['IT', 'VA', 'SM', 'FR']
+    const rank = c => order.includes(c.id) ? order.indexOf(c.id) : order.length
+    round.queue.sort((a, b) => rank(a) - rank(b))
+    next()
+  })
+  await ready()
+  // Test both a correct Italy on desktop and a missed Italy on touch.
+  await tap(touch ? [2, 47] : [12.6, 42.8])
+  await ready()
+  assert.equal(await page.textContent('#country'), 'Vatican City')
+  assert.equal(await page.textContent('#found'), touch ? '0' : '1')
+  await page.evaluate(touch => {
+    map.center = [12.47, 41.912]
+    map.zoom = touch ? 12 : 100
+    map.update()
+  }, touch)
+  await ready()
+  await tap([12.96, 42.03]) // Italy outside the spot
+  await tap([11.8, 41.6]) // water
+  assert.equal(await page.evaluate(() => round.answers.length), 1)
+  const vatican = [12.453375, 41.903333]
+  await tap(vatican, touch ? 8 : 4)
+  await ready()
+  assert.equal(await page.textContent('#country'), 'San Marino')
+  assert.equal(await page.textContent('#found'), touch ? '1' : '2')
+  await tap(vatican)
+  assert.equal(await page.evaluate(() => round.answers.length), 2)
+  await page.evaluate(() => {
+    map.center = [12.47, 43.1]
+    map.zoom = 12
+    map.update()
+  })
+  await ready()
+  await tap([12.44, 43.932], touch ? 8 : 4)
+  assert.equal(await page.textContent('#found'), touch ? '2' : '3')
+  console.log('Passed Vatican City and San Marino with ' + (touch ? 'touch' : 'mouse'))
+}
+
 async function check(browser) {
   const page = await openGame(browser, { viewport: {width: 1280, height: 720} })
   const click = async coords => {
@@ -149,6 +202,7 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => round.queue.length), 196)
   console.log('Passed all 196 country positions, full round, best score and restart')
 
+  await checkEnclaves(page, false)
   const phone = await openGame(browser, {
     isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2
   })
@@ -166,6 +220,7 @@ async function check(browser) {
   assert.ok(await phone.evaluate(() => map.zoom > 1))
   await phone.tap('#fit')
   assert.equal(await phone.evaluate(() => map.zoom), 1)
+  await checkEnclaves(phone, true)
   assert.deepEqual(errors, [])
   console.log('Passed touch controls. No page errors or external requests')
 }

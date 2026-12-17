@@ -6,6 +6,7 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 
 - Click or tap the named country once. A correct answer turns green. A miss reveals the target in coral and turns the globe if needed.
 - Clicks on water, empty space or previously colored countries do not count. A shared border appears once both neighbors have been answered.
+- Small unplayed countries like Vatican City stay visible as clickable ivory spots when their neighbors are colored. Zoom in for a larger target.
 - Use the wheel or pinch to zoom. Drag to rotate the globe. The map controls also work with `+`, `-`, the arrow keys and `Home`.
 - **Skip** or `S` moves the current country to the back of the queue without a penalty.
 - The clock starts with the first guess or skip. Opening help or switching tabs pauses it.
