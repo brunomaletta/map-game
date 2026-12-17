@@ -8,25 +8,47 @@ function deal(countries, random = Math.random) {
     .map(entry => entry.country)
 }
 
+const MAX_POINTS = 1000
+const HIT_BONUS = 200
+
+function distancePoints(km) {
+  return Math.round((MAX_POINTS - HIT_BONUS) * 2 ** (-km / 1000))
+}
+
+function scoreGuess(country, correct, km = Infinity) {
+  return {
+    country, correct,
+    km: correct ? 0 : km,
+    points: correct ? MAX_POINTS : distancePoints(km)
+  }
+}
+
 class Round {
   constructor(countries, random) {
     this.queue = deal(countries, random)
     this.total = this.queue.length
     this.answers = []
     this.found = 0
+    this.points = 0
   }
 
   get target() { return this.queue[0] }
   get missed() { return this.answers.length - this.found }
+  get maxPoints() { return this.total * MAX_POINTS }
+  get accuracy() {
+    return this.answers.length ? this.points / (this.answers.length * MAX_POINTS) : null
+  }
 
   skip() {
     if (this.queue.length > 1) this.queue.push(this.queue.shift())
   }
 
-  answer(correct) {
-    const country = this.queue.shift()
-    this.answers.push({ country, correct })
+  answer(correct, km) {
+    const answer = scoreGuess(this.queue.shift(), correct, km)
+    this.answers.push(answer)
+    this.points += answer.points
     if (correct) this.found++
+    return answer
   }
 }
 
@@ -83,10 +105,6 @@ function teamDeal(countries, teams, turnOrder, random) {
   return schedule
 }
 
-function distancePoints(km) {
-  return Math.round(1000 * 2 ** (-km / 1000))
-}
-
 class TeamMatch {
   constructor(countries, teams, { turnOrder = 'alternate', random = Math.random } = {}) {
     this.teams = teams.map(({name, count}, index) =>
@@ -120,12 +138,14 @@ class TeamMatch {
   answer(correct, km) {
     if (this.result) return
     const team = this.current
-    const points = correct ? 1000 : Math.min(999, distancePoints(km))
+    const answer = scoreGuess(this.target, correct, km)
+    answer.team = team.index
     team.played++
     if (correct) team.hits++
-    team.points += points
+    team.points += answer.points
     team.average = team.points / team.played
-    this.answers.push({ country: this.target, team: team.index, correct, km, points })
+    this.answers.push(answer)
+    return answer
   }
 
   advance() {

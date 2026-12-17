@@ -30,9 +30,17 @@
         <svg class="green" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 2.8 2.8L16.5 9"/></svg>
         <div><span class="label">Found</span><strong id="found">0</strong><span class="total"> / <span id="total">196</span></span></div>
       </div>
-      <div class="stat">
+      <div class="stat miss-stat">
         <svg class="red" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/></svg>
         <div><span class="label">Missed</span><strong id="missed">0</strong></div>
+      </div>
+      <div class="stat">
+        <svg class="gold" viewBox="0 0 24 24"><path d="m12 2 3 6.4 7 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-1Z"/></svg>
+        <div><span class="label">Score</span><strong id="points">0</strong><span class="total point-limit"> / <span id="maxPoints"></span></span></div>
+      </div>
+      <div class="stat" title="Points earned as a percentage of the maximum for guesses made">
+        <svg viewBox="0 0 24 24" color="#8ccaff"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><path d="M12 12h.01"/></svg>
+        <div><span class="label">Accuracy</span><strong id="accuracy">—</strong></div>
       </div>
       <div class="stat">
         <svg class="gold" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m6 2 1.5-1.5M12 9v5"/></svg>
@@ -128,7 +136,7 @@
           </label>
         </div>
       </fieldset>
-      <p class="scoring"><strong>Highest average wins.</strong> A direct hit earns 1,000 points. Every 1,000 km from the nearest border halves the score.</p>
+      <p class="scoring"><strong>Highest average wins.</strong> A direct hit earns 1,000 points, including a 200-point bonus. Misses earn up to 800 points, halving every 1,000 km.</p>
       <p id="replaceSolo" hidden>Starting a match ends your current solo game.</p>
       <button class="primary" id="startMatch">Start match</button>
     </form>
@@ -182,9 +190,9 @@
     <p>Drag to turn the globe. Click or tap the named country for one guess. Clicks on water or countries already colored in don’t count.</p>
     <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a country to try it at the end.</p>
     <p>The order changes every game. Larger countries tend to come first. Zoom in for small islands and city-states. Ivory spots in colored areas are still in play.</p>
-    <p>In <b>Teams</b>, set each team’s country count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. Skips only change your team’s order.</p>
-    <p>The highest average wins. A hit earns 1,000 points. A miss earns 500 points at 1,000 km from the nearest border or coast, 250 at 2,000 km, and so on.</p>
-    <p>The solo clock starts with your first guess or skip. It pauses while this window is open.</p>
+    <p><b class="gold">Scoring</b> works the same in both modes. A direct hit earns 800 points plus a 200-point bonus. A miss earns up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
+    <p>In <b>Solo</b>, accuracy shows the percentage of possible points earned on guesses so far. The clock starts with your first guess or skip and pauses while this window is open.</p>
+    <p>In <b>Teams</b>, set each team’s country count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. The highest average points per guess wins.</p>
     <button class="primary" data-close>Got it</button>
   </dialog>
   <dialog id="confirm" aria-labelledby="endTitle">
@@ -199,8 +207,16 @@
     <img src="assets/globe.svg" alt="" width="60" height="60">
     <h2 id="resultTitle"></h2>
     <p class="score"><strong id="score"></strong> countries found</p>
+    <div class="score-summary">
+      <div><span class="label">Score</span><strong id="finalPoints" class="gold"></strong></div>
+      <div><span class="label">Accuracy</span><strong id="finalAccuracy"></strong></div>
+    </div>
     <p id="detail"></p>
-    <p id="best"></p>
+    <div id="best" hidden>
+      <div class="label">Personal bests</div>
+      <div>Most found <strong id="bestFound"></strong></div>
+      <div>Highest score <strong id="bestPoints"></strong></div>
+    </div>
     <div class="actions">
       <button class="primary" id="restart">New game</button>
       <button class="secondary" id="practice">Retry missed</button>

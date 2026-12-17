@@ -139,6 +139,8 @@ async function check(browser) {
   await page.click('#skip')
   assert.notEqual(await page.textContent('#country'), original)
   assert.equal(await page.evaluate(() => round.queue.at(-1).name), original)
+  assert.equal(await page.textContent('#points'), '0')
+  assert.equal(await page.textContent('#accuracy'), '—')
   await page.click('#help')
   const clock = await page.textContent('#time')
   await page.waitForTimeout(1100)
@@ -162,8 +164,11 @@ async function check(browser) {
   await view(newCaledonia, 12)
   await prompt('FR')
   await click(newCaledonia)
+  assert.match(await page.textContent('#turnPoints'), /1,000 pts · 200 bonus included/)
   await ready()
   assert.equal(await page.textContent('#found'), '1')
+  assert.equal(await page.textContent('#points'), '1,000')
+  assert.equal(await page.textContent('#accuracy'), '100.0%')
   await view(newCaledonia)
   assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
   await view([13, 18])
@@ -172,11 +177,16 @@ async function check(browser) {
   assert.equal(await page.textContent('#country'), 'Spain')
   assert.equal(await page.evaluate(() => round.answers.length), 1)
   await click([10, 52]) // incorrect, Spain becomes coral
+  assert.match(await page.textContent('#turnPoints'), /km away/)
   await ready()
   assert.equal(await page.textContent('#missed'), '1')
   await click([-4, 40]) // already coral
   await click([-20, 20]) // ocean
   assert.equal(await page.evaluate(() => round.answers.length), 2)
+  const miss = await page.evaluate(() => round.answers.at(-1))
+  assert.equal(miss.points, Math.round(800 * 2 ** (-miss.km / 1000)))
+  assert.equal(await page.textContent('#points'), (1000 + miss.points).toLocaleString('en-US'))
+  assert.equal(await page.textContent('#accuracy'), ((1000 + miss.points) / 20).toFixed(1) + '%')
   const borders = await page.evaluate(() => {
     const edges = ids => map.level.borders(new Set(ids)).flatMap(p => p.geometry.coordinates)
     return [edges(['ES']).length, edges(['ES','FR']).length > 0, edges(['FR','BR']).length > 0]
@@ -244,7 +254,13 @@ async function check(browser) {
   await page.click('#end')
   await page.click('#finish')
   assert.equal(await page.textContent('#score'), '7 / 196')
+  assert.equal(await page.textContent('#finalPoints'), await page.textContent('#points') + ' / 196,000')
+  assert.equal(await page.textContent('#finalAccuracy'), await page.textContent('#accuracy'))
+  assert.ok(await page.isHidden('#best'))
   await page.click('#practice')
+  assert.equal(await page.textContent('#points'), '0')
+  assert.equal(await page.textContent('#maxPoints'), '2,000')
+  assert.equal(await page.textContent('#accuracy'), '—')
   assert.ok(await flag.isHidden())
   assert.deepEqual(await page.evaluate(() => round.queue.map(c => c.id).sort()), ['AU','ES'])
   await page.evaluate(() => start(world.countries))
@@ -252,6 +268,41 @@ async function check(browser) {
   assert.ok(await flag.isHidden())
   await toggleFlags(true)
   console.log('Passed island groupings, area selection and missed-country replay')
+
+  // Trier is just outside Luxembourg. Even at globe scale this is a miss.
+  await view([6.64, 49.75])
+  await prompt('LU')
+  const nearby = await page.evaluate(() => {
+    guess(map.origin)
+    return round.answers[0]
+  })
+  assert.ok(nearby.km > 0 && nearby.km < 30)
+  assert.equal(nearby.correct, false)
+  assert.ok(nearby.points <= 800 && nearby.points > 780)
+  console.log('Passed close miss across a border while zoomed out')
+
+  // A legacy country record survives a higher-scoring round with fewer hits.
+  const records = await page.evaluate(() => {
+    if (localStorage.getItem('borderless.best.points.196')) throw new Error('Saved a partial round')
+    localStorage.setItem('borderless.best.196', JSON.stringify({score: 110, time: 320}))
+    function complete(hits, km, time) {
+      start(world.countries)
+      elapsed = time * 1000
+      for (let i = 0; i < round.total; i++) round.answer(i < hits, km)
+      updateStats()
+      finish()
+      return [$('#bestFound').textContent, $('#bestPoints').textContent]
+    }
+    return [complete(100, .1, 330), complete(115, 15000, 350), complete(115, 15000, 340)]
+  })
+  assert.deepEqual(records, [
+    ['110 / 196 in 05:20', '176,800 in 05:30'],
+    ['115 / 196 in 05:50', '176,800 in 05:30'],
+    ['115 / 196 in 05:40', '176,800 in 05:30']
+  ])
+  await page.click('#restart')
+  await ready()
+  console.log('Passed independent points and country records, legacy record and time tie-break')
 
   // Center each country on the globe and use actual projected paths for a
   // complete round. Fast-forward only the delay between guesses.
@@ -266,7 +317,7 @@ async function check(browser) {
       map.orient()
       map.draw()
       const count = round.answers.length
-      guess(map.origin, false)
+      guess(map.origin)
       if (round.answers.length === count || !round.answers.at(-1).correct) {
         failures.push(target.id)
         if (round.answers.length === count) round.answer(false)
@@ -277,7 +328,10 @@ async function check(browser) {
   })
   assert.deepEqual(result.failures, [])
   assert.equal(result.score, '196 / 196')
+  assert.equal(await page.textContent('#finalPoints'), '196,000 / 196,000')
+  assert.equal(await page.textContent('#finalAccuracy'), '100.0%')
   assert.match(result.history, /196 \/ 196/)
+  assert.match(result.history, /196,000/)
   await page.click('#results [data-close]')
   await page.click('#skip')
   assert.equal(await page.evaluate(() => round.queue.length), 196)

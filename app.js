@@ -3,6 +3,7 @@ const map = new Globe($('#map'), world, guess)
 const promptCard = $('.prompt')
 const skipButton = $('#skip')
 const endButton = $('#end')
+const pointsFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 let round
 let ended
 let feedbackTimer
@@ -56,6 +57,21 @@ function updateStats() {
   $('#found').textContent = round.found
   $('#total').textContent = round.total
   $('#missed').textContent = round.missed
+  $('#points').textContent = pointsFormat.format(round.points)
+  $('#maxPoints').textContent = pointsFormat.format(round.maxPoints)
+  $('#accuracy').textContent = round.accuracy === null ? '—' : (round.accuracy * 100).toFixed(1) + '%'
+}
+
+function distanceLabel(answer) {
+  if (answer.correct) return 'Direct hit'
+  return (answer.km < 1 ? '<1' : pointsFormat.format(Math.round(answer.km))) + ' km away'
+}
+
+function showPoints(answer) {
+  const value = element('strong', answer.correct ? 'green' : 'gold', '+' + pointsFormat.format(answer.points) + ' pts')
+  const detail = answer.correct ? HIT_BONUS + ' bonus included' : distanceLabel(answer)
+  $('#turnPoints').replaceChildren(value, ' · ' + detail)
+  $('#turnPoints').hidden = false
 }
 
 function next() {
@@ -93,7 +109,9 @@ function setAction(label, title, arrow = true) {
 }
 
 function start(countries) {
-  begin(new Round(countries))
+  const game = new Round(countries)
+  game.practice = countries !== world.countries
+  begin(game)
 }
 
 function begin(game) {
@@ -118,21 +136,22 @@ function begin(game) {
   next()
 }
 
-function guess(point, touch) {
+function guess(point) {
   if (feedbackTimer || round.result || ended || $('dialog[open]') || !map.canGuess(point)) return
   const country = round.target
-  const correct = Boolean(map.hit(country, point, touch))
+  const correct = map.hit(country, point)
   const teams = round instanceof TeamMatch
-  const nearest = teams && !correct ? map.distanceTo(country, point) : null
+  const nearest = correct ? null : map.distanceTo(country, point)
   started = true
-  round.answer(correct, nearest?.km ?? 0)
+  const answer = round.answer(correct, nearest?.km)
   syncClock()
   updateStats()
+  showPoints(answer)
   map.reveal(country, correct, point, nearest)
   promptCard.classList.add(correct ? 'correct' : 'wrong')
   if (teams) showTurnResult()
   else {
-    $('#instruction').textContent = correct ? 'Correct!' : 'Missed'
+    $('#instruction').textContent = correct ? 'Direct hit!' : 'Missed'
     skipButton.disabled = true
     feedbackTimer = setTimeout(next, correct ? 800 : 2100)
   }
@@ -150,6 +169,18 @@ function skip() {
 function openDialog(dialog) {
   dialog.showModal()
   syncClock()
+}
+
+function saveBest(key, score, time) {
+  let best
+  try {
+    best = JSON.parse(localStorage.getItem(key))
+  } catch { /* Replace an unreadable record. */ }
+  if (Number.isFinite(best?.score) && Number.isFinite(best.time) &&
+      (best.score > score || (best.score === score && best.time <= time))) return best
+  best = { score, time }
+  localStorage.setItem(key, JSON.stringify(best))
+  return best
 }
 
 function finish() {
@@ -173,17 +204,17 @@ function finish() {
   const title = remaining ? 'Game ended' : missed.length ? 'Round complete' : 'Perfect round!'
   $('#resultTitle').textContent = title
   $('#score').textContent = score
+  $('#finalPoints').textContent = $('#points').textContent + ' / ' + $('#maxPoints').textContent
+  $('#finalAccuracy').textContent = $('#accuracy').textContent
   $('#detail').textContent = missed.length + ' missed · ' + remaining + ' unplayed · ' + duration
   $('#best').hidden = true
-  if (!remaining && round.total === world.countries.length) {
+  if (!remaining && !round.practice) {
     try {
-      const key = 'borderless.best.' + round.total
-      let best = JSON.parse(localStorage.getItem(key))
-      if (!best || round.found > best.score || (round.found === best.score && seconds() < best.time)) {
-        best = { score: round.found, time: seconds() }
-        localStorage.setItem(key, JSON.stringify(best))
-      }
-      $('#best').textContent = 'Best score  ·  ' + best.score + ' / ' + round.total + ' in ' + formatTime(best.time)
+      // Keep the original country-count record across the scoring update.
+      const found = saveBest('borderless.best.' + round.total, round.found, seconds())
+      const points = saveBest('borderless.best.points.' + round.total, round.points, seconds())
+      $('#bestFound').textContent = found.score + ' / ' + round.total + ' in ' + formatTime(found.time)
+      $('#bestPoints').textContent = pointsFormat.format(points.score) + ' in ' + formatTime(points.time)
       $('#best').hidden = false
     } catch { /* Storage can be unavailable on local files or in private browsing. */ }
   }

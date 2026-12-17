@@ -493,21 +493,22 @@ class Globe {
     return valid
   }
 
-  hit(country, point, touch) {
+  hit(country, point) {
     const shape = this.path(this.level.countries.get(country.id))
     const ctx = this.ctx
     ctx.save()
     ctx.resetTransform()
-    const dot = this.openDots.get(country.id)
+    // Only the country and its small playable marker earn a hit. An
+    // invisible margin around a border would turn nearby misses into hits.
+    let dot = this.openDots.get(country.id)
+    if (country.islandRadius) {
+      dot = new Path2D()
+      this.dot(dot, country, false)
+    }
     const inside = ctx.isPointInPath(shape, ...point, 'evenodd') ||
       (dot && ctx.isPointInPath(dot, ...point))
-    const km = this.radius / EARTH_RADIUS_KM
-    const margin = clamp((touch ? 10 : 5) - Math.sqrt(country.area) * km * .4, 0, km * (touch ? 130 : 95))
-    ctx.lineJoin = 'round'
-    ctx.lineWidth = margin * 2
-    const close = margin > 0 && ctx.isPointInStroke(shape, ...point)
     ctx.restore()
-    return inside || close
+    return Boolean(inside)
   }
 
   distanceTo(country, point) {
@@ -634,7 +635,7 @@ class Globe {
     canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
       if (!pointers.delete(e.pointerId)) return
       if (!pointers.size) canvas.classList.remove('dragging')
-      if (tap && e.type === 'pointerup') this.onGuess(position(e), e.pointerType === 'touch')
+      if (tap && e.type === 'pointerup') this.onGuess(position(e))
       tap = null
     }
   }

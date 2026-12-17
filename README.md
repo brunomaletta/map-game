@@ -13,14 +13,23 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 - **Skip** or `S` moves the current country to the back of the queue without a penalty.
 - Open **Settings** with the gear button to turn off **Show country flags** or **Sound effects**. The browser remembers both choices between games.
 - The clock starts with the first guess or skip. Opening a dialog or switching tabs pauses it.
-- **End game** shows results without counting unplayed countries as misses. **Retry missed** starts a shorter round with just the misses. Completed world rounds have a personal best stored in the browser, ranked by score and then time.
+- **End game** shows results without counting unplayed countries as misses. **Retry missed** starts a shorter round with just the misses.
+
+## Scoring
+
+Solo games and team matches use the same scoring rules. A direct hit earns **1,000 points**. That includes a **200-point bonus** reserved for finding the country. The small playable markers on islands and city-states count as hits.
+
+A miss earns up to 800 points based on the shortest distance across the globe to the target’s nearest border or coastline, including linked territories. Points halve every 1,000 km and round to the nearest whole point. A miss 1,000 km away earns 400 points, and a miss 2,000 km away earns 200.
+
+In solo mode, **Found** counts direct hits. **Accuracy** is the percentage of the available points earned on guesses so far. For example, a direct hit and a miss worth 400 points give you 1,400 of 2,000 possible points and 70% accuracy. Skips and unplayed countries have no effect on accuracy.
+
+Finish all 196 countries to record separate personal bests for countries found and points scored in this browser. Faster times break ties. Ending early and retrying misses leave both records unchanged.
 
 ## Play on one screen with teams
 
 Choose **Teams**. Give each team a name and its own number of countries. Teams can have different counts, with up to 196 guesses in total. Under **Turn order**, choose **Alternate turns** to spread each team's guesses across the match, or **One team at a time** to finish each team's list in setup order.
 
 - The highlighted team guesses the country on the card. **Skip** moves that country to the end of that team's list. Water and previously revealed countries are ignored.
-- A hit earns **1,000 points**. For a miss, the game measures the shortest distance on the globe to any border or coastline of the target, including its linked territories. The score halves every 1,000 km. For example, a guess 2,000 km away earns 250 points. Scores are rounded to whole points, with a maximum of 999 for a miss.
 - Review the distance and points together, then choose **Next**. Open **Scores** any time and select a team to see its guesses.
 - The highest **average points per guess** wins, so a longer schedule gives no automatic advantage. Equal top averages share first place. A rematch keeps names, counts and turn order and deals new countries.
 

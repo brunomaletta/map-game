@@ -1,6 +1,5 @@
 // Team setup and shared-screen scoreboard. The match rules live in game.js.
 const teamColors = ['#61e0ae', '#8ccaff', '#fca2b4', '#ffce58', '#c7a9ff', '#ffab79']
-const pointsFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 
 function colorTeam(element, index) {
   element.style.setProperty('--team', teamColors[index % teamColors.length])
@@ -138,16 +137,7 @@ function centerActiveTeam() {
   if (!ended) strip.scrollLeft = Math.max(0, round.current.index - Math.floor(visible / 2)) * stride
 }
 
-function distanceLabel(answer) {
-  if (answer.correct) return 'Direct hit'
-  return (answer.km < 1 ? '<1' : pointsFormat.format(Math.round(answer.km))) + ' km away'
-}
-
 function showTurnResult() {
-  const result = round.result
-  const points = element('strong', result.correct ? 'green' : 'gold', '+' + pointsFormat.format(result.points) + ' pts')
-  $('#turnPoints').replaceChildren(points, ' · ' + distanceLabel(result))
-  $('#turnPoints').hidden = false
   skipButton.disabled = false
   setAction(round.last ? 'Results' : 'Next', round.last ? 'See final scores' : 'Next turn')
   $('#turnHint').textContent = round.last ? 'All turns complete' :

@@ -65,7 +65,7 @@ async function check(browser, mobile) {
   await assertTurns(1)
   const miss = await page.evaluate(() => round.result)
   assert.ok(miss.km > 1100 && miss.km < 1200)
-  assert.equal(miss.points, Math.round(1000 * 2 ** (-miss.km / 1000)))
+  assert.equal(miss.points, Math.round(800 * 2 ** (-miss.km / 1000)))
   assert.match(await page.textContent('#turnPoints'), /km away/)
   await pick([20, 51])
   await page.keyboard.press('s')
@@ -80,7 +80,7 @@ async function check(browser, mobile) {
   await assertTurns(1)
   await pick([-66.5, 18.2]) // Puerto Rico counts for the US
   await assertTurns(2)
-  assert.match(await page.textContent('#turnPoints'), /1,000 pts · Direct hit/)
+  assert.match(await page.textContent('#turnPoints'), /1,000 pts · 200 bonus included/)
   await click('#skip')
   await pick([-48,-15])
   await click('#skip')
