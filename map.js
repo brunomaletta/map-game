@@ -194,22 +194,6 @@ class Globe {
     this.review = false
     this.labels = []
     this.perfect = new Set()
-    // A subtle stripe remains visible when the two greens are hard to distinguish.
-    const stripe = document.createElement('canvas')
-    stripe.width = stripe.height = 12
-    const ink = stripe.getContext('2d')
-    ink.fillStyle = '#b2f55b'
-    ink.fillRect(0, 0, 12, 12)
-    ink.strokeStyle = '#ecff9b66'
-    ink.lineWidth = 3
-    ink.moveTo(-3, 15)
-    ink.lineTo(15, -3)
-    ink.moveTo(-3, 3)
-    ink.lineTo(3, -3)
-    ink.moveTo(9, 15)
-    ink.lineTo(15, 9)
-    ink.stroke()
-    this.perfectFill = this.ctx.createPattern(stripe, 'repeat')
     // Static exports only need the renderer, without controls or page changes.
     if (!onGuess) return
     this.onGuess = onGuess
@@ -416,6 +400,22 @@ class Globe {
     path.arc(...xy, radius, 0, 2 * Math.PI, true)
   }
 
+  // All answers already have a solid fill. Add the award stripes in one
+  // pass without sharing a canvas-backed pattern between render targets.
+  drawStripes(ctx, regions) {
+    ctx.save()
+    ctx.clip(regions, 'evenodd')
+    const lines = new Path2D()
+    for (let x = 0; x <= this.w + this.h; x += 12) {
+      lines.moveTo(x, 0)
+      lines.lineTo(x - this.h, this.h)
+    }
+    ctx.strokeStyle = '#ecff9b66'
+    ctx.lineWidth = 3
+    ctx.stroke(lines)
+    ctx.restore()
+  }
+
   // A tiny enclave can disappear between pixels once its neighbor is
   // colored. Keep an ivory patch on the land, using the very same path
   // for picking. On untouched land it blends into the blank globe.
@@ -499,15 +499,23 @@ class Globe {
     ctx.fill(this.land, 'evenodd')
 
     this.played = new Map()
+    let stripes
     for (const { country, correct } of this.answers) {
-      const shape = this.path(this.level.countries.get(country.id))
+      const pieces = this.level.countries.get(country.id)
+      const shape = this.path(pieces)
       const dot = new Path2D()
       this.answeredDot(dot, country)
-      ctx.fillStyle = this.perfect.has(country.region) ? this.perfectFill : correct ? '#52d5a1' : '#ff8274'
+      const perfect = this.perfect.has(country.region)
+      ctx.fillStyle = perfect ? '#b2f55b' : correct ? '#52d5a1' : '#ff8274'
       ctx.fill(shape, 'evenodd')
       ctx.fill(dot)
       this.played.set(country.id, { shape, dot })
+      if (perfect && pieces && !moving) {
+        stripes ??= new Path2D()
+        stripes.addPath(shape)
+      }
     }
+    if (stripes) this.drawStripes(ctx, stripes)
     this.drawMicrostates(ctx)
     // Only arcs shared by two different answered countries qualify.
     if (this.played.size > 1) {

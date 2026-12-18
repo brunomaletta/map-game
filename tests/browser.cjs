@@ -108,6 +108,62 @@ async function checkIslands(page, touch) {
   console.log('Passed tiny island targets and adjacent water with ' + (touch ? 'touch' : 'mouse'))
 }
 
+// Check the actual display, since a correct total and even correct hit
+// testing can hide a frame that stopped painting at the first award.
+async function checkRegionAward(page, touch) {
+  const ready = () => page.waitForFunction(() => !feedbackTimer && !map.request && !map.settle && !map.flight)
+  await ready()
+  await page.evaluate(() => {
+    start(world.countries)
+    const order = ['PE','CA','US','BR','MX','CO','VE']
+    const rank = c => order.includes(c.id) ? order.indexOf(c.id) : order.length
+    round.queue.sort((a,b) => rank(a) - rank(b))
+    for (let i = 0; i < 4; i++) round.answer(i !== 3, 1000)
+    next()
+    map.center = [-76,23]
+    map.zoom = 1.5
+    map.update()
+  })
+  await ready()
+  const pick = async coords => {
+    const [x,y] = await page.evaluate(coords => {
+      const [x,y] = map.project(coords)
+      return [x, y + map.canvas.getBoundingClientRect().top]
+    }, coords)
+    if (touch) await page.touchscreen.tap(x, y)
+    else await page.mouse.click(x, y)
+    await ready()
+  }
+  const colors = () => page.evaluate(() => {
+    const locations = [[-74,-9], [-105,54], [-97,38], [-52,-12], [-103,23], [-73,4], [-66,7]]
+    const {width,height} = map.canvas
+    const {data} = map.ctx.getImageData(0, 0, width, height)
+    return locations.map(coords => {
+      const [x,y] = map.project(coords)
+      const i = 4 * (Math.floor(y * height / map.h) * width + Math.floor(x * width / map.w))
+      const [r,g,b] = data.subarray(i, i+3)
+      if (r > g + 50) return 'miss'
+      if (g > r && r > b + 35) return 'perfect'
+      if (g > b && b > r) return 'hit'
+      return 'blank'
+    })
+  })
+  await pick([-103,23]) // Mexico completes North America
+  assert.ok(await page.evaluate(() => map.perfect.has('North America')))
+  const first = ['hit','perfect','perfect','miss','perfect']
+  assert.deepEqual(await colors(), [...first,'blank','blank'])
+  await pick([-97,38]) // already answered
+  assert.equal(await page.evaluate(() => round.answers.length), 5)
+  await pick([-73,4]) // Colombia
+  await pick([-59,5]) // Guyana, missing Venezuela
+  const expected = [...first,'hit','miss']
+  assert.deepEqual(await colors(), expected)
+  await page.evaluate(() => map.move(map.origin, [map.origin[0]+10,map.origin[1]], 1.05))
+  await ready()
+  assert.deepEqual(await colors(), expected)
+  console.log('Passed visible earlier and later hits and misses after a North America award on ' + (touch ? 'touch' : 'desktop'))
+}
+
 async function check(browser) {
   const page = await openGame(browser, { viewport: {width: 1280, height: 720} })
   const click = async coords => {
@@ -407,6 +463,7 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => round.queue.length), 196)
   console.log('Passed all 196 country positions, full round, best score and restart')
 
+  await checkRegionAward(page, false)
   await checkIslands(page, false)
   await checkEnclaves(page, false)
   const phone = await openGame(browser, {
@@ -433,6 +490,7 @@ async function check(browser) {
   assert.ok(await phone.evaluate(() => map.zoom > 1))
   await phone.tap('#fit')
   assert.equal(await phone.evaluate(() => map.zoom), 1)
+  await checkRegionAward(phone, true)
   await checkIslands(phone, true)
   await checkEnclaves(phone, true)
   await phone.tap('#end')
