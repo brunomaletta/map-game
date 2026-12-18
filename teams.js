@@ -151,11 +151,15 @@ function matchTitle() {
 }
 
 function showStandings() {
-  $('#boardStatus').textContent = round.answers.length + ' of ' + round.total + ' turns played'
+  $('#boardStatus').textContent = (round.shared ? 'Shared · ' : '') + round.answers.length + ' of ' + round.total + ' turns played'
+  $('#shareTeams').hidden = !ended
   $('#boardTitle').textContent = ended ? matchTitle() : 'Standings'
   const ranking = $('#ranking')
   $('#teamRegions').hidden = !ended
-  if (ended) showRegions($('#teamRegions'), round.turns.map(t => t.country), round.answers, 'All teams')
+  if (ended) {
+    const perfect = showRegions($('#teamRegions'), round.turns.map(t => t.country), round.answers, 'All teams')
+    map.perfect = new Set(perfect.map(group => group.name))
+  }
   ranking.replaceChildren()
   for (const team of round.standings()) {
     const row = element('details', 'rank-row')

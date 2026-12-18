@@ -1,0 +1,122 @@
+// Exercise real file downloads and reopen links in an independent browser context.
+const { chromium } = require('playwright-core')
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { pathToFileURL } = require('node:url')
+const { resolve } = require('node:path')
+
+const source = process.argv[2] || __dirname + '/../index.html'
+const url = source.startsWith('https:') ? source : pathToFileURL(resolve(source)).href
+
+async function check(browser, touch) {
+  const options = {
+    viewport: touch ? {width: 390, height: 844} : {width: 1280, height: 720},
+    hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', acceptDownloads: true
+  }
+  const errors = []
+  const open = async hash => {
+    const page = await browser.newPage(options)
+    // Capture the exact payload on a simulated phone without sending it anywhere.
+    if (touch) await page.addInitScript(() => {
+      navigator.canShare = () => true
+      navigator.share = async data => {
+        window.lastShare = {text: data.text, type: data.files?.[0].type, size: data.files?.[0].size}
+      }
+    })
+    page.on('pageerror', e => errors.push(e.message))
+    page.setDefaultTimeout(12000)
+    await page.goto(url + hash)
+    return page
+  }
+  const share = async (page, teams = false) => {
+    await page.click(teams ? '#shareTeams' : '#shareSolo')
+    await page.waitForFunction(() => !$('#copyLink').disabled && $('#picture').naturalWidth === 1440)
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#savePicture')])
+    const png = readFileSync(await download.path())
+    assert.equal(png.toString('ascii', 1, 4), 'PNG')
+    assert.equal(png.readUInt32BE(16), 1440)
+    assert.equal(png.readUInt32BE(20), 1440)
+    const link = await page.inputValue('#resultURL')
+    assert.match(link, /^https:\/\/brunomaletta\.github\.io\/map-game\/#rz?1\./)
+    if (touch) {
+      assert.equal(await page.innerText('#sendBoth'), 'Share picture + link')
+      await page.click('#sendBoth')
+      const payload = await page.evaluate(() => window.lastShare)
+      assert.equal(payload.text.split('\n').at(-1), link)
+      assert.equal(payload.type, 'image/png')
+      assert.equal(payload.size, png.length)
+    } else {
+      assert.equal(await page.innerText('#sendBoth'), 'Save PNG + copy link')
+      await Promise.all([page.waitForEvent('download'), page.click('#sendBoth')])
+    }
+    await page.click('#copyLink')
+    await page.waitForFunction(() => $('#shareStatus').textContent.includes('copied') || !$('#resultURL').hidden)
+    await page.click('#sharing [data-close]')
+    return new URL(link).hash
+  }
+  const page = await open('#preview')
+  const sample = await share(page)
+  const guest = await open(sample)
+  await guest.waitForSelector('#results[open]')
+  assert.equal(await guest.textContent('#finalPoints'), '185,617 / 196,000')
+  assert.equal(await guest.textContent('#resultTitle'), 'Sample round')
+  assert.equal(await guest.locator('#regionResults .perfect').count(), 7)
+  await guest.click('#restart')
+  assert.equal(await guest.textContent('#points'), '0')
+  assert.equal(new URL(guest.url()).hash, '')
+  await page.evaluate(() => {
+    start(world.countries)
+    elapsed = 933000
+    while (round.target) round.answer(round.target.id !== 'MX', 1000.315)
+    updateStats()
+    finish()
+  })
+  const hash = await share(page)
+  await guest.goto(url + hash)
+  await guest.waitForSelector('#results[open]')
+  assert.equal(await guest.textContent('#resultTitle'), 'Shared result')
+  assert.equal(await guest.textContent('#score'), '195 / 196')
+  assert.equal(await guest.textContent('#finalPoints'), '195,400 / 196,000')
+  assert.equal(await guest.textContent('#time'), '15:33')
+  assert.equal(await guest.evaluate(() => localStorage.getItem('borderless.best.196')), null)
+  await guest.click('#practice')
+  await guest.evaluate(() => { round.answer(true); updateStats(); finish() })
+  const retry = await share(guest)
+  await guest.goto(url + retry)
+  await guest.waitForSelector('#results[open]')
+  assert.equal(await guest.textContent('#score'), '1 / 1')
+  assert.equal(await guest.locator('#regionResults .perfect').count(), 0)
+  await page.evaluate(() => {
+    begin(new TeamMatch(world.countries, [{name: 'São Paulo', count: 2}, {name: '北极星', count: 1}], {turnOrder: 'grouped'}))
+    round.answer(false, 1000)
+    round.advance()
+    round.answer(true)
+    round.advance()
+    round.answer(true)
+    finish()
+  })
+  const match = await share(page, true)
+  await guest.goto(url + match)
+  await guest.waitForSelector('#standings[open]')
+  assert.equal(await guest.textContent('#boardTitle'), '北极星 wins!')
+  assert.deepEqual(await guest.evaluate(() => round.standings().map(t => t.average)), [1000, 700])
+  await guest.click('#editTeams')
+  assert.equal(await guest.inputValue('.team-name'), 'São Paulo')
+  assert.ok(await guest.isChecked('input[value="grouped"]'))
+  await guest.goto(url + '#rz1.invalid')
+  await guest.waitForSelector('#badResult[open]')
+  await guest.click('#badResult button')
+  assert.equal(await guest.textContent('#found'), '0')
+  assert.deepEqual(errors, [])
+  console.log('Passed link, PNG, personal records, retries, team standings and broken links on ' + (touch ? 'touch' : 'desktop'))
+  await guest.close()
+  await page.close()
+}
+
+;(async () => {
+  const browser = await chromium.launch({channel:'chrome', chromiumSandbox:true})
+  try {
+    await check(browser, false)
+    await check(browser, true)
+  } finally { await browser.close() }
+})().catch(e => { console.error(e); process.exitCode = 1 })

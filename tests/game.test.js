@@ -68,14 +68,18 @@ test('area determines the order when the random offsets are equal', () => {
   assert.equal(reversed[0].id, 'VA')
 })
 
-test('all prompts belong to one of eight regions including the two smaller Americas groups', () => {
+test('all prompts belong to one of sixteen regions', () => {
   const groups = regionStats(countries, [])
   assert.deepEqual(Object.fromEntries(groups.map(g => [g.name, g.total])), {
-    Africa: 54, Asia: 48, Caribbean: 13, 'Central America': 7, Europe: 45,
+    'North Africa': 6, 'West Africa': 16, 'Central Africa': 9, 'East Africa': 18, 'Southern Africa': 5,
+    'West Asia': 19, 'Central Asia': 5, 'East Asia': 5, 'South Asia': 8, 'Southeast Asia': 11,
+    Caribbean: 13, 'Central America': 7, Europe: 45,
     'North America': 3, Oceania: 14, 'South America': 12
   })
   assert.ok(groups.every(g => !g.perfect && g.accuracy === null && g.points === 0))
   const members = name => ids(countries.filter(c => c.region === name)).sort()
+  assert.ok(members('West Asia').includes('IR'))
+  assert.deepEqual(members('Central Asia'), ['KG','KZ','TJ','TM','UZ'])
   assert.deepEqual(members('Central America'), ['BZ','CR','GT','HN','NI','PA','SV'])
   assert.deepEqual(members('North America'), ['CA','MX','US'])
 })
@@ -246,4 +250,48 @@ test('distance uses the nearest spherical edge or endpoint, including across the
   close(nearestBoundary([179.9, 2], [[[179, 0], [-179, 0]]]).km, 2 * degree)
   close(nearestBoundary([-3, 0], [[[1, 0], [2, 0]]]).km, 4 * degree)
   close(nearestBoundary([0, 89], [[[180, 89], [180, 89]]]).km, 2 * degree)
+})
+
+const { encodeResult, decodeResult } = runInNewContext(
+  readFileSync(join(__dirname, '..', 'result.js'), 'utf8') + '\n;({encodeResult, decodeResult})',
+  { Round, TeamMatch, distancePoints, atob, btoa, TextEncoder, TextDecoder, Blob, Response, CompressionStream, DecompressionStream }
+)
+
+test('a result link keeps all country scores including close misses and unplayed countries', async () => {
+  const round = new Round(countries, () => .5)
+  for (let i = 0; i < 170; i++) round.answer(i % 4 === 1, i * 95.3333)
+  const hash = await encodeResult(round, 816)
+  const {game, time} = await decodeResult(hash, [...countries].reverse())
+  assert.equal(time, 816)
+  assert.equal(game.points, round.points)
+  assert.equal(game.found, round.found)
+  assert.deepEqual(ids(game.queue).sort(), ids(round.queue).sort())
+  const scores = g => Object.fromEntries(g.answers.map(a => [a.country.id, a.points]))
+  assert.deepEqual(scores(game), scores(round))
+  assert.ok(hash.length < 1800)
+  await assert.rejects(decodeResult(hash.slice(0, -6), countries))
+})
+
+test('mixed team sizes, order, punctuation and distance labels survive sharing', async () => {
+  const game = new TeamMatch(countries, [{name: 'A & B',count: 3}, {name:'赤',count: 2}], {turnOrder:'grouped'})
+  for (const km of [.99, 0, 91.501, 13452]) {
+    game.answer(km === 0, km)
+    game.advance()
+  }
+  const shared = (await decodeResult(await encodeResult(game, 0), countries)).game
+  assert.equal(shared.turnOrder, 'grouped')
+  assert.deepEqual(JSON.parse(JSON.stringify(shared.teams)), game.teams)
+  assert.equal(shared.target.id, game.target.id)
+  assert.ok(shared.answers[0].km < 1)
+  assert.equal(Math.round(shared.answers[2].km), 92)
+})
+
+test('malformed links cannot supply duplicate prompts, invalid team numbers or impossible distances', async () => {
+  for (const data of [
+    ['practice', 1, [], [['US', null], ['US', null]]],
+    ['solo', 1, [], [0]],
+    ['practice', 1, [], [['RU', -2]]],
+    ['practice', 1, [], [['XX', 1]]],
+    ['grouped', 0, ['A','B'], [['FR', null, 0], ['AF', 700, 5]]]
+  ]) await assert.rejects(decodeResult('#r1.' + Buffer.from(JSON.stringify(data)).toString('base64url'), countries))
 })

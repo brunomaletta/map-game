@@ -77,6 +77,10 @@ function showPoints(answer) {
 
 const regionViews = {
   Africa: [[18, 3], 1], Asia: [[90, 28], 1], Europe: [[17, 52], 1.45],
+  'North Africa': [[10, 25], 1.6], 'West Africa': [[-4, 12], 2.25],
+  'Central Africa': [[19, 1], 2.15], 'East Africa': [[43, -7], 1.7], 'Southern Africa': [[23, -25], 3.4],
+  'West Asia': [[44, 28], 2.25], 'Central Asia': [[67, 44], 2.5], 'East Asia': [[110, 37], 1.6],
+  'South Asia': [[77, 19], 2.25], 'Southeast Asia': [[115, 7], 1.85],
   'North America': [[-103, 47], 1], 'Central America': [[-85, 13], 5.8],
   Caribbean: [[-73, 17], 4], Oceania: [[155, -22], 1], 'South America': [[-60, -19], 1.15]
 }
@@ -100,12 +104,19 @@ function showRegions(container, selected, answers, label = 'Regions') {
   const columns = element('div', 'region-grid label')
   for (const text of ['Region', 'Found', 'Points', 'Accuracy']) columns.append(element('span', '', text))
   container.replaceChildren(heading, columns)
-  for (const group of groups) {
+  function regionRow(group, children) {
     const row = element('button', 'region-grid region-row')
-    row.classList.toggle('perfect', group.perfect)
+    if (group.perfect) row.classList.add('perfect')
     row.title = 'View ' + group.name + ' on the globe'
     const name = element('span', 'region-name', group.name)
     if (group.perfect) name.append(element('span', 'star', ' ★'))
+    if (children) {
+      row.title = 'Show or hide regions in ' + group.name
+      row.setAttribute('aria-expanded', 'false')
+      name.prepend(element('span', 'expander', '›'))
+      const stars = children.filter(g => g.perfect).length
+      if (stars) name.append(element('span', 'lime', '  ★ ' + stars))
+    }
     const bar = element('span', 'region-bar')
     bar.style.setProperty('--found', group.found / group.total * 100 + '%')
     bar.style.setProperty('--played', group.played / group.total * 100 + '%')
@@ -114,10 +125,36 @@ function showRegions(container, selected, answers, label = 'Regions') {
     row.append(name, element('span', '', group.found + ' / ' + group.total),
       element('span', '', group.played ? pointsFormat.format(group.points) : '—'), element('span', '', accuracy))
     row.onclick = () => {
+      if (children) {
+        const expand = row.getAttribute('aria-expanded') !== 'true'
+        row.setAttribute('aria-expanded', String(expand))
+        row.nextElementSibling.hidden = !expand
+        if (!expand || $('#standings').open) return
+      }
       if ($('#standings').open) $('#standings').close()
       map.flyTo(...regionViews[group.name])
     }
-    container.append(row)
+    return row
+  }
+  for (const continent of ['Africa', 'Asia']) {
+    const children = groups.filter(g => g.name.endsWith(' ' + continent))
+    if (!children.length) continue
+    if (children.length === 1) {
+      container.append(regionRow(children[0]))
+      continue
+    }
+    const sum = key => children.reduce((n, g) => n + g[key], 0)
+    const played = sum('played'), points = sum('points')
+    const section = element('div', 'subregions')
+    section.hidden = true
+    for (const group of children) section.append(regionRow(group))
+    container.append(regionRow({
+      name: continent, total: sum('total'), found: sum('found'), played, points,
+      accuracy: played ? points / (played * MAX_POINTS) : null
+    }, children), section)
+  }
+  for (const group of groups) {
+    if (!/ (Africa|Asia)$/.test(group.name)) container.append(regionRow(group))
   }
   return perfect
 }
@@ -162,7 +199,10 @@ function start(countries, practice = false) {
   begin(game)
 }
 
-function begin(game) {
+function begin(game, sharedTime) {
+  const shared = sharedTime !== undefined
+  if (!shared && /^#rz?1\./.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0])
+  clearTimeout(feedbackTimer)
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   $('#award').hidden = true
   map.perfect.clear()
@@ -170,8 +210,9 @@ function begin(game) {
   map.marker.hidden = true
   ended = started = false
   runningSince = null
-  elapsed = 0
+  elapsed = (sharedTime ?? 0) * 1000
   round = game
+  round.shared = shared
   const teams = round instanceof TeamMatch
   document.body.classList.toggle('team-mode', teams)
   $('.stats').hidden = teams
@@ -185,6 +226,11 @@ function begin(game) {
   setAction('Skip', 'Move this country to the end (S)')
   syncClock()
   if (!teams) updateStats()
+  if (shared) {
+    finish()
+    if (game.sample) map.flyTo([-78, 8], 1)
+    return
+  }
   next()
 }
 
@@ -256,7 +302,8 @@ function finish() {
   const remaining = round.queue.length
   const duration = formatTime(seconds())
   const score = round.found + ' / ' + round.total
-  const title = remaining ? 'Game ended' : missed.length ? 'Round complete' : 'Perfect round!'
+  const title = round.sample ? 'Sample round' : round.shared ? 'Shared result' :
+    remaining ? 'Game ended' : missed.length ? 'Round complete' : 'Perfect round!'
   $('#resultTitle').textContent = title
   $('#score').textContent = score
   $('#finalPoints').textContent = $('#points').textContent + ' / ' + $('#maxPoints').textContent
@@ -264,7 +311,7 @@ function finish() {
   $('#detail').textContent = missed.length + ' missed · ' + (remaining ? remaining + ' unplayed · ' : '') + duration
   $('#best').hidden = true
   $('#best').open = false
-  if (!remaining && !round.practice) {
+  if (!remaining && !round.practice && !round.shared && !round.sample) {
     try {
       // Keep the original country-count record across the scoring update.
       const found = saveBest('borderless.best.' + round.total, round.found, seconds())
@@ -345,6 +392,7 @@ function previewResults() {
     CU: 408, BD: 746, GD: 62, BS: 1150, NZ: 601, TV: 2800, FJ: 460, SB: 900
   }
   start(world.countries, true)
+  round.sample = true
   elapsed = (18 * 60 + 42) * 1000
   while (round.target) {
     const km = misses[round.target.id]
@@ -352,11 +400,41 @@ function previewResults() {
   }
   updateStats()
   finish()
-  $('#resultTitle').textContent = 'Sample round'
   map.flyTo([-78, 8], 1)
 }
 
+async function loadGame() {
+  const hash = location.hash
+  if (hash === '#preview') return previewResults()
+  if (!/^#rz?1\./.test(hash)) return start(world.countries)
+  document.body.inert = true
+  let shared
+  try {
+    shared = await decodeResult(hash, world.countries)
+  } catch {
+    start(world.countries)
+    openDialog($('#badResult'))
+    return
+  } finally {
+    document.body.inert = false
+  }
+  if (shared.game instanceof TeamMatch) {
+    $('#teamCount').value = shared.game.teams.length
+    resizeRoster()
+    for (const {index, name, count} of shared.game.teams) {
+      const row = $('#roster').children[index]
+      row.querySelector('.team-name').value = name
+      row.querySelector('.quota').value = count
+    }
+    document.querySelector('[name="turnOrder"][value="' + shared.game.turnOrder + '"]').checked = true
+  }
+  begin(shared.game, shared.time)
+}
+
 if (matchMedia('(pointer: coarse)').matches) $('#zoomTip').textContent = 'Pinch to zoom'
-if (location.hash === '#preview') previewResults()
-else start(world.countries)
+loadGame()
 initTeams()
+initSharing()
+window.addEventListener('hashchange', () => {
+  if (/^#rz?1\./.test(location.hash)) loadGame()
+})

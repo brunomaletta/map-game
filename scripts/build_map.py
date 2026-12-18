@@ -22,6 +22,13 @@ NAMES = {
     "CN": "China", "CZ": "Czechia", "US": "United States", "FM": "Micronesia",
     "CI": "Côte d’Ivoire", "CV": "Cabo Verde", "TL": "Timor-Leste",
 }
+REGIONS = {
+    "Northern Africa": "North Africa", "Western Africa": "West Africa",
+    "Middle Africa": "Central Africa", "Eastern Africa": "East Africa",
+    "Southern Africa": "Southern Africa", "Western Asia": "West Asia",
+    "Central Asia": "Central Asia", "Eastern Asia": "East Asia",
+    "Southern Asia": "South Asia", "South-Eastern Asia": "Southeast Asia",
+}
 ELLIPSOID = Geod(ellps="WGS84")
 
 
@@ -89,8 +96,9 @@ def main(archive):
         main_part = max(geo.get_parts(shapes[code]), key=lambda p: p.area)
         circle = geo.maximum_inscribed_circle(main_part, tolerance=.0001)
         focus = circle.coords[0]
-        # Natural Earth files Mauritius, Seychelles and Maldives under open ocean.
-        region = row.REGION_UN if row.CONTINENT == "Seven seas (open ocean)" else row.CONTINENT
+        # Use the subregions for Africa and Asia, including island nations.
+        # The game's Middle East group includes Iran.
+        region = "West Asia" if iso == "IR" else REGIONS.get(row.SUBREGION, row.CONTINENT)
         # Keep Mexico with Canada and the US. The isthmus and the Caribbean
         # islands are separate challenges in the game.
         if iso != "MX" and row.SUBREGION in ("Central America", "Caribbean"):

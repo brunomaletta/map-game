@@ -29,9 +29,26 @@ Finish all 196 countries to record separate personal bests for countries found a
 
 Find every country in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared globe. Finding a subset of a region on a short list or retry only counts toward the countries you played.
 
-The eight regions are Africa (54), Asia (48), Europe (45), Oceania (14), the Caribbean (13), South America (12), Central America (7) and North America (3). The game groups Canada, Mexico and the US in North America. Central America runs from Belize and Guatemala through Panama. Each prompt belongs to one region, including all of its linked territories.
+The 196 countries form 16 scoring regions. Expand Africa and Asia to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
+
+| Group | Regions and country counts |
+| --- | --- |
+| Africa (54) | North Africa (6), West Africa (16), Central Africa (9), East Africa (18), Southern Africa (5) |
+| Asia (48) | West Asia (19), Central Asia (5), East Asia (5), South Asia (8), Southeast Asia (11) |
+| Americas (35) | North America (3), Central America (7), Caribbean (13), South America (12) |
+| Europe and Oceania (59) | Europe (45), Oceania (14) |
+
+The game uses Natural Earth’s subregions for Africa and Asia, with Iran grouped in West Asia. Canada, Mexico and the US form North America. Central America runs from Belize and Guatemala through Panama.
 
 After the game, select a region to turn the globe to it. Country names appear as space allows. Zoom in, hover or tap to identify smaller countries. The results show direct hits out of the countries assigned, points and accuracy on completed guesses. The bars show hits, misses and unplayed countries. In Teams, expand a team to see its own regional breakdown.
+
+## Sharing a result
+
+Choose **Share** at the top of a finished solo round or team match. **Copy link** opens the scored globe for anyone who receives the link. **Save PNG** downloads a 1440 × 1440 picture with two globe views and a regional breakdown or team standings. For matches with more than six teams, the picture shows the top six and the link includes everyone.
+
+**Share picture + link** opens the device’s share menu with a PNG and a caption containing the score and link. Some chat apps may only accept the picture. In that case, paste the link separately. Browsers without combined sharing offer **Save PNG + copy link**.
+
+The game encodes the result after the `#` in the URL. Links include country results, scores derived from guesses, solo time or team names and assignments. Anyone with the URL can read these details. Opening a shared result never sets a personal record. The game needs no results server. Even the offline copy creates links to the public GitHub Pages game.
 
 ## Play on one screen with teams
 
@@ -77,6 +94,7 @@ The optional browser checks use a local installation of Google Chrome. They exer
 npm install --no-save --no-package-lock playwright-core@1.66.0
 node tests/browser.cjs
 node tests/teams.cjs
+node tests/sharing.cjs
 ```
 
 To generate and test a self-contained offline copy, run the following from the repository root.

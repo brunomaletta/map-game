@@ -807,3 +807,67 @@ main:has(#results[open]) .zoomed .legend {
   #results .actions { margin-top: 9px; }
   #results .region-row { min-height: 32px; }
 }
+
+/* Expand the regional detail without making the default results taller. */
+.expander { display: inline-block; margin-right: 7px; font-size: 1.2em; color: #a1c3d6; }
+[aria-expanded="true"] .expander { transform: rotate(90deg); }
+.subregions { padding: 2px 0 6px; border-left: 2px solid #74afd959; background: #030f1b44; }
+.subregions .region-name { padding-left: 6px; }
+.region-row[aria-expanded] { background: #ffffff04; }
+.region-row[aria-expanded]:hover { background: #ffffff15; }
+
+.share-open {
+  position: absolute;
+  top: 19px;
+  right: 64px;
+  color: var(--gold);
+  border-radius: 10px;
+  border: 1px solid #ffce5866;
+  padding: 6px 12px;
+  gap: 6px;
+  font-size: 15px;
+  background: #ffce580d;
+}
+.share-open:hover { background: #ffce5820; }
+.share-open svg { width: 17px; height: 17px; }
+#boardStatus { padding-right: 126px; }
+#boardTitle { margin-top: 16px; }
+#boardTitle, #shareTitle { outline: none; }
+#sharing { width: min(560px, 94vw); padding: 24px; }
+#sharing .dismiss { position: absolute; right: 14px; top: 14px; }
+#shareTitle { font-size: 26px; }
+.picture-preview {
+  margin: 18px auto;
+  display: grid;
+  place-items: center;
+  width: min(100%, 56dvh);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0a1f30;
+}
+#picture { display: block; width: 100%; }
+.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.share-actions #sendBoth { grid-column: 1/-1; }
+.share-actions button { padding-inline: 6px; font-size: 16px; }
+.share-actions button:last-child { grid-column: 1/-1; }
+.share-actions:has(#sendLink:not([hidden])):has(#copyPicture:not([hidden])) button:last-child { grid-column: auto; }
+#shareStatus { text-align: center; font-size: 14px; }
+#resultURL { width: 100%; font: inherit; margin-top: 14px; padding: 8px; user-select: text; }
+#badResult button { margin-top: 20px; width: 100%; }
+@media (max-height: 830px), (max-width: 1190px) {
+  #results .share-open { top: 14px; right: 52px; }
+}
+@media (max-width: 920px), (max-height: 660px) {
+  #results .share-open { top: 8px; right: 46px; }
+  .share-open { padding: 4px 8px; font-size: 13px; }
+  .share-open svg { width: 15px; height: 15px; }
+}
+@media (max-width: 430px) {
+  #sharing { padding: 17px; }
+  #sharing .dismiss { top: 9px; right: 9px; }
+  .share-actions button { font-size: 14px; }
+  #standings .share-open { right: 50px; top: 14px; }
+  #boardStatus { font-size: 10px; padding-right: 116px; }
+  #resultTitle { font-size: 11px; letter-spacing: 1.1px; }
+}

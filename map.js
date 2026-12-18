@@ -210,6 +210,8 @@ class Globe {
     ink.lineTo(15, 9)
     ink.stroke()
     this.perfectFill = this.ctx.createPattern(stripe, 'repeat')
+    // Static exports only need the renderer, without controls or page changes.
+    if (!onGuess) return
     this.onGuess = onGuess
     this.marker = document.querySelector('#marker')
     this.errorMark = document.querySelector('#errorMark')
@@ -392,6 +394,17 @@ class Globe {
     const moving = Boolean(this.settle || this.flight)
     if (this.review) this.marker.hidden = true
     this.canvas.classList.toggle('moving', moving)
+    this.paint(moving)
+    this.labels = []
+    this.reviewShapes = null
+    if (this.review && !moving) this.drawNames()
+    if (this.feedback) this.drawFeedback()
+    this.canvas.parentElement.classList.toggle('zoomed', this.zoom > 1)
+    document.querySelector('#plus').disabled = this.zoom >= MAX_ZOOM
+    document.querySelector('#minus').disabled = this.zoom <= 1
+  }
+
+  paint(moving = false) {
     const extent = Math.asin(Math.min(1, Math.hypot(this.w / 2, this.h - this.origin[1]) / this.radius))
     this.projection.precision(moving ? .5 : .2).clipAngle(Math.min(90, extent / DEG + 1))
     // Once the whole viewport is inside the rim, no disc clipping is needed.
@@ -480,13 +493,6 @@ class Globe {
       dst.globalCompositeOperation = 'source-over'
       dst.setTransform(this.canvas.width / this.w, 0, 0, this.canvas.height / this.h, 0, 0)
     }
-    this.labels = []
-    this.reviewShapes = null
-    if (this.review && !moving) this.drawNames()
-    if (this.feedback) this.drawFeedback()
-    this.canvas.parentElement.classList.toggle('zoomed', this.zoom > 1)
-    document.querySelector('#plus').disabled = this.zoom >= MAX_ZOOM
-    document.querySelector('#minus').disabled = this.zoom <= 1
   }
 
   // The deck is in descending area order, so broad labels get space first.

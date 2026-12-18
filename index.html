@@ -14,6 +14,8 @@
   <script defer src="game.js"></script>
   <script defer src="map.js"></script>
   <script defer src="teams.js"></script>
+  <script defer src="result.js"></script>
+  <script defer src="share.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -118,6 +120,7 @@
       <button class="icon dismiss" aria-label="View full globe" title="View full globe" data-close>
         <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
+      <button class="share-open" id="shareSolo" aria-haspopup="dialog" aria-label="Share results"></button>
       <p class="score"><strong id="score"></strong> countries found</p>
       <p id="detail"></p>
       <div class="score-summary">
@@ -186,11 +189,12 @@
     </div>
   </template>
   <dialog id="standings" class="team-dialog" aria-labelledby="boardTitle">
+    <button class="share-open" id="shareTeams" aria-haspopup="dialog" aria-label="Share results" hidden></button>
     <button class="icon dismiss" aria-label="Close" data-close>
       <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
     </button>
     <div class="label gold" id="boardStatus"></div>
-    <h2 id="boardTitle">Standings</h2>
+    <h2 id="boardTitle" tabindex="-1" autofocus>Standings</h2>
     <div class="ranking-labels label"><span>Team</span><span>Hits</span><span>Avg pts</span></div>
     <div id="ranking"></div>
     <p class="scoring">Ranked by average points per guess. Select a team to review its guesses.</p>
@@ -204,6 +208,41 @@
       <button class="text" id="solo">Play solo</button>
       <button class="text" data-close>View globe</button>
     </div>
+  </dialog>
+  <template id="shareButton">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>
+    Share
+  </template>
+  <dialog id="sharing" aria-labelledby="shareTitle">
+    <button class="icon dismiss" aria-label="Close" data-close>
+      <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <h2 id="shareTitle" tabindex="-1" autofocus>Share results</h2>
+    <div class="picture-preview">
+      <span id="pictureStatus">Drawing your map…</span>
+      <img id="picture" alt="Results picture with the colored map and scores" hidden>
+    </div>
+    <div class="share-actions">
+      <button id="sendBoth" class="primary" disabled><span>Share picture + link</span></button>
+      <button id="copyLink" class="secondary">
+        <svg viewBox="0 0 24 24"><path d="m10 13 4-4m-4-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 1 1-7-7l3-3"/></svg>
+        Copy link
+      </button>
+      <button id="savePicture" class="secondary">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+        Save PNG
+      </button>
+      <button id="sendLink" class="secondary" hidden>Share link</button>
+      <button id="sendPicture" class="secondary" hidden>Share picture</button>
+      <button id="copyPicture" class="secondary" hidden>Copy picture</button>
+    </div>
+    <input id="resultURL" aria-label="Result link" readonly hidden>
+    <p id="shareStatus" role="status"></p>
+  </dialog>
+  <dialog id="badResult" aria-labelledby="badTitle">
+    <h2 id="badTitle">Can’t open this result</h2>
+    <p>The link may be incomplete. Ask for a new copy or play a fresh round.</p>
+    <button class="primary" data-close>Play now</button>
   </dialog>
   <dialog id="preferences" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">Settings</h2>
