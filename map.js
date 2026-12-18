@@ -352,10 +352,63 @@ class Globe {
     return path
   }
 
-  // Keep isolated islands visible without revealing any inland borders.
-  dot(path, country, answered) {
+  // Small islands get a visible target over the ocean. Draw it before
+  // land so that a nearby coast always retains its shape and ownership.
+  drawIslands(ctx) {
+    this.islandSpots = []
+    const max = !this.onGuess ? 1.4 : matchMedia('(pointer: coarse)').matches ? 13 : 8
+    const scale = this.radius * DEG
+    const visible = this.islands.map(country => ({country, xy: this.project(country.focus)}))
+      .filter(({xy}) => this.onScreen(xy))
+    const answered = new Set(this.answers.map(a => a.country.id))
+    ctx.save()
+    for (const island of visible) {
+      const { country, xy: [x, y] } = island
+      if (answered.has(country.id)) continue
+      const size = country.islandRadius * scale
+      let radius = country.islandRadius < .5 ? Math.min(max, Math.max(4, scale * 1.5)) : 1.4
+      if (size >= radius) continue
+      // Leave a gap in dense chains, including next to a revealed island.
+      for (const other of visible) {
+        if (other === island) continue
+        radius = Math.min(radius, Math.hypot(x - other.xy[0], y - other.xy[1]) * .46)
+      }
+      radius = Math.max(1.4, radius)
+      if (size >= radius) continue
+      this.islandSpots.push({country, x, y, radius})
+      if (radius >= 3) {
+        ctx.beginPath()
+        ctx.arc(x, y, radius - .5, 0, 2 * Math.PI)
+        ctx.fillStyle = '#fff1cf30'
+        ctx.fill()
+        ctx.strokeStyle = '#fff1cfa8'
+        ctx.stroke()
+      }
+      ctx.beginPath()
+      ctx.arc(x, y, Math.min(radius, 2.3), 0, 2 * Math.PI)
+      ctx.fillStyle = '#fff1cf'
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  // Match the visible ring exactly. Land always wins, and the nearest
+  // center breaks ties if dots touch at the edge of the globe.
+  islandAt(point) {
+    let closest, best = Infinity
+    for (const { country, x, y, radius } of this.islandSpots) {
+      const distance = Math.hypot(x - point[0], y - point[1])
+      if (distance <= radius && distance < best) {
+        closest = country
+        best = distance
+      }
+    }
+    if (closest && !this.ctx.isPointInPath(this.land, ...point, 'evenodd')) return closest
+  }
+
+  answeredDot(path, country) {
     const size = country.islandRadius ?? Math.sqrt(country.area) / 111
-    const radius = answered ? 2.5 : 1.4
+    const radius = 2.5
     if (size * DEG * this.radius >= radius) return
     const xy = this.project(country.focus)
     if (!xy) return
@@ -441,17 +494,15 @@ class Globe {
 
     this.tilePath = tileProjection(this.center, this.origin, r)
     this.land = this.path(this.level.land)
-    this.dots = new Path2D()
-    for (const island of this.islands) this.dot(this.dots, island, false)
+    this.drawIslands(ctx)
     ctx.fillStyle = '#fff1cf'
     ctx.fill(this.land, 'evenodd')
-    ctx.fill(this.dots)
 
     this.played = new Map()
     for (const { country, correct } of this.answers) {
       const shape = this.path(this.level.countries.get(country.id))
       const dot = new Path2D()
-      this.dot(dot, country, true)
+      this.answeredDot(dot, country)
       ctx.fillStyle = this.perfect.has(country.region) ? this.perfectFill : correct ? '#52d5a1' : '#ff8274'
       ctx.fill(shape, 'evenodd')
       ctx.fill(dot)
@@ -549,12 +600,11 @@ class Globe {
     const ctx = this.ctx
     ctx.save()
     ctx.resetTransform()
-    const country = this.data.countries.findLast(c => {
+    const country = this.islandAt(point) || this.data.countries.findLast(c => {
       const pieces = this.level.countries.get(c.id)
       if (!pieces) return false
       if (!this.reviewShapes.has(c.id)) {
-        const dot = this.openDots.get(c.id) || new Path2D()
-        if (c.islandRadius) this.dot(dot, c, false)
+        const dot = this.openDots.get(c.id) || this.played.get(c.id)?.dot || new Path2D()
         this.reviewShapes.set(c.id, { shape: this.path(pieces), dot })
       }
       const { shape, dot } = this.reviewShapes.get(c.id)
@@ -586,7 +636,7 @@ class Globe {
       ctx.isPointInPath(shape, ...point, 'evenodd') || ctx.isPointInPath(dot, ...point)
     const land = ctx.isPointInPath(this.land, ...point, 'evenodd')
     const open = land && Array.from(this.openDots.values()).some(dot => ctx.isPointInPath(dot, ...point))
-    let valid = land || ctx.isPointInPath(this.dots, ...point)
+    let valid = land || !!this.islandAt(point)
     if (valid && !open) {
       for (const { shape, dot } of this.played.values()) {
         if (contains(shape, dot)) { valid = false; break }
@@ -603,13 +653,10 @@ class Globe {
     ctx.resetTransform()
     // Only the country and its small playable marker earn a hit. An
     // invisible margin around a border would turn nearby misses into hits.
-    let dot = this.openDots.get(country.id)
-    if (country.islandRadius) {
-      dot = new Path2D()
-      this.dot(dot, country, false)
-    }
+    const dot = this.openDots.get(country.id)
     const inside = ctx.isPointInPath(shape, ...point, 'evenodd') ||
-      (dot && ctx.isPointInPath(dot, ...point))
+      (dot && ctx.isPointInPath(dot, ...point)) ||
+      (country.islandRadius && this.islandAt(point) === country)
     ctx.restore()
     return Boolean(inside)
   }

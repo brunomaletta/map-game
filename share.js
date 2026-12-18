@@ -45,7 +45,7 @@ function initSharing() {
     openDialog(dialog)
 
     // Keep link sharing independent of image export or clipboard support.
-    encodeResult(game, time).then(hash => {
+    encodeResult(game, time, world.countries).then(hash => {
       if (id !== request) return
       field.value = gameURL + hash
       $('#copyLink').disabled = false

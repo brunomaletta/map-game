@@ -17,6 +17,9 @@ EXTRA = "CHN ISR PSX FRA KOS FIN DNK NLD GBR USA VAT AUS NZL".split()
 GROUPS = {
     "SOM": ["SOL"], "CYP": ["CYN", "CNM", "ESB", "WSB"], "CHN": ["HKG", "MAC", "TWN"], "DNK": ["GRL"],
     "FIN": ["ALD"], "KAZ": ["KAB"], "CUB": ["USG"],
+    # For gameplay, keep both sides of disputed Western Sahara together.
+    # Natural Earth already includes the coastal side in the Morocco shape.
+    "MAR": ["SAH"],
 }
 NAMES = {
     "CN": "China", "CZ": "Czechia", "US": "United States", "FM": "Micronesia",

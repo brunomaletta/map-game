@@ -67,10 +67,14 @@ class Round {
   }
 
   answer(correct, km) {
-    const answer = scoreGuess(this.queue.shift(), correct, km)
+    return this.record(scoreGuess(this.target, correct, km))
+  }
+
+  record(answer) {
+    this.queue.shift()
     this.answers.push(answer)
     this.points += answer.points
-    if (correct) this.found++
+    if (answer.correct) this.found++
     return answer
   }
 }

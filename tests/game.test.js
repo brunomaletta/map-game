@@ -50,7 +50,7 @@ test('only regions without a matching prompt stay unassigned at any zoom', () =>
     const shapes = tiles.flatMap(t => t.topology.objects.regions.geometries)
     const unassigned = new Set(shapes.map(g => g.id).filter(id => !playable.has(id)))
     assert.deepEqual([...unassigned].sort(),
-      ['ATA', 'BJN', 'BRI', 'BRT', 'KAS', 'PGA', 'SAH', 'SCR', 'SER', 'SPI'])
+      ['ATA', 'BJN', 'BRI', 'BRT', 'KAS', 'PGA', 'SCR', 'SER', 'SPI'])
   }
 })
 
@@ -260,7 +260,7 @@ const { encodeResult, decodeResult } = runInNewContext(
 test('a result link keeps all country scores including close misses and unplayed countries', async () => {
   const round = new Round(countries, () => .5)
   for (let i = 0; i < 170; i++) round.answer(i % 4 === 1, i * 95.3333)
-  const hash = await encodeResult(round, 816)
+  const hash = await encodeResult(round, 816, countries)
   const {game, time} = await decodeResult(hash, [...countries].reverse())
   assert.equal(time, 816)
   assert.equal(game.points, round.points)
@@ -268,8 +268,41 @@ test('a result link keeps all country scores including close misses and unplayed
   assert.deepEqual(ids(game.queue).sort(), ids(round.queue).sort())
   const scores = g => Object.fromEntries(g.answers.map(a => [a.country.id, a.points]))
   assert.deepEqual(scores(game), scores(round))
-  assert.ok(hash.length < 1800)
+  assert.ok(hash.length < 300)
   await assert.rejects(decodeResult(hash.slice(0, -6), countries))
+})
+
+test('previous sample links reopen and re-share in the compact format', async () => {
+  const old = '#rz1.eJytkj0OwyAMhe-S2YNtDNhnQQwZstGqUtX7d6gitQkRJGX5xM-T_fTsND3n26MsExAxQ8qQ7q9SYAMvQMbb1xqihK9bQGzoiXxLcgqCOqKI_xwUI0ioGwxdeRzCkR1_Ktd7Osc_DlrRcRwa7kWwQ1DpUiKti0P1YOJfTqy5j73wu-mZddVmXT2QjBxOzm8g0V4w'
+  const {game, time} = await decodeResult(old, countries)
+  const hash = await encodeResult(game, time, countries)
+  assert.match(hash, /^#r2\./)
+  assert.ok(hash.length < old.length / 2)
+  const restored = await decodeResult(hash, countries)
+  assert.equal(restored.game.points, 185617)
+  assert.equal(restored.game.found, 171)
+  assert.equal(restored.time, 1122)
+  assert.equal(restored.game.sample, true)
+  assert.equal(await encodeResult(restored.game, time, countries), hash)
+  const damaged = hash.slice(0, 8) + (hash[8] === 'A' ? 'B' : 'A') + hash.slice(9)
+  await assert.rejects(decodeResult(damaged, countries))
+})
+
+test('compact links preserve empty, perfect, sparse and dense rounds and partial retries', async () => {
+  for (const [size, played, hits] of [[196,0,0], [196,196,196], [196,196,0], [196,196,98],
+    [196,1,1], [196,195,194], [7,5,1], [119,30,15], [1,1,0]]) {
+    const round = new Round(countries.slice(-size), () => .5)
+    round.practice = size !== countries.length
+    for (let i = 0; i < played; i++) round.answer(i < hits, i * 102.2)
+    const hash = await encodeResult(round, 65535, countries)
+    const {game, time} = await decodeResult(hash, countries)
+    assert.equal(time, 65535)
+    assert.equal(game.practice, round.practice)
+    assert.equal(game.points, round.points)
+    assert.equal(game.found, hits)
+    assert.deepEqual(ids(game.queue).sort(), ids(round.queue).sort())
+    assert.equal(await encodeResult(game, time, countries), hash)
+  }
 })
 
 test('mixed team sizes, order, punctuation and distance labels survive sharing', async () => {
@@ -278,7 +311,7 @@ test('mixed team sizes, order, punctuation and distance labels survive sharing',
     game.answer(km === 0, km)
     game.advance()
   }
-  const shared = (await decodeResult(await encodeResult(game, 0), countries)).game
+  const shared = (await decodeResult(await encodeResult(game, 0, countries), countries)).game
   assert.equal(shared.turnOrder, 'grouped')
   assert.deepEqual(JSON.parse(JSON.stringify(shared.teams)), game.teams)
   assert.equal(shared.target.id, game.target.id)

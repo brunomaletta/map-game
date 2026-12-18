@@ -37,7 +37,7 @@ async function check(browser, touch) {
     assert.equal(png.readUInt32BE(16), 1440)
     assert.equal(png.readUInt32BE(20), 1440)
     const link = await page.inputValue('#resultURL')
-    assert.match(link, /^https:\/\/brunomaletta\.github\.io\/map-game\/#rz?1\./)
+    assert.match(link, /^https:\/\/brunomaletta\.github\.io\/map-game\/#r2\./)
     if (touch) {
       assert.equal(await page.innerText('#sendBoth'), 'Share picture + link')
       await page.click('#sendBoth')
@@ -56,6 +56,7 @@ async function check(browser, touch) {
   }
   const page = await open('#preview')
   const sample = await share(page)
+  assert.ok(sample.length < 80)
   const guest = await open(sample)
   await guest.waitForSelector('#results[open]')
   assert.equal(await guest.textContent('#finalPoints'), '185,617 / 196,000')
@@ -72,6 +73,7 @@ async function check(browser, touch) {
     finish()
   })
   const hash = await share(page)
+  assert.ok(hash.length < 24)
   await guest.goto(url + hash)
   await guest.waitForSelector('#results[open]')
   assert.equal(await guest.textContent('#resultTitle'), 'Shared result')

@@ -201,7 +201,7 @@ function start(countries, practice = false) {
 
 function begin(game, sharedTime) {
   const shared = sharedTime !== undefined
-  if (!shared && /^#rz?1\./.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0])
+  if (!shared && resultPrefix.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0])
   clearTimeout(feedbackTimer)
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   $('#award').hidden = true
@@ -406,7 +406,7 @@ function previewResults() {
 async function loadGame() {
   const hash = location.hash
   if (hash === '#preview') return previewResults()
-  if (!/^#rz?1\./.test(hash)) return start(world.countries)
+  if (!resultPrefix.test(hash)) return start(world.countries)
   document.body.inert = true
   let shared
   try {
@@ -436,5 +436,5 @@ loadGame()
 initTeams()
 initSharing()
 window.addEventListener('hashchange', () => {
-  if (/^#rz?1\./.test(location.hash)) loadGame()
+  if (resultPrefix.test(location.hash)) loadGame()
 })

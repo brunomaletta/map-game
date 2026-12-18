@@ -72,6 +72,42 @@ async function checkEnclaves(page, touch) {
   console.log('Passed Vatican City and San Marino with ' + (touch ? 'touch' : 'mouse'))
 }
 
+async function checkIslands(page, touch) {
+  const ready = () => page.waitForFunction(() => !feedbackTimer && !map.request && !map.settle)
+  await ready()
+  await page.evaluate(() => {
+    start(world.countries)
+    round.queue.sort((a,b) => +(b.id === 'TV') - +(a.id === 'TV'))
+    next()
+    map.center = round.target.focus
+    map.zoom = 5
+    map.update()
+  })
+  await ready()
+  const [x, y] = await page.evaluate(() => [map.origin[0], map.origin[1] + map.canvas.getBoundingClientRect().top])
+  const tap = dx => touch ? page.touchscreen.tap(x + dx, y) : page.mouse.click(x + dx, y)
+  await tap(touch ? 16 : 11)
+  assert.equal(await page.evaluate(() => round.answers.length), 0)
+  await tap(touch ? 11 : 6)
+  await ready()
+  assert.equal(await page.textContent('#found'), '1')
+  await tap(0)
+  await tap(5)
+  assert.equal(await page.evaluate(() => round.answers.length), 1)
+  // A nearby island must still be independently selectable.
+  const separate = await page.evaluate(() => {
+    const find = id => world.countries.find(c => c.id === id)
+    map.center = find('LC').focus
+    map.zoom = 5
+    map.orient()
+    map.draw()
+    const p = map.project(find('VC').focus)
+    return map.canGuess(p) && map.hit(find('VC'), p) && !map.hit(find('LC'), p)
+  })
+  assert.ok(separate)
+  console.log('Passed tiny island targets and adjacent water with ' + (touch ? 'touch' : 'mouse'))
+}
+
 async function check(browser) {
   const page = await openGame(browser, { viewport: {width: 1280, height: 720} })
   const click = async coords => {
@@ -269,6 +305,18 @@ async function check(browser) {
   await toggleFlags(true)
   console.log('Passed island groupings, area selection and missed-country replay')
 
+  // The inland side of Western Sahara used to stay blank after Morocco.
+  const strip = [-12.59, 24.2]
+  await view(strip, 18)
+  await prompt('MA')
+  await click(strip)
+  await ready()
+  assert.ok(await page.evaluate(() => round.answers.at(-1)?.correct && !map.canGuess(map.origin)))
+  await view([-13.2, 27.1], 3)
+  assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
+  await page.evaluate(() => start(world.countries))
+  await ready()
+
   // Trier is just outside Luxembourg. Even at globe scale this is a miss.
   await view([6.64, 49.75])
   await prompt('LU')
@@ -359,6 +407,7 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => round.queue.length), 196)
   console.log('Passed all 196 country positions, full round, best score and restart')
 
+  await checkIslands(page, false)
   await checkEnclaves(page, false)
   const phone = await openGame(browser, {
     isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2
@@ -384,6 +433,7 @@ async function check(browser) {
   assert.ok(await phone.evaluate(() => map.zoom > 1))
   await phone.tap('#fit')
   assert.equal(await phone.evaluate(() => map.zoom), 1)
+  await checkIslands(phone, true)
   await checkEnclaves(phone, true)
   await phone.tap('#end')
   await phone.tap('#finish')

@@ -8,7 +8,7 @@ Find 196 countries on a globe that starts with all borders hidden. Open [index.h
 
 - Click or tap the named country once. A correct answer turns green. A miss reveals the target in coral and turns the globe if needed.
 - Clicks on water, empty space or previously colored countries do not count. A shared border appears once both neighbors have been answered.
-- Small unplayed countries like Vatican City stay visible as clickable ivory spots when their neighbors are colored. Zoom in for a larger target.
+- Tiny island nations have visible rings. Tap the island or the water inside its ring. The rings grow as you zoom, with extra room on touchscreens. Nearby land keeps its own boundaries. Small unplayed countries like Vatican City stay visible as clickable ivory spots when their neighbors are colored.
 - Use the wheel or pinch to zoom. Drag to rotate the globe. The map controls also work with `+`, `-`, the arrow keys and `Home`.
 - **Skip** or `S` moves the current country to the back of the queue without a penalty.
 - Open **Settings** with the gear button to turn off **Show country flags** or **Sound effects**. The browser remembers both choices between games.
@@ -48,7 +48,9 @@ Choose **Share** at the top of a finished solo round or team match. **Copy link*
 
 **Share picture + link** opens the device’s share menu with a PNG and a caption containing the score and link. Some chat apps may only accept the picture. In that case, paste the link separately. Browsers without combined sharing offer **Save PNG + copy link**.
 
-The game encodes the result after the `#` in the URL. Links include country results, scores derived from guesses, solo time or team names and assignments. Anyone with the URL can read these details. Opening a shared result never sets a personal record. The game needs no results server. Even the offline copy creates links to the public GitHub Pages game.
+The game encodes the result after the `#` in the URL. Solo links keep the time and each country’s outcome and points. Team links also include names, assignments and displayed distances. Anyone with the link can read these details. Opening a shared result never sets a personal record. Even the offline copy creates links to the public GitHub Pages game.
+
+Links use a compact binary format without a shortening service or results server. Longer team names and more missed countries generally make links longer. Older links still open. To shorten one, open it and choose **Share** → **Copy link**.
 
 ## Play on one screen with teams
 
@@ -68,7 +70,9 @@ In team mode, the game divides the area ranking into as many bands as each team 
 
 The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. The game groups Taiwan with China and Greenland with Denmark. It also groups territories with an existing prompt when Natural Earth links them to a single country. For example, Puerto Rico counts for the United States, New Caledonia for France and Bermuda for the United Kingdom. Clicking any part of a group answers the same prompt and colors the whole group. The shuffle uses its combined area.
 
-[Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Areas without a match, such as Antarctica, remain unassigned. Small targets get limited extra click or tap room that shrinks as you zoom in.
+Western Sahara is disputed. For gameplay, the Morocco prompt covers both sides of the berm so the whole territory fills in together. This grouping makes no claim about sovereignty.
+
+[Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Areas without a match, such as Antarctica, remain unassigned.
 
 The renderer skips offscreen tiles at every zoom level. It projects cached unit vectors for fully visible tiles and uses [D3 Geo](https://d3js.org/d3-geo/projection) to clip tiles at the horizon. It uses lighter geometry during navigation, then redraws at high resolution when you stop or tap. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
 

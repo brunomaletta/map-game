@@ -1,48 +1,197 @@
-// Version 1 uses ISO codes. A world round uses the 196 codes in sorted order
-// so a typical chat message can link to the whole globe in a few hundred bytes.
-// A hit is null, a miss has a distance (even zero) and -1 means unplayed.
-// Recalculate all scores locally. Never accept a total or record from a link.
-async function encodeResult(game, time) {
-  const team = game instanceof TeamMatch
-  const mode = team ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
-  const order = team ? game.turns : [
-    ...game.answers.map(a => ({ country: a.country })),
-    ...game.queue.map(country => ({ country }))
-  ]
-  const turns = order.map(({country, team}, i) => {
-    const answer = game.answers[i]
-    let km = !answer ? -1 : answer.correct ? null : answer.km
-    // Drop excess decimals only when both the score and displayed distance survive.
-    if (km > 0) {
-      for (const unit of [1, 10, 100, 1000]) {
-        const rounded = Math.round(km * unit) / unit
-        if (distancePoints(rounded) === answer.points && Math.round(rounded) === Math.round(km)
-            && (rounded < 1) === (km < 1)) {
-          km = rounded
-          break
-        }
+// Links are self-contained. The version 2 country numbers refer to the 196
+// ISO codes in alphabetical order, independent of area, language or deal.
+const resultPrefix = /^#(?:rz?1\.|r2\.)/
+const resultModes = ['solo', 'practice', 'sample', 'alternate', 'grouped']
+
+function checkResult(valid) {
+  if (!valid) throw new Error('Invalid result link')
+}
+
+function resultBase64(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+
+// Catch damaged or truncated messages. A shared result is never a record.
+function checksum(bytes) {
+  let sum = 0
+  for (const byte of bytes) sum = (sum * 31 + byte) & 65535
+  return sum
+}
+
+// Rice-code the gaps between exceptions, e.g. the misses in a strong
+// round. A balanced split reduces to one bit per country.
+function subsetLayout(size, count) {
+  const exceptions = Math.min(count, size - count)
+  const width = exceptions ? Math.max(0, Math.floor(Math.log2(size / exceptions)) - 1) : 0
+  return {exceptions, width, step: 2 ** width, invert: count > size / 2}
+}
+
+async function encodeResult(game, time, countries) {
+  const bytes = []
+  let offset = 0
+  function put(value, width = 8) {
+    checkResult(Number.isInteger(value) && value >= 0 && value < 2 ** width)
+    for (let i = 0; i < width; i++, offset++) {
+      if (!(offset % 8)) bytes.push(0)
+      bytes[offset >> 3] |= ((value >> i) & 1) << (offset % 8)
+    }
+  }
+  const ids = countries.map(c => c.id).sort()
+  const teams = game instanceof TeamMatch
+  const mode = teams ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
+  put(resultModes.indexOf(mode), 3)
+  put(Math.min(time, 65535), 16)
+  if (time >= 65535) put(time, 25)
+
+  if (teams) {
+    put(game.teams.length)
+    for (const {index, name} of game.teams) {
+      const text = new TextEncoder().encode(name === 'Team ' + (index + 1) ? '' : name)
+      put(text.length, 6)
+      for (const byte of text) put(byte)
+    }
+    put(game.total)
+    put(game.answers.length)
+    for (const [i, turn] of game.turns.entries()) {
+      put(ids.indexOf(turn.country.id))
+      put(turn.team, Math.ceil(Math.log2(game.teams.length)))
+      const answer = game.answers[i]
+      if (!answer) continue
+      put(+answer.correct, 1)
+      if (answer.correct) continue
+      // Retain the precise distance when rounding would change points or
+      // the "<1 km" label. Otherwise a whole number of km is sufficient.
+      const km = Math.round(answer.km)
+      if (distancePoints(km) === answer.points && (km < 1) === (answer.km < 1)) {
+        put(km, 15)
+      } else {
+        put(32767, 15)
+        const view = new DataView(new ArrayBuffer(8))
+        view.setFloat64(0, answer.km)
+        for (const byte of new Uint8Array(view.buffer)) put(byte)
       }
     }
-    return team === undefined ? [country.id, km] : [country.id, km, team]
-  })
-  const full = mode === 'solo' || mode === 'sample'
-  const rows = full ? turns.sort(([a], [b]) => a < b ? -1 : 1).map(([, km]) => km) : turns
-  const data = [mode, time, team ? game.teams.map(t => t.name) : [], rows]
-  let bytes = new TextEncoder().encode(JSON.stringify(data))
-  let prefix = '#r1.'
-  if (typeof CompressionStream !== 'undefined') {
-    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))
-    bytes = new Uint8Array(await new Response(stream).arrayBuffer())
-    prefix = '#rz1.'
+  } else {
+    function subset(pool, chosen) {
+      put(chosen.size)
+      const {width, step, invert} = subsetLayout(pool.length, chosen.size)
+      let gap = 0
+      for (const id of pool) {
+        if (chosen.has(id) === invert) {
+          gap++
+          continue
+        }
+        while (gap >= step) {
+          put(1, 1)
+          gap -= step
+        }
+        put(0, 1)
+        put(gap, width)
+        gap = 0
+      }
+      return pool.filter(id => chosen.has(id))
+    }
+    const selected = mode === 'practice' ? subset(ids, new Set(game.countries.map(c => c.id))) : ids
+    const played = subset(selected, new Set(game.answers.map(a => a.country.id)))
+    const misses = new Map(game.answers.filter(a => !a.correct).map(a => [a.country.id, a.points]))
+    // Solo results only show points. Direct hits always score 1,000.
+    for (const id of subset(played, misses)) put(misses.get(id), 10)
   }
-  return prefix + btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  const sum = checksum(bytes)
+  bytes.push(sum >> 8, sum & 255)
+  return '#r2.' + resultBase64(bytes)
+}
+
+function unpackResult(bytes, countries) {
+  const data = bytes.subarray(0, -2)
+  checkResult(checksum(data) === bytes.at(-2) * 256 + bytes.at(-1))
+  let offset = 0
+  function read(width = 8) {
+    checkResult(offset + width <= data.length * 8)
+    let value = 0
+    for (let i = 0; i < width; i++, offset++) {
+      value |= ((data[offset >> 3] >> (offset % 8)) & 1) << i
+    }
+    return value
+  }
+  const mode = resultModes[read(3)]
+  let time = read(16)
+  if (time === 65535) time = read(25)
+  checkResult(mode && time <= 31536000)
+  const pool = [...countries].sort((a, b) => a.id < b.id ? -1 : 1)
+  let game
+  if (mode === 'alternate' || mode === 'grouped') {
+    const count = read()
+    checkResult(count >= 2 && count <= pool.length)
+    const decoder = new TextDecoder('utf-8', { fatal: true })
+    const names = Array.from({length: count}, (_, i) => {
+      const length = read(6)
+      return length ? decoder.decode(Uint8Array.from({length}, () => read())) : 'Team ' + (i + 1)
+    })
+    const total = read(), played = read()
+    checkResult(played <= total && total <= pool.length)
+    const turns = Array.from({length: total}, (_, i) => {
+      const id = pool[read()]?.id
+      const team = read(Math.ceil(Math.log2(count)))
+      if (i >= played) return [id, -1, team]
+      if (read(1)) return [id, null, team]
+      let km = read(15)
+      if (km === 32767) km = new DataView(Uint8Array.from({length: 8}, () => read()).buffer).getFloat64(0)
+      checkResult(km >= 0)
+      return [id, km, team]
+    })
+    game = restoreTurns(mode, names, turns, countries)
+  } else {
+    function subset(items) {
+      const count = read()
+      checkResult(count <= items.length)
+      const {exceptions, width, step, invert} = subsetLayout(items.length, count)
+      const indices = new Set()
+      let index = -1
+      for (let i = 0; i < exceptions; i++) {
+        while (read(1)) {
+          index += step
+          checkResult(index < items.length)
+        }
+        index += 1 + read(width)
+        checkResult(index < items.length)
+        indices.add(index)
+      }
+      return items.filter((_, i) => indices.has(i) !== invert)
+    }
+    const selected = mode === 'practice' ? subset(pool) : pool
+    checkResult(selected.length)
+    const played = new Set(subset(selected))
+    const misses = new Set(subset([...played]))
+    game = new Round(selected)
+    game.practice = mode === 'practice'
+    game.sample = mode === 'sample'
+    game.queue = [...played, ...selected.filter(c => !played.has(c))]
+    for (const country of played) {
+      if (!misses.has(country)) game.answer(true)
+      else {
+        const points = read(10)
+        checkResult(points <= distancePoints(0))
+        game.record({country, correct: false, points, km: null})
+      }
+    }
+  }
+  const padding = data.length * 8 - offset
+  checkResult(padding < 8 && read(padding) === 0)
+  return {game, time}
 }
 
 async function decodeResult(hash, countries) {
-  const check = valid => { if (!valid) throw new Error('Invalid result link') }
-  check(hash.length < 48000 && /^#rz?1\.[A-Za-z0-9_-]+$/.test(hash))
-  const raw = atob(hash.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))
+  checkResult(hash.length < 48000 && resultPrefix.test(hash))
+  const encoded = hash.replace(resultPrefix, '')
+  checkResult(/^[A-Za-z0-9_-]+$/.test(encoded))
+  const raw = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'))
   let bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
+  if (hash.startsWith('#r2.')) {
+    checkResult(resultBase64(bytes) === encoded)
+    return unpackResult(bytes, countries)
+  }
+  // Earlier links used JSON with optional deflate compression.
   if (hash.startsWith('#rz')) {
     const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader()
     const buffer = new Uint8Array(32768)
@@ -51,7 +200,7 @@ async function decodeResult(hash, countries) {
       for (;;) {
         const { value, done } = await reader.read()
         if (done) break
-        check(size + value.length <= buffer.length)
+        checkResult(size + value.length <= buffer.length)
         buffer.set(value, size)
         size += value.length
       }
@@ -59,9 +208,15 @@ async function decodeResult(hash, countries) {
     bytes = buffer.subarray(0, size)
   }
   const [mode, time, names, data] = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes))
+  checkResult(resultModes.includes(mode))
+  checkResult(Number.isInteger(time) && time >= 0 && time <= 31536000)
+  return {game: restoreTurns(mode, names, data, countries), time}
+}
+
+// A hit is null, a miss has a distance (even zero) and -1 means unplayed.
+function restoreTurns(mode, names, data, countries) {
+  const check = checkResult
   const teams = mode === 'alternate' || mode === 'grouped'
-  check(teams || ['solo', 'practice', 'sample'].includes(mode))
-  check(Number.isInteger(time) && time >= 0 && time <= 31536000)
   check(Array.isArray(data) && data.length && data.length <= countries.length)
   let rows = data
   if (!teams && mode !== 'practice') {
@@ -102,5 +257,5 @@ async function decodeResult(hash, countries) {
     game.answer(km === null, km)
     if (teams) game.advance()
   }
-  return {game, time}
+  return game
 }
