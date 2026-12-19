@@ -41,6 +41,23 @@ test('world and China capital clues cover each target exactly once', () => {
   })
 })
 
+test('China clues include a tone for every character and distinguish the two Shanxis', () => {
+  for (const field of ['chinese', 'capitalChinese']) {
+    assert.equal(new Set(china.countries.map(c => c[field])).size, 34)
+    for (const card of china.countries) {
+      const reading = card[field]
+      assert.match(reading, /^\p{Script=Han}+ [\p{Script=Latin} ’]+$/u)
+      const tones = reading.normalize('NFD').match(/[\u0300\u0301\u0304\u030C]/g)
+      assert.equal(tones?.length, reading.indexOf(' '), reading)
+      if (card.name === card.capital) assert.equal(card.chinese, card.capitalChinese)
+    }
+  }
+  const places = Object.fromEntries(china.countries.map(c => [c.name, [c.chinese, c.capitalChinese]]))
+  assert.deepEqual(places.Shaanxi, ['陕西 Shǎnxī', '西安 Xī’ān'])
+  assert.deepEqual(places.Shanxi, ['山西 Shānxī', '太原 Tàiyuán'])
+  assert.deepEqual(places.Chongqing, ['重庆 Chóngqìng', '重庆 Chóngqìng'])
+})
+
 test('every country has a unique code, geometry, area, focus and flag', () => {
   assert.equal(countries.length, 196)
   assert.equal(new Set(ids(countries)).size, 196)

@@ -26,6 +26,45 @@ CHINA = {
                         "NX": "Yinchuan", "XJ": "Ürümqi"},
 }
 
+# Short names in simplified Chinese and Mandarin pinyin. Keep the usual
+# English spellings too, especially where they differ (e.g. Hohhot).
+MANDARIN = {
+    "Beijing": "北京 Běijīng",
+    "Tianjin": "天津 Tiānjīn",
+    "Hebei": "河北 Héběi", "Shijiazhuang": "石家庄 Shíjiāzhuāng",
+    "Shanxi": "山西 Shānxī", "Taiyuan": "太原 Tàiyuán",
+    "Inner Mongolia": "内蒙古 Nèi Měnggǔ", "Hohhot": "呼和浩特 Hūhéhàotè",
+    "Liaoning": "辽宁 Liáoníng", "Shenyang": "沈阳 Shěnyáng",
+    "Jilin": "吉林 Jílín", "Changchun": "长春 Chángchūn",
+    "Heilongjiang": "黑龙江 Hēilóngjiāng", "Harbin": "哈尔滨 Hā’ěrbīn",
+    "Shanghai": "上海 Shànghǎi",
+    "Jiangsu": "江苏 Jiāngsū", "Nanjing": "南京 Nánjīng",
+    "Zhejiang": "浙江 Zhèjiāng", "Hangzhou": "杭州 Hángzhōu",
+    "Anhui": "安徽 Ānhuī", "Hefei": "合肥 Héféi",
+    "Fujian": "福建 Fújiàn", "Fuzhou": "福州 Fúzhōu",
+    "Jiangxi": "江西 Jiāngxī", "Nanchang": "南昌 Nánchāng",
+    "Shandong": "山东 Shāndōng", "Jinan": "济南 Jǐnán",
+    "Taiwan": "台湾 Táiwān", "Taipei": "台北 Táiběi",
+    "Henan": "河南 Hénán", "Zhengzhou": "郑州 Zhèngzhōu",
+    "Hubei": "湖北 Húběi", "Wuhan": "武汉 Wǔhàn",
+    "Hunan": "湖南 Húnán", "Changsha": "长沙 Chángshā",
+    "Guangdong": "广东 Guǎngdōng", "Guangzhou": "广州 Guǎngzhōu",
+    "Guangxi": "广西 Guǎngxī", "Nanning": "南宁 Nánníng",
+    "Hainan": "海南 Hǎinán", "Haikou": "海口 Hǎikǒu",
+    "Hong Kong": "香港 Xiānggǎng",
+    "Macao": "澳门 Àomén",
+    "Chongqing": "重庆 Chóngqìng",
+    "Sichuan": "四川 Sìchuān", "Chengdu": "成都 Chéngdū",
+    "Guizhou": "贵州 Guìzhōu", "Guiyang": "贵阳 Guìyáng",
+    "Yunnan": "云南 Yúnnán", "Kunming": "昆明 Kūnmíng",
+    "Tibet": "西藏 Xīzàng", "Lhasa": "拉萨 Lāsà",
+    "Shaanxi": "陕西 Shǎnxī", "Xi’an": "西安 Xī’ān",
+    "Gansu": "甘肃 Gānsù", "Lanzhou": "兰州 Lánzhōu",
+    "Qinghai": "青海 Qīnghǎi", "Xining": "西宁 Xīníng",
+    "Ningxia": "宁夏 Níngxià", "Yinchuan": "银川 Yínchuān",
+    "Xinjiang": "新疆 Xīnjiāng", "Ürümqi": "乌鲁木齐 Wūlǔmùqí",
+}
+
 
 BRAZIL = {
     "North": {"AC": "Rio Branco", "AP": "Macapá", "AM": "Manaus", "PA": "Belém",
@@ -99,6 +138,9 @@ def main(archive):
         "canada": build(source[source.adm0_a3 == "CAN"], "CA", CANADA, [-91, 63], [1.03, 1.16]),
         "australia": build(source[source.adm0_a3 == "AUS"], "AU", AUSTRALIA, [134, -27], [1.16, 1.39]),
     }
+    for card in maps["china"]["countries"]:
+        card["chinese"] = MANDARIN[card["name"]]
+        card["capitalChinese"] = MANDARIN[card["capital"]]
     subprocess.run(["node", ROOT / "scripts/pack_map.cjs", "regions"], check=True, text=True,
                    input=json.dumps(maps))
 

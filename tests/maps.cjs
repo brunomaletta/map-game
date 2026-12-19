@@ -55,6 +55,17 @@ async function check(browser, mobile) {
     assert.equal(await page.textContent('#total'), String(count))
     assert.equal(await page.textContent('#country'), await page.evaluate(() => round.target.name))
     assert.equal(await page.isVisible('#flag'), key === 'world')
+    if (key === 'china') {
+      for (const [id, reading] of [['CN-SN','陕西 Shǎnxī'], ['CN-SX','山西 Shānxī'], ['CN-CQ','重庆 Chóngqìng']]) {
+        await page.evaluate(id => {
+          round.queue.sort((a,b) => +(b.id === id) - +(a.id === id))
+          next()
+        }, id)
+        assert.equal(await page.innerText('#mandarin'), reading)
+      }
+      await ready()
+      assert.ok(await page.evaluate(() => map.hit(round.target, map.project([106.55,29.56]))))
+    } else assert.ok(await page.isHidden('#mandarin'))
     await select(key, true)
     assert.ok(await page.isHidden('#flag'))
     await page.evaluate(city => {
@@ -67,6 +78,7 @@ async function check(browser, mobile) {
     }, city)
     await ready()
     assert.equal(await page.textContent('#country'), city)
+    if (key === 'china') assert.equal(await page.innerText('#mandarin'), '成都 Chéngdū')
     if (key !== 'world') {
       // Test every target with integer coordinates at the initial zoom.
       const failures = await page.evaluate(() => map.data.countries.filter(c => {
@@ -79,6 +91,10 @@ async function check(browser, mobile) {
     await pick()
     assert.equal(await page.textContent('#found'), '1')
     assert.equal(await page.textContent('#country'), city + ' → ' + name)
+    if (key === 'china') {
+      assert.equal(await page.textContent('#mandarin'), '成都 Chéngdū → 四川 Sìchuān')
+      assert.equal(await page.textContent('#marker .mandarin'), '四川 Sìchuān')
+    }
     await page.evaluate(() => next())
     await ready()
     if (key === 'world') continue

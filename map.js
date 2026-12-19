@@ -635,8 +635,11 @@ class Globe {
     ctx.restore()
     this.marker.hidden = !country
     if (!country) return
-    this.marker.textContent = this.capitalClues && country.name !== country.capital
-      ? country.name + ' · ' + country.capital : country.name
+    const paired = this.capitalClues && country.name !== country.capital
+    this.marker.textContent = paired ? country.name + ' · ' + country.capital : country.name
+    if (country.chinese) {
+      appendMandarin(this.marker, paired ? country.chinese + ' · ' + country.capitalChinese : country.chinese)
+    }
     this.marker.className = 'inspection'
     this.placeMarker(...point)
   }
@@ -704,6 +707,7 @@ class Globe {
         geo.geoDistance(this.center, focus) > 1.1)) this.flyTo(focus)
     this.feedback = { correct, guess, focus, showDistance: !!nearest }
     this.marker.textContent = (correct ? '✓ ' : '') + country.name
+    appendMandarin(this.marker, country.chinese)
     this.marker.className = correct ? 'green reveal' : 'red reveal'
     this.update()
   }

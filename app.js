@@ -236,6 +236,21 @@ function showRegions(container, selected, answers, label = 'Regions') {
   return perfect
 }
 
+function answerLabel(country, capital) {
+  const pair = capital && country.capital !== country.name
+  return {
+    name: pair ? country.capital + ' → ' + country.name : country.name,
+    chinese: pair && country.chinese ? country.capitalChinese + ' → ' + country.chinese : country.chinese
+  }
+}
+
+function appendMandarin(node, text) {
+  if (!text) return
+  const reading = element('span', 'mandarin', text)
+  reading.lang = 'zh-Hans'
+  node.append(reading)
+}
+
 function next() {
   clearTimeout(feedbackTimer)
   feedbackTimer = null
@@ -261,6 +276,7 @@ function next() {
   }
   const text = quiz.capital ? round.target.capital : round.target.name
   $('#country').textContent = text
+  $('#mandarin').textContent = (quiz.capital ? round.target.capitalChinese : round.target.chinese) || ''
   $('#country').className = text.length > 13 ? 'long' : ''
   for (const el of [$('#flag'), $('.target')]) {
     el.classList.remove('reveal')
@@ -353,7 +369,9 @@ function guess(point) {
   showPoints(answer)
   map.reveal(country, correct, point, nearest)
   if (quiz.capital && country.capital !== country.name) {
-    $('#country').textContent = country.capital + ' → ' + country.name
+    const label = answerLabel(country, true)
+    $('#country').textContent = label.name
+    $('#mandarin').textContent = label.chinese || ''
     $('#country').className = 'long'
   }
   promptCard.classList.add(correct ? 'correct' : 'wrong')
@@ -402,6 +420,7 @@ function finish() {
   map.reset()
   endButton.querySelector('span').textContent = endButton.title = 'Results'
   $('#flag').hidden = true
+  $('#mandarin').textContent = ''
   promptCard.className = 'prompt'
   $('#turnPoints').hidden = true
   $('#award').hidden = true

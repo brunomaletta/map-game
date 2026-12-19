@@ -200,9 +200,10 @@ function showStandings() {
     for (const answer of round.answers) {
       if (answer.team !== team.index) continue
       const line = element('div', 'answer-row')
-      const country = answer.country
-      const label = quiz.capital && country.name !== country.capital ? country.capital + ' → ' + country.name : country.name
-      line.append(element('span', '', label), element('span', '', distanceLabel(answer)),
+      const label = answerLabel(answer.country, quiz.capital)
+      const place = element('span', '', label.name)
+      appendMandarin(place, label.chinese)
+      line.append(place, element('span', '', distanceLabel(answer)),
         element('b', answer.correct ? 'green' : '', '+' + pointsFormat.format(answer.points)))
       row.append(line)
     }

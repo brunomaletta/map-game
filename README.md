@@ -16,7 +16,9 @@ Open the map menu in the upper left, choose a map and a clue type, then select *
 | [Canada](https://brunomaletta.github.io/map-game/#canada) | [Canada capitals](https://brunomaletta.github.io/map-game/#canada-capitals) | 10 provinces and 3 territories |
 | [Australia](https://brunomaletta.github.io/map-game/#australia) | [Australia capitals](https://brunomaletta.github.io/map-game/#australia-capitals) | 6 states, the Northern Territory and the Australian Capital Territory |
 
-Each target has one city clue. Chinese municipalities and special administrative regions use their own names. For places with multiple capitals or no formal capital, the game chooses one city or seat of government, such as Pretoria for South Africa or Yaren for Nauru. Australia groups Jervis Bay with the surrounding New South Wales coast for play.
+On the China map, place and capital clues include [simplified Chinese characters and Mandarin pinyin with tone marks](https://studycli.org/learn-chinese/chinese-provinces-and-cities/). For example, Shaanxi is **陕西 Shǎnxī** and Shanxi is **山西 Shānxī**. With capital clues, you see only the city until you guess. Tap or hover over a place after the round to see the names again.
+
+Each target has one city clue. Chinese municipalities and special administrative regions use their own names. For example, [Chongqing](https://english.cq.gov.cn/aboutchongqing/overview/Geography/) (重庆 Chóngqìng) is a municipality and the whole area counts. For places with multiple capitals or no formal capital, the game chooses one city or seat of government, such as Pretoria for South Africa or Yaren for Nauru. Australia groups Jervis Bay with the surrounding New South Wales coast for play.
 
 ## Play
 
@@ -94,6 +96,7 @@ The renderer skips offscreen tiles at every zoom level. It projects cached unit 
 
 - D3 Geo, D3 Array, InternMap and TopoJSON Client are bundled locally in [geo.js](assets/geo.js) with [licenses](assets/geo-LICENSE.txt).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) from `@fontsource-variable/outfit` 5.3.1, [SIL Open Font License](assets/outfit-LICENSE.txt).
+- A [Noto Sans CJK SC Bold](https://github.com/notofonts/noto-cjk) subset supplies the Chinese characters and pinyin for offline play, [SIL Open Font License](assets/mandarin-LICENSE.txt).
 - [Flagpedia](https://flagpedia.net/download) supplies the [public-domain flags](assets/flags-LICENSE.txt). The game bundles the 196 national flags at their original proportions in [flags.js](assets/flags.js).
 
 ## Deployment
@@ -136,6 +139,13 @@ curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_state
 python3 scripts/build_regions.py /tmp/provinces.zip
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places.zip -o /tmp/places.zip
 python3 scripts/build_capitals.py /tmp/places.zip
+```
+
+When adding characters to the China clues, rebuild the font subset with FontTools and Brotli. These commands use the Simplified Chinese face in the Noto Sans CJK collection on Debian. The narrow pinyin apostrophe comes from Outfit.
+
+```sh
+PYTHONPATH=scripts python3 -c 'from build_regions import MANDARIN; print(" ".join(MANDARIN.values()).replace("’", ""))' > /tmp/china-font.txt
+python3 -m fontTools.subset /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc --font-number=2 --text-file=/tmp/china-font.txt --no-layout-closure --layout-features='' --flavor=woff2 --output-file=assets/mandarin.woff2
 ```
 
 To refresh the flags, download and extract [Flagpedia’s 320-pixel PNG archive](https://flagcdn.com/w320.zip), then run `node scripts/pack_flags.cjs /path/to/extracted/flags`.
