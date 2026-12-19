@@ -1,6 +1,10 @@
 // Links are self-contained. The version 2 country numbers refer to the 196
 // ISO codes in alphabetical order, independent of area, language or deal.
-const resultPrefix = /^#(?:rz?1\.|r2\.)/
+// Version 3 adds four bits for the board and clue type. Keep the original
+// world/name links byte-for-byte stable and always decode them as such.
+const quizIds = ['world', 'capitals', 'china', 'china-capitals', 'brazil', 'brazil-capitals',
+  'canada', 'canada-capitals', 'australia', 'australia-capitals']
+const resultPrefix = /^#(?:rz?1\.|r[23]\.)/
 const resultModes = ['solo', 'practice', 'sample', 'alternate', 'grouped']
 
 function checkResult(valid) {
@@ -39,6 +43,8 @@ async function encodeResult(game, time, countries) {
   const ids = countries.map(c => c.id).sort()
   const teams = game instanceof TeamMatch
   const mode = teams ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
+  const quiz = quizIds.indexOf(game.quizId ?? 'world')
+  if (quiz) put(quiz, 4)
   put(resultModes.indexOf(mode), 3)
   put(Math.min(time, 65535), 16)
   if (time >= 65535) put(time, 25)
@@ -99,10 +105,10 @@ async function encodeResult(game, time, countries) {
   }
   const sum = checksum(bytes)
   bytes.push(sum >> 8, sum & 255)
-  return '#r2.' + resultBase64(bytes)
+  return (quiz ? '#r3.' : '#r2.') + resultBase64(bytes)
 }
 
-function unpackResult(bytes, countries) {
+function unpackResult(bytes, countries, maps, version3) {
   const data = bytes.subarray(0, -2)
   checkResult(checksum(data) === bytes.at(-2) * 256 + bytes.at(-1))
   let offset = 0
@@ -114,7 +120,15 @@ function unpackResult(bytes, countries) {
     }
     return value
   }
+  const quiz = version3 ? read(4) : 0
+  checkResult(quiz < quizIds.length)
+  if (quiz >= 2) {
+    const key = quizIds[quiz].split('-')[0]
+    checkResult(maps?.[key]?.countries)
+    countries = maps[key].countries
+  }
   const mode = resultModes[read(3)]
+  checkResult(!version3 || (quiz && mode !== 'sample'))
   let time = read(16)
   if (time === 65535) time = read(25)
   checkResult(mode && time <= 31536000)
@@ -178,18 +192,19 @@ function unpackResult(bytes, countries) {
   }
   const padding = data.length * 8 - offset
   checkResult(padding < 8 && read(padding) === 0)
+  game.quizId = quizIds[quiz]
   return {game, time}
 }
 
-async function decodeResult(hash, countries) {
+async function decodeResult(hash, countries, maps) {
   checkResult(hash.length < 48000 && resultPrefix.test(hash))
   const encoded = hash.replace(resultPrefix, '')
   checkResult(/^[A-Za-z0-9_-]+$/.test(encoded))
   const raw = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'))
   let bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
-  if (hash.startsWith('#r2.')) {
+  if (hash.startsWith('#r2.') || hash.startsWith('#r3.')) {
     checkResult(resultBase64(bytes) === encoded)
-    return unpackResult(bytes, countries)
+    return unpackResult(bytes, countries, maps, hash.startsWith('#r3.'))
   }
   // Earlier links used JSON with optional deflate compression.
   if (hash.startsWith('#rz')) {

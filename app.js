@@ -1,4 +1,24 @@
 const $ = selector => document.querySelector(selector)
+for (const country of world.countries) country.capital = capitals[country.id]
+
+const boards = {
+  world: {name: 'World', question: 'Which country?', singular: 'country', plural: 'countries', example: ['Ottawa','Canada']},
+  china: {name: 'China', question: 'Which province or region?', singular: 'province', plural: 'provinces', example: ['Chengdu','Sichuan']},
+  brazil: {name: 'Brazil', question: 'Which state or district?', singular: 'state', plural: 'states', example: ['Salvador','Bahia']},
+  canada: {name: 'Canada', question: 'Which province or territory?', singular: 'province', plural: 'provinces', example: ['Toronto','Ontario']},
+  australia: {name: 'Australia', question: 'Which state or territory?', singular: 'state', plural: 'states', example: ['Brisbane','Queensland']}
+}
+
+function quizFor(id) {
+  const key = id === 'capitals' ? 'world' : id.split('-')[0]
+  const board = boards[key]
+  const data = key === 'world' ? world : regionalMaps[key]
+  const capital = id.endsWith('capitals')
+  const label = board.name + ' · ' + (capital ? 'Capital clues' : 'Place names')
+  return {...board, id, key, capital, data, countries: data.countries, label}
+}
+
+let quiz = quizFor('world')
 const map = new Globe($('#map'), world, guess)
 const promptCard = $('.prompt')
 const skipButton = $('#skip')
@@ -9,6 +29,54 @@ let ended
 let feedbackTimer
 let awardTimer
 let audio
+
+function initMapPicker() {
+  const dialog = $('#mapPicker')
+  const form = $('#mapForm')
+  const {board, clue} = form.elements
+  const choice = () => {
+    if (clue.value === 'name') return quizFor(board.value)
+    return quizFor(board.value === 'world' ? 'capitals' : board.value + '-capitals')
+  }
+  function update() {
+    const mode = choice()
+    const [city, place] = mode.example
+    $('#nameOption').textContent = mode.singular[0].toUpperCase() + mode.singular.slice(1) + ' name'
+    $('#clueExample').textContent = mode.capital
+      ? 'See “' + city + '” and click anywhere in ' + place + '.' + (mode.key === 'world' ? ' Flags are hidden.' : '')
+      : 'Find ' + place + ' on the map when its name appears. Borders appear as you play.'
+  }
+  let previewsReady = false
+  $('#chooseMap').onclick = () => {
+    board.value = quiz.key
+    clue.value = quiz.capital ? 'capital' : 'name'
+    $('#replaceGame').hidden = ended || !started
+    update()
+    openDialog(dialog)
+    if (previewsReady) return
+    for (const key of Object.keys(boards)) {
+      const canvas = $('#' + key + 'Preview')
+      const {data} = quizFor(key)
+      const preview = new Globe(canvas, data)
+      preview.w = canvas.width
+      preview.h = canvas.height
+      preview.origin = [preview.w / 2, preview.h / 2]
+      preview.base = data.home ? Math.min(preview.w * data.fit[0], preview.h * data.fit[1]) : preview.h * .46
+      preview.zoom = 1
+      preview.center = data.home || [13, 18]
+      preview.orient()
+      preview.paint(true)
+    }
+    previewsReady = true
+  }
+  form.onchange = update
+  form.onsubmit = e => {
+    e.preventDefault()
+    const mode = choice()
+    begin(new Round(mode.countries), undefined, mode)
+  }
+  $('#playTeams').onclick = () => openTeamSetup(choice())
+}
 
 // Store accumulated play time separately so dialogs and hidden tabs pause it.
 let elapsed = 0
@@ -76,6 +144,15 @@ function showPoints(answer) {
 }
 
 const regionViews = {
+  North: [[-60, -4], 1.55], Northeast: [[-42, -9], 2.1], 'Central-West': [[-54, -14], 2.15],
+  Southeast: [[-45, -19], 2.6], South: [[-52, -28], 3.1],
+  'Western Canada': [[-112, 54], 1.5], 'Central Canada': [[-80, 52], 1.7],
+  'Atlantic Canada': [[-61, 51], 2.35], 'Northern Canada': [[-102, 70], 1.54],
+  'West & Central': [[125, -24], 1.42], 'Eastern Australia': [[146, -27], 1.08],
+  'North China': [[111, 42], 1.7], 'Northeast China': [[126, 46], 2.6],
+  'East China': [[118, 29], 2], 'Central China': [[112, 30], 2.9],
+  'South China': [[111, 22], 2.8], 'Southwest China': [[94, 30], 1.7],
+  'Northwest China': [[92, 39], 1.65],
   Africa: [[18, 3], 1], Asia: [[90, 28], 1], Europe: [[17, 52], 1.45],
   'North Africa': [[10, 25], 1.6], 'West Africa': [[-4, 12], 2.25],
   'Central Africa': [[19, 1], 2.15], 'East Africa': [[43, -7], 1.7], 'Southern Africa': [[23, -25], 3.4],
@@ -86,7 +163,7 @@ const regionViews = {
 }
 
 function checkPerfect(country) {
-  const group = regionStats(world.countries, round.answers).find(g => g.name === country.region)
+  const group = regionStats(quiz.countries, round.answers).find(g => g.name === country.region)
   if (!group.perfect) return
   map.perfect.add(group.name)
   const award = $('#award')
@@ -97,7 +174,7 @@ function checkPerfect(country) {
 }
 
 function showRegions(container, selected, answers, label = 'Regions') {
-  const groups = regionStats(world.countries, answers, selected)
+  const groups = regionStats(quiz.countries, answers, selected)
   const perfect = groups.filter(g => g.perfect)
   const heading = element('div', 'region-heading', label)
   if (perfect.length) heading.append(element('span', 'perfect-count', '★ ' + perfect.length + ' perfect'))
@@ -166,20 +243,25 @@ function next() {
   promptCard.className = 'prompt'
   if (!round.target) return finish()
   $('#turnPoints').hidden = true
+  const instruction = quiz.capital ? quiz.question :
+    quiz.data.home ? 'Find on the map' : 'Find on the globe'
   if (round instanceof TeamMatch) {
     renderTeams()
     skipButton.disabled = !round.canSkip
-    setAction('Skip', 'Move this country to the end of this team’s list (S)')
+    setAction('Skip', 'Move this clue to the end of this team’s list (S)')
     $('#instruction').textContent = round.current.name + ' · ' + (round.current.played + 1) + ' / ' + round.current.count
-    $('#turnHint').textContent = 'Turn ' + (round.turn + 1) + ' of ' + round.total + ' · Find the country on the globe'
+    $('#turnHint').textContent = 'Turn ' + (round.turn + 1) + ' of ' + round.total + ' · ' + instruction
   } else {
     skipButton.disabled = round.queue.length < 2
-    $('#instruction').textContent = 'Find on the globe'
+    $('#instruction').textContent = instruction
   }
-  $('#flag').src = flags[round.target.id]
-  $('#flag').alt = 'Flag of ' + round.target.name
-  $('#country').textContent = round.target.name
-  $('#country').className = round.target.name.length > 13 ? 'long' : ''
+  if (quiz.id === 'world') {
+    $('#flag').src = flags[round.target.id]
+    $('#flag').alt = 'Flag of ' + round.target.name
+  }
+  const text = quiz.capital ? round.target.capital : round.target.name
+  $('#country').textContent = text
+  $('#country').className = text.length > 13 ? 'long' : ''
   for (const el of [$('#flag'), $('.target')]) {
     el.classList.remove('reveal')
     void el.offsetWidth
@@ -199,11 +281,28 @@ function start(countries, practice = false) {
   begin(game)
 }
 
-function begin(game, sharedTime) {
+function begin(game, sharedTime, mode = quiz) {
   const shared = sharedTime !== undefined
-  if (!shared && resultPrefix.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0])
+  quiz = mode
+  game.quizId = mode.id
+  if (!shared && (round || !['#teams','#preview'].includes(location.hash))) {
+    const hash = quiz.id === 'world' ? '' : '#' + quiz.id
+    if (location.hash !== hash) history.replaceState(null, '', location.href.split('#')[0] + hash)
+  }
   clearTimeout(feedbackTimer)
+  feedbackTimer = null
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+  $('#mapName').textContent = quiz.name
+  $('#capitalBadge').hidden = !quiz.capital
+  $('#chooseMap').setAttribute('aria-label', 'Choose map and clues · ' + quiz.label)
+  $('#map').setAttribute('aria-label', quiz.label + '. Click the matching area. Use plus and minus to zoom, arrow keys to move, or Home to reset the view.')
+  document.title = 'Borderless · ' + quiz.label
+  map.clearFeedback()
+  map.capitalClues = quiz.capital
+  if (map.data !== quiz.data) {
+    map.setData(quiz.data)
+    map.resize()
+  }
   $('#award').hidden = true
   map.perfect.clear()
   map.review = false
@@ -215,6 +314,7 @@ function begin(game, sharedTime) {
   round.shared = shared
   const teams = round instanceof TeamMatch
   document.body.classList.toggle('team-mode', teams)
+  document.body.classList.toggle('regional-mode', !!quiz.data.home)
   $('.stats').hidden = teams
   $('#teamScores').hidden = !teams
   $('#turnHint').hidden = !teams
@@ -222,8 +322,13 @@ function begin(game, sharedTime) {
   map.answers = round.answers
   map.reset()
   endButton.querySelector('span').textContent = endButton.title = 'End game'
-  $('#flag').hidden = !$('#showFlags').checked
-  setAction('Skip', 'Move this country to the end (S)')
+  $('#showFlags').closest('label').hidden = quiz.id !== 'world'
+  $('#flag').hidden = quiz.id !== 'world' || !$('#showFlags').checked
+  if (quiz.id !== 'world') {
+    $('#flag').removeAttribute('src')
+    $('#flag').alt = ''
+  }
+  setAction('Skip', 'Move this clue to the end (S)')
   syncClock()
   if (!teams) updateStats()
   if (shared) {
@@ -247,12 +352,16 @@ function guess(point) {
   updateStats()
   showPoints(answer)
   map.reveal(country, correct, point, nearest)
+  if (quiz.capital && country.capital !== country.name) {
+    $('#country').textContent = country.capital + ' → ' + country.name
+    $('#country').className = 'long'
+  }
   promptCard.classList.add(correct ? 'correct' : 'wrong')
   if (teams) showTurnResult()
   else {
     $('#instruction').textContent = correct ? 'Direct hit!' : 'Missed'
     skipButton.disabled = true
-    feedbackTimer = setTimeout(next, correct ? 800 : 2100)
+    feedbackTimer = setTimeout(next, correct ? (quiz.capital ? 1500 : 800) : 2100)
   }
   chime(correct ? [523, 784] : [294, 220])
 }
@@ -306,16 +415,18 @@ function finish() {
     remaining ? 'Game ended' : missed.length ? 'Round complete' : 'Perfect round!'
   $('#resultTitle').textContent = title
   $('#score').textContent = score
+  $('#foundLabel').textContent = quiz.plural + ' found'
   $('#finalPoints').textContent = $('#points').textContent + ' / ' + $('#maxPoints').textContent
   $('#finalAccuracy').textContent = $('#accuracy').textContent
-  $('#detail').textContent = missed.length + ' missed · ' + (remaining ? remaining + ' unplayed · ' : '') + duration
+  $('#detail').textContent = (quiz.capital ? 'Capital clues · ' : '') + missed.length + ' missed · ' +
+    (remaining ? remaining + ' unplayed · ' : '') + duration
   $('#best').hidden = true
   $('#best').open = false
   if (!remaining && !round.practice && !round.shared && !round.sample) {
     try {
-      // Keep the original country-count record across the scoring update.
-      const found = saveBest('borderless.best.' + round.total, round.found, seconds())
-      const points = saveBest('borderless.best.points.' + round.total, round.points, seconds())
+      const key = quiz.id === 'world' ? round.total : quiz.id
+      const found = saveBest('borderless.best.' + key, round.found, seconds())
+      const points = saveBest('borderless.best.points.' + key, round.points, seconds())
       $('#bestFound').textContent = found.score + ' / ' + round.total + ' in ' + formatTime(found.time)
       $('#bestPoints').textContent = pointsFormat.format(points.score) + ' in ' + formatTime(points.time)
       $('#best').hidden = false
@@ -326,22 +437,22 @@ function finish() {
   $('#instruction').textContent = title
   $('#country').className = ''
   $('#country').textContent = score
-  setAction('New game', 'Play all countries', false)
+  setAction('New game', 'Play all ' + quiz.plural, false)
   const perfect = showRegions($('#regionResults'), round.countries, round.answers)
   map.perfect = new Set(perfect.map(group => group.name))
   $('#results').show()
-  if (perfect.length) map.flyTo(...regionViews[perfect[0].name])
+  if (perfect.length && !quiz.data.home) map.flyTo(...regionViews[perfect[0].name])
 }
 
 skipButton.onclick = () => {
-  if (ended) return round instanceof TeamMatch ? openTeamSetup() : start(world.countries)
+  if (ended) return round instanceof TeamMatch ? openTeamSetup() : start(quiz.countries)
   if (!round.result) return skip()
   if (round.last) return finish()
   round.advance()
   map.reset()
   next()
 }
-$('#restart').onclick = () => start(world.countries)
+$('#restart').onclick = () => start(quiz.countries)
 $('#finish').onclick = finish
 $('#settings').onclick = () => openDialog($('#preferences'))
 $('#help').onclick = () => openDialog($('#how'))
@@ -357,7 +468,7 @@ endButton.onclick = () => {
   }
   if (!round.target) return finish()
   $('#remaining').textContent = 'You’ve found ' + round.found + ' of ' + round.total
-    + ' countries. Unplayed countries won’t count as misses.'
+    + ' ' + quiz.plural + '. Unplayed places won’t count as misses.'
   openDialog($('#confirm'))
 }
 for (const input of document.querySelectorAll('#preferences input')) {
@@ -366,7 +477,7 @@ for (const input of document.querySelectorAll('#preferences input')) {
     input.checked = localStorage.getItem(key) !== 'false'
   } catch { /* Use the defaults when storage is unavailable. */ }
   input.onchange = () => {
-    if (input.id === 'showFlags') $('#flag').hidden = ended || !input.checked
+    if (input.id === 'showFlags') $('#flag').hidden = ended || quiz.id !== 'world' || !input.checked
     if (input.id === 'sound') chime([660])
     try {
       localStorage.setItem(key, String(input.checked))
@@ -391,7 +502,7 @@ function previewResults() {
     IR: 820, JP: 332, NP: 201, SY: 59, KH: 620, AM: 192, MY: 84, PH: 87, MX: 230,
     CU: 408, BD: 746, GD: 62, BS: 1150, NZ: 601, TV: 2800, FJ: 460, SB: 900
   }
-  start(world.countries, true)
+  begin(new Round(world.countries), undefined, quizFor('world'))
   round.sample = true
   elapsed = (18 * 60 + 42) * 1000
   while (round.target) {
@@ -406,21 +517,25 @@ function previewResults() {
 async function loadGame() {
   const hash = location.hash
   if (hash === '#preview') return previewResults()
-  if (!resultPrefix.test(hash)) return start(world.countries)
+  if (!resultPrefix.test(hash)) {
+    const mode = quizFor(quizIds.includes(hash.slice(1)) ? hash.slice(1) : 'world')
+    return begin(new Round(mode.countries), undefined, mode)
+  }
   document.body.inert = true
   let shared
   try {
-    shared = await decodeResult(hash, world.countries)
+    shared = await decodeResult(hash, world.countries, regionalMaps)
   } catch {
-    start(world.countries)
+    begin(new Round(world.countries), undefined, quizFor('world'))
     openDialog($('#badResult'))
     return
   } finally {
     document.body.inert = false
   }
+  const mode = quizFor(shared.game.quizId || 'world')
   if (shared.game instanceof TeamMatch) {
     $('#teamCount').value = shared.game.teams.length
-    resizeRoster()
+    configureRoster(mode)
     for (const {index, name, count} of shared.game.teams) {
       const row = $('#roster').children[index]
       row.querySelector('.team-name').value = name
@@ -428,13 +543,14 @@ async function loadGame() {
     }
     document.querySelector('[name="turnOrder"][value="' + shared.game.turnOrder + '"]').checked = true
   }
-  begin(shared.game, shared.time)
+  begin(shared.game, shared.time, mode)
 }
 
 if (matchMedia('(pointer: coarse)').matches) $('#zoomTip').textContent = 'Pinch to zoom'
 loadGame()
 initTeams()
 initSharing()
+initMapPicker()
 window.addEventListener('hashchange', () => {
-  if (resultPrefix.test(location.hash)) loadGame()
+  if (resultPrefix.test(location.hash) || quizIds.includes(location.hash.slice(1))) loadGame()
 })

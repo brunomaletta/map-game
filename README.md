@@ -2,11 +2,25 @@
 
 [Play solo](https://brunomaletta.github.io/map-game/) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
 
-Find 196 countries on a globe that starts with all borders hidden. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+Find countries, states, provinces and territories on five maps with hidden borders. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+
+## Maps and clues
+
+Open the map menu in the upper left, choose a map and a clue type, then select **Play solo** or **Set up teams**. With **Capital city** clues, the game shows a city and accepts a click anywhere in its corresponding area. For example, click Ontario for Toronto. The game hides flags and reveals the pairing after your guess. Hover or tap in the final map to review the pairs.
+
+| Place names | Capital clues | Targets |
+| --- | --- | --- |
+| [World](https://brunomaletta.github.io/map-game/) | [World capitals](https://brunomaletta.github.io/map-game/#capitals) | 196 countries |
+| [China](https://brunomaletta.github.io/map-game/#china) | [China capitals](https://brunomaletta.github.io/map-game/#china-capitals) | 34 province-level areas, including Taiwan, Hong Kong and Macao |
+| [Brazil](https://brunomaletta.github.io/map-game/#brazil) | [Brazil capitals](https://brunomaletta.github.io/map-game/#brazil-capitals) | 26 states and the Federal District |
+| [Canada](https://brunomaletta.github.io/map-game/#canada) | [Canada capitals](https://brunomaletta.github.io/map-game/#canada-capitals) | 10 provinces and 3 territories |
+| [Australia](https://brunomaletta.github.io/map-game/#australia) | [Australia capitals](https://brunomaletta.github.io/map-game/#australia-capitals) | 6 states, the Northern Territory and the Australian Capital Territory |
+
+Each target has one city clue. Chinese municipalities and special administrative regions use their own names. For places with multiple capitals or no formal capital, the game chooses one city or seat of government, such as Pretoria for South Africa or Yaren for Nauru. Australia groups Jervis Bay with the surrounding New South Wales coast for play.
 
 ## Play
 
-- Click or tap the named country once. A correct answer turns green. A miss reveals the target in coral and turns the globe if needed.
+- Click or tap the matching place once. A correct answer turns green. A miss reveals the target in coral and moves the map if needed.
 - Clicks on water, empty space or previously colored countries do not count. A shared border appears once both neighbors have been answered.
 - Tiny island nations have visible rings. Tap the island or the water inside its ring. The rings grow as you zoom, with extra room on touchscreens. Nearby land keeps its own boundaries. Small unplayed countries like Vatican City stay visible as clickable ivory spots when their neighbors are colored.
 - Use the wheel or pinch to zoom. Drag to rotate the globe. The map controls also work with `+`, `-`, the arrow keys and `Home`.
@@ -23,11 +37,11 @@ A miss earns up to 800 points based on the shortest distance across the globe to
 
 In solo mode, **Found** counts direct hits. **Accuracy** is the percentage of the available points earned on guesses so far. For example, a direct hit and a miss worth 400 points give you 1,400 of 2,000 possible points and 70% accuracy. Skips and unplayed countries have no effect on accuracy.
 
-Finish all 196 countries to record separate personal bests for countries found and points scored in this browser. Faster times break ties. Ending early and retrying misses leave both records unchanged.
+Finish a full map to record personal bests for places found and points scored in this browser. Each map and clue type has separate records. Faster times break ties. Ending early and retrying misses leave both records unchanged.
 
 ## Perfect regions and map review
 
-Find every country in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared globe. Finding a subset of a region on a short list or retry only counts toward the countries you played.
+Find every place in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared map. Regional maps have their own scoring groups. There are seven in China, five in Brazil, four in Canada and two in Australia.
 
 The 196 countries form 16 scoring regions. Expand Africa and Asia to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
 
@@ -44,7 +58,7 @@ After the game, select a region to turn the globe to it. Country names appear as
 
 ## Sharing a result
 
-Choose **Share** at the top of a finished solo round or team match. **Copy link** opens the scored globe for anyone who receives the link. **Save PNG** downloads a 1440 × 1440 picture with two globe views and a regional breakdown or team standings. For matches with more than six teams, the picture shows the top six and the link includes everyone.
+Choose **Share** at the top of a finished solo round or team match. **Copy link** opens the scored globe for anyone who receives the link. **Save PNG** downloads a 1440 × 1440 picture with your map and a regional breakdown or team standings. For matches with more than six teams, the picture shows the top six and the link includes everyone.
 
 **Share picture + link** opens the device’s share menu with a PNG and a caption containing the score and link. Some chat apps may only accept the picture. In that case, paste the link separately. Browsers without combined sharing offer **Save PNG + copy link**.
 
@@ -54,7 +68,7 @@ Links use a compact binary format without a shortening service or results server
 
 ## Play on one screen with teams
 
-Choose **Teams**. Give each team a name and its own number of countries. Teams can have different counts, with up to 196 guesses in total. Under **Turn order**, choose **Alternate turns** to spread each team's guesses across the match, or **One team at a time** to finish each team's list in setup order.
+Choose **Teams**. Give each team a name and its own number of turns. Teams can have different counts, up to the number of targets on the selected map in total. Under **Turn order**, choose **Alternate turns** to spread each team's guesses across the match, or **One team at a time** to finish each team's list in setup order.
 
 - The highlighted team guesses the country on the card. **Skip** moves that country to the end of that team's list. Water and previously revealed countries are ignored.
 - Review the distance and points together, then choose **Next**. Open **Scores** any time and select a team to see its guesses.
@@ -73,6 +87,8 @@ The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. The ga
 Western Sahara is disputed. For gameplay, the Morocco prompt covers both sides of the berm so the whole territory fills in together. This grouping makes no claim about sovereignty.
 
 [Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Areas without a match, such as Antarctica, remain unassigned.
+
+The regional maps use [Natural Earth Admin 1 with large lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/). Country clues use Natural Earth Populated Places with [updated labels and exceptions](scripts/build_capitals.py), including [Ciudad de la Paz](https://www.guineaecuatorialpress.com/index.php/noticias/el_presidente_de_la_republica_proclama_la_ciudad_de_la_paz_como_capital_de_la_republica_de_guinea_ecuatorial_con_la_firma_de_un_decreto_ley). Regional clue references include [China](https://maps.pispace.eu/lists/people-s-republic-of-china-provinces-and-capitals/), [Brazil](https://geoftp.ibge.gov.br/cartas_e_mapas/mapas_do_brasil/politico/brasil_politico5000k_2023.pdf), [Canada](https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html) and [Australia](https://immi.homeaffairs.gov.au/citizenship-subsite/files/our-common-bond-testable.pdf#page=12).
 
 The renderer skips offscreen tiles at every zoom level. It projects cached unit vectors for fully visible tiles and uses [D3 Geo](https://d3js.org/d3-geo/projection) to clip tiles at the horizon. It uses lighter geometry during navigation, then redraws at high resolution when you stop or tap. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
 
@@ -99,6 +115,7 @@ npm install --no-save --no-package-lock playwright-core@1.66.0
 node tests/browser.cjs
 node tests/teams.cjs
 node tests/sharing.cjs
+node tests/maps.cjs
 ```
 
 To generate and test a self-contained offline copy, run the following from the repository root.
@@ -109,12 +126,16 @@ node tests/browser.cjs Borderless.html
 node tests/teams.cjs Borderless.html
 ```
 
-The prebuilt [world data](assets/world.js) is checked in. To regenerate it from Natural Earth 5.1.1, use Python with GeoPandas 1.1, Shapely 2.1, PyProj 3.7 and Pyogrio 0.12 in your environment.
+The prebuilt [world map](assets/world.js), [regional maps](assets/regions.js) and [capital clues](assets/capitals.js) are checked in. To regenerate them from Natural Earth, use Python with GeoPandas 1.1, Shapely 2.1, PyProj 3.7 and Pyogrio 0.12 in your environment.
 
 ```sh
 npm install --no-save --no-package-lock topojson-server@3.0.1 topojson-client@3.1.0
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries_lakes.zip -o /tmp/countries.zip
 python3 scripts/build_map.py /tmp/countries.zip
+curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces_lakes.zip -o /tmp/provinces.zip
+python3 scripts/build_regions.py /tmp/provinces.zip
+curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places.zip -o /tmp/places.zip
+python3 scripts/build_capitals.py /tmp/places.zip
 ```
 
 To refresh the flags, download and extract [Flagpedia’s 320-pixel PNG archive](https://flagcdn.com/w320.zip), then run `node scripts/pack_flags.cjs /path/to/extracted/flags`.

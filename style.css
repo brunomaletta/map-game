@@ -477,7 +477,7 @@ dialog p { color: #cee0e9; margin-top: 16px; line-height: 1.45; }
   background: #081c2a;
 }
 .turn-order label { position: relative; flex: 1; }
-#teamForm .turn-order input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.turn-order input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .turn-order span {
   display: grid;
   place-items: center;
@@ -494,6 +494,71 @@ dialog p { color: #cee0e9; margin-top: 16px; line-height: 1.45; }
 .turn-order input:hover + span { background: #ffffff0c; }
 .turn-order input:checked + span { background: #203e52; color: var(--gold); border-color: #ffce5880; }
 .turn-order input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 1px; }
+#chooseMap {
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
+  background: #102737f5;
+  border: 1px solid #ffffff45;
+  border-radius: 12px;
+  padding: 0 13px;
+  min-height: 42px;
+  box-shadow: var(--shadow);
+}
+#chooseMap:hover { background: #1b3b50; border-color: var(--gold); }
+#chooseMap svg { width: 18px; color: var(--gold); }
+#chooseMap svg:last-child { width: 15px; color: var(--paper); }
+#capitalBadge { font-size: .87em; padding-left: 9px; border-left: 1px solid #ffffff40; }
+main:has(#results[open]) #chooseMap { display: none; }
+#mapPicker { width: min(536px, 94vw); }
+#mapPicker .maps > div { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+#mapPicker .maps label:first-child { grid-column: 1 / -1; }
+#mapPicker .maps span {
+  padding: 9px;
+  grid-template-columns: 68px auto;
+  grid-template-rows: auto auto;
+  gap: 3px 10px;
+  justify-items: start;
+  text-align: left;
+}
+#mapPicker canvas { grid-row: 1 / 3; width: 100%; border-radius: 7px; }
+#mapPicker strong { font-size: 17px; align-self: end; }
+#mapPicker small { font-size: 13px; color: #bbd1de; font-weight: 500; align-self: start; }
+#mapPicker .actions { margin-top: 20px; }
+#mapPicker #clueExample { color: #d0e3ef; min-height: 44px; margin-top: 12px; }
+#mapPicker #replaceGame { color: var(--gold); font-size: 14px; }
+#country { overflow-wrap: anywhere; }
+@media (max-width: 510px) {
+  #mapPicker .maps span { padding: 7px; gap: 3px 7px; grid-template-columns: 45px auto; }
+  #mapPicker strong { font-size: 15px; }
+}
+@media (max-width: 350px) {
+  #mapPicker .maps span { padding: 6px 3px; gap: 2px 4px; grid-template-columns: 33px auto; }
+  #mapPicker strong { font-size: 14px; }
+}
+@media (max-width: 700px), (max-height: 560px) {
+  #chooseMap { min-height: 36px; gap: 6px; font-size: 14px; padding: 0 10px; top: 10px; left: 10px; }
+  #mapPicker small { font-size: 11px; }
+  #mapPicker .actions button { font-size: 15px; padding-inline: 6px; }
+}
+@media (max-width: 540px) {
+  .regional-mode main:not(:has(#results[open])) aside {
+    display: flex;
+    right: 10px;
+    top: 10px;
+    bottom: auto;
+    gap: 5px;
+  }
+  .regional-mode .zoom { display: flex; }
+  .regional-mode aside .icon { width: 34px; height: 34px; }
+  .regional-mode aside #fit { width: 36px; height: 36px; }
+  .regional-mode #minus { border-top: 0; border-left: 1px solid var(--line); }
+  .regional-mode .compass { display: none; }
+}
+@media (max-width: 355px) {
+  .regional-mode #chooseMap svg:first-child { display: none; }
+  .regional-mode #chooseMap { padding-inline: 8px; }
+}
 .team-mode header { gap: 18px; }
 .team-mode .tips { display: none; }
 .team-mode .prompt { border-color: var(--team); }

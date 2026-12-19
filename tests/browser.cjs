@@ -225,7 +225,7 @@ async function check(browser) {
   const original = await page.textContent('#country')
   await click([-27, 30]) // Atlantic
   await click([33, -1]) // Lake Victoria
-  await page.mouse.click(40, 120) // space
+  await page.mouse.click(40, 210) // space below the map picker
   assert.equal(await page.evaluate(() => !started && !round.answers.length), true)
   assert.equal(await page.textContent('#country'), original)
   await page.click('#skip')

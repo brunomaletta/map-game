@@ -1,5 +1,22 @@
 // Team setup and shared-screen scoreboard. The match rules live in game.js.
 const teamColors = ['#61e0ae', '#8ccaff', '#fca2b4', '#ffce58', '#c7a9ff', '#ffab79']
+// Keep setup independent of the active round until Start match is pressed.
+let setupQuiz
+
+function configureRoster(mode) {
+  const changed = setupQuiz?.data !== mode.data
+  setupQuiz = mode
+  $('#teamMap').textContent = mode.label + ' · Take turns on one screen.'
+  $('#quotaLabel').textContent = mode.plural
+  const count = $('#teamCount')
+  count.max = mode.countries.length
+  if (count.valueAsNumber > mode.countries.length) count.value = mode.countries.length
+  resizeRoster()
+  if (changed) {
+    const perTeam = Math.min(5, Math.floor(mode.countries.length / count.valueAsNumber))
+    for (const input of document.querySelectorAll('#roster .quota')) input.value = perTeam
+  }
+}
 
 function colorTeam(element, index) {
   element.style.setProperty('--team', teamColors[index % teamColors.length])
@@ -24,26 +41,29 @@ function resizeRoster() {
     const name = 'Team ' + (index + 1)
     row.querySelector('.team-name').placeholder = name
     row.querySelector('.team-name').setAttribute('aria-label', name + ' name')
-    const count = row.querySelector('.quota')
-    count.max = world.countries.length - 1
-    count.setAttribute('aria-label', name + ' countries')
-    row.querySelector('[data-step="-1"]').setAttribute('aria-label', 'Fewer countries for ' + name)
-    row.querySelector('[data-step="1"]').setAttribute('aria-label', 'More countries for ' + name)
     roster.append(row)
+  }
+  for (const [i, row] of [...roster.children].entries()) {
+    const count = row.querySelector('.quota')
+    const name = 'Team ' + (i + 1)
+    count.max = setupQuiz.countries.length - 1
+    count.setAttribute('aria-label', name + ' ' + setupQuiz.plural)
+    row.querySelector('[data-step="-1"]').setAttribute('aria-label', 'Fewer ' + setupQuiz.plural + ' for ' + name)
+    row.querySelector('[data-step="1"]').setAttribute('aria-label', 'More ' + setupQuiz.plural + ' for ' + name)
   }
 }
 
 function validateMatch() {
   const teams = teamNames()
   const total = teams.reduce((n, t) => n + t.count, 0)
-  const max = world.countries.length
+  const max = setupQuiz.countries.length
   const names = new Set(teams.map(t => t.name.toLowerCase()))
   let error = ''
   if (!$('#teamCount').validity.valid) error = 'Choose between 2 and ' + max + ' teams.'
-  else if (!$('#teamForm').checkValidity()) error = 'Give each team at least one whole country.'
-  else if (total > max) error = 'Choose ' + (total - max) + ' fewer countries. The limit is ' + max + '.'
+  else if (!$('#teamForm').checkValidity()) error = 'Choose between 1 and ' + (max - 1) + ' ' + setupQuiz.plural + ' per team.'
+  else if (total > max) error = 'Choose ' + (total - max) + ' fewer ' + setupQuiz.plural + '. The limit is ' + max + '.'
   else if (names.size < teams.length) error = 'Give each team a different name.'
-  $('#matchSize').textContent = error || total + ' of ' + max + ' countries · No repeats'
+  $('#matchSize').textContent = error || total + ' of ' + max + ' ' + setupQuiz.plural + ' · No repeats'
   $('#matchSize').classList.toggle('red', !!error)
   $('#startMatch').disabled = !!error
   for (const field of document.querySelectorAll('.stepper input')) {
@@ -53,21 +73,22 @@ function validateMatch() {
   return !error
 }
 
-function openTeamSetup() {
+function openTeamSetup(mode = quiz) {
   $('dialog[open]')?.close()
   $('#replaceSolo').hidden = !started || ended
-  resizeRoster()
+  $('#replaceSolo').textContent = 'Starting a match ends your current game.'
+  configureRoster(mode)
   validateMatch()
   openDialog($('#setup'))
 }
 
 function initTeams() {
   new ResizeObserver(centerActiveTeam).observe($('#teamScores'))
-  $('#teamCount').max = world.countries.length
+  $('#teamCount').max = quiz.countries.length
   $('#teams').onclick = () => round instanceof TeamMatch ? showStandings() : openTeamSetup()
-  $('#editTeams').onclick = openTeamSetup
-  $('#rematch').onclick = () => begin(new TeamMatch(world.countries, round.teams, { turnOrder: round.turnOrder }))
-  $('#solo').onclick = () => start(world.countries)
+  $('#editTeams').onclick = () => openTeamSetup()
+  $('#rematch').onclick = () => begin(new TeamMatch(quiz.countries, round.teams, { turnOrder: round.turnOrder }))
+  $('#solo').onclick = () => start(quiz.countries)
   $('#teamForm').oninput = e => {
     if (e.target === $('#teamCount')) resizeRoster()
     validateMatch()
@@ -84,7 +105,7 @@ function initTeams() {
   $('#teamForm').onsubmit = e => {
     e.preventDefault()
     const turnOrder = e.currentTarget.elements.turnOrder.value
-    if (validateMatch()) begin(new TeamMatch(world.countries, teamNames(), { turnOrder }))
+    if (validateMatch()) begin(new TeamMatch(setupQuiz.countries, teamNames(), { turnOrder }), undefined, setupQuiz)
   }
   if (location.hash === '#teams') openTeamSetup()
 }
@@ -151,7 +172,7 @@ function matchTitle() {
 }
 
 function showStandings() {
-  $('#boardStatus').textContent = (round.shared ? 'Shared · ' : '') + round.answers.length + ' of ' + round.total + ' turns played'
+  $('#boardStatus').textContent = (round.shared ? 'Shared · ' : '') + quiz.label + ' · ' + round.answers.length + ' of ' + round.total + ' turns played'
   $('#shareTeams').hidden = !ended
   $('#boardTitle').textContent = ended ? matchTitle() : 'Standings'
   const ranking = $('#ranking')
@@ -179,7 +200,9 @@ function showStandings() {
     for (const answer of round.answers) {
       if (answer.team !== team.index) continue
       const line = element('div', 'answer-row')
-      line.append(element('span', '', answer.country.name), element('span', '', distanceLabel(answer)),
+      const country = answer.country
+      const label = quiz.capital && country.name !== country.capital ? country.capital + ' → ' + country.name : country.name
+      line.append(element('span', '', label), element('span', '', distanceLabel(answer)),
         element('b', answer.correct ? 'green' : '', '+' + pointsFormat.format(answer.points)))
       row.append(line)
     }

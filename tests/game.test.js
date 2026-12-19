@@ -7,7 +7,39 @@ const { Round, deal, formatTime, TeamMatch, distancePoints, regionStats } = requ
 
 const asset = file => readFileSync(join(__dirname, '..', 'assets', file), 'utf8')
 const { countries, levels } = runInNewContext(asset('world.js') + '\nworld')
+const maps = runInNewContext(asset('regions.js') + '\nregionalMaps')
+const { china } = maps
+const capitals = runInNewContext(asset('capitals.js') + '\ncapitals')
 const ids = cards => Array.from(cards, c => c.id)
+
+test('world and China capital clues cover each target exactly once', () => {
+  assert.deepEqual(Object.keys(capitals).sort(), ids(countries).sort())
+  assert.equal(new Set(Object.values(capitals)).size, 196)
+  assert.equal(capitals.CA, 'Ottawa')
+  assert.equal(capitals.GQ, 'Ciudad de la Paz')
+  assert.equal(capitals.KZ, 'Astana')
+  assert.equal(capitals.BR, 'Brasília')
+  const provinces = china.countries
+  assert.equal(provinces.length, 34)
+  assert.equal(new Set(provinces.map(c => c.capital)).size, 34)
+  assert.equal(new Set(ids(provinces)).size, 34)
+  const pairs = Object.fromEntries(provinces.map(c => [c.name, c.capital]))
+  assert.equal(pairs.Sichuan, 'Chengdu')
+  assert.equal(pairs.Shanxi, 'Taiyuan')
+  assert.equal(pairs.Shaanxi, 'Xi’an')
+  assert.equal(pairs.Taiwan, 'Taipei')
+  assert.equal(pairs.Beijing, 'Beijing')
+  for (const tiles of china.levels) {
+    const shapes = tiles.flatMap(t => t.topology.objects.regions.geometries)
+    assert.deepEqual([...new Set(ids(shapes))].sort(), ids(provinces).sort())
+  }
+  assert.ok(provinces.every(c => c.name && c.capital && c.area > 0 && c.focus.every(Number.isFinite)))
+  assert.deepEqual(ids(deal(provinces, () => .5)), ids(provinces))
+  assert.deepEqual(Object.fromEntries(regionStats(provinces, []).map(g => [g.name,g.size])), {
+    'North China':5, 'Northeast China':3, 'Northwest China':5, 'East China':8,
+    'Central China':3, 'South China':5, 'Southwest China':5
+  })
+})
 
 test('every country has a unique code, geometry, area, focus and flag', () => {
   assert.equal(countries.length, 196)
@@ -28,6 +60,27 @@ test('every country has a unique code, geometry, area, focus and flag', () => {
     assert.ok(height > 0)
     if (['CH', 'VA'].includes(country.id)) assert.equal(height, 320)
     if (country.id === 'NP') assert.ok(height > 320)
+  }
+})
+
+test('state and province decks match their capitals and all three map resolutions', () => {
+  for (const [key, count, examples] of [
+    ['brazil', 27, {Bahia:'Salvador', 'Federal District':'Brasília', 'São Paulo':'São Paulo'}],
+    ['canada', 13, {Ontario:'Toronto', Nunavut:'Iqaluit', 'Prince Edward Island':'Charlottetown'}],
+    ['australia', 8, {Queensland:'Brisbane', Tasmania:'Hobart', 'Australian Capital Territory':'Canberra'}]
+  ]) {
+    const {countries,levels} = maps[key]
+    assert.equal(countries.length, count)
+    assert.equal(new Set(ids(countries)).size, count)
+    assert.equal(new Set(countries.map(c => c.capital)).size, count)
+    assert.deepEqual(ids(deal(countries, () => .5)), ids(countries))
+    for (const [name, capital] of Object.entries(examples)) {
+      assert.equal(countries.find(c => c.name === name).capital, capital)
+    }
+    for (const tiles of levels) {
+      const shapes = tiles.flatMap(t => t.topology.objects.regions.geometries)
+      assert.deepEqual([...new Set(ids(shapes))].sort(), ids(countries).sort())
+    }
   }
 })
 
@@ -286,6 +339,29 @@ test('previous sample links reopen and re-share in the compact format', async ()
   assert.equal(await encodeResult(restored.game, time, countries), hash)
   const damaged = hash.slice(0, 8) + (hash[8] === 'A' ? 'B' : 'A') + hash.slice(9)
   await assert.rejects(decodeResult(damaged, countries))
+})
+
+test('shared results preserve map and clue type for solo, retries and teams', async () => {
+  for (const id of ['world','capitals', ...Object.keys(maps).flatMap(k => [k, k + '-capitals'])]) {
+    const deck = maps[id.split('-')[0]]?.countries || countries
+    const practice = new Round(deck.slice(-6))
+    practice.practice = true
+    for (const game of [new Round(deck), practice, new TeamMatch(deck, roster(4, 2))]) {
+      game.quizId = id
+      for (let i = 0; i < 5; i++) {
+        game.answer(i % 2 === 0, 1000)
+        if (game instanceof TeamMatch) game.advance()
+      }
+      const hash = await encodeResult(game, 321, deck)
+      assert.ok(hash.startsWith(id === 'world' ? '#r2.' : '#r3.'))
+      const restored = await decodeResult(hash, countries, maps)
+      assert.equal(restored.game.quizId, id)
+      assert.equal(restored.game.total, game.total)
+      const points = g => Object.fromEntries(g.answers.map(a => [a.country.id, a.points]))
+      assert.deepEqual(points(restored.game), points(game))
+      assert.equal(await encodeResult(restored.game, restored.time, deck), hash)
+    }
+  }
 })
 
 test('compact links preserve empty, perfect, sparse and dense rounds and partial retries', async () => {

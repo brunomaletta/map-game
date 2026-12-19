@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102737">
-  <meta name="description" content="Find 196 countries on a globe with no borders. A new, loosely size-ordered challenge every time.">
-  <title>Borderless · World map game</title>
+  <meta name="description" content="Find countries, provinces and states on five borderless maps. Play solo or in teams using place names or capital clues.">
+  <title>Borderless · Map game</title>
   <link rel="icon" href="assets/globe.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/flags.js"></script>
   <script defer src="assets/geo.js"></script>
   <script defer src="assets/world.js"></script>
+  <script defer src="assets/regions.js"></script>
+  <script defer src="assets/capitals.js"></script>
   <script defer src="game.js"></script>
   <script defer src="map.js"></script>
   <script defer src="teams.js"></script>
@@ -69,6 +71,11 @@
     <div id="sky" aria-hidden="true"></div>
     <canvas id="map" role="application" aria-label="Rotating globe. Click the requested country. Use plus and minus to zoom, arrow keys to rotate, or Home to reset the view." tabindex="0"></canvas>
     <div id="grain"></div>
+    <button id="chooseMap" aria-haspopup="dialog" aria-controls="mapPicker" title="Choose map and clues">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>
+      <span id="mapName">World</span><span class="gold" id="capitalBadge" hidden>Capitals</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
     <img class="compass" alt="" src="assets/compass.svg">
     <div id="marker" hidden></div>
     <div id="errorMark" hidden>×</div>
@@ -89,7 +96,7 @@
         <span><i class="found-swatch"></i>Found</span>
         <span><i class="missed-swatch"></i>Missed</span>
       </div>
-      <section class="prompt" aria-label="Current country">
+      <section class="prompt" aria-label="Current clue">
         <img id="flag" alt="" draggable="false" hidden>
         <div class="target" aria-live="polite" aria-atomic="true">
           <div class="label gold">
@@ -121,7 +128,7 @@
         <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
       <button class="share-open" id="shareSolo" aria-haspopup="dialog" aria-label="Share results"></button>
-      <p class="score"><strong id="score"></strong> countries found</p>
+      <p class="score"><strong id="score"></strong> <span id="foundLabel">countries found</span></p>
       <p id="detail"></p>
       <div class="score-summary">
         <span><strong id="finalPoints" class="gold"></strong> pts</span>
@@ -140,6 +147,62 @@
     </dialog>
   </main>
 
+  <dialog id="mapPicker" class="team-dialog" aria-labelledby="mapTitle">
+    <form id="mapForm">
+      <button type="button" class="icon dismiss" aria-label="Close" data-close>
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+      <h2 id="mapTitle">Map &amp; clues</h2>
+      <fieldset class="turn-order maps">
+        <legend class="label">Map</legend>
+        <div>
+          <label>
+            <input type="radio" name="board" value="world" checked>
+            <span><canvas id="worldPreview" width="148" height="124" aria-hidden="true"></canvas>
+              <strong>World</strong><small>196 countries</small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="board" value="china">
+            <span><canvas id="chinaPreview" width="148" height="124" aria-hidden="true"></canvas>
+              <strong>China</strong><small>34 provinces &amp; regions</small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="board" value="brazil">
+            <span><canvas id="brazilPreview" width="148" height="124" aria-hidden="true"></canvas>
+              <strong>Brazil</strong><small>26 states + 1 district</small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="board" value="canada">
+            <span><canvas id="canadaPreview" width="148" height="124" aria-hidden="true"></canvas>
+              <strong>Canada</strong><small>10 provinces + 3 territories</small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="board" value="australia">
+            <span><canvas id="australiaPreview" width="148" height="124" aria-hidden="true"></canvas>
+              <strong>Australia</strong><small>6 states + 2 territories</small>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="turn-order">
+        <legend class="label">Clue</legend>
+        <div>
+          <label><input type="radio" name="clue" value="name" checked><span id="nameOption">Country name</span></label>
+          <label><input type="radio" name="clue" value="capital"><span>Capital city</span></label>
+        </div>
+      </fieldset>
+      <p id="clueExample" aria-live="polite"></p>
+      <p id="replaceGame" class="gold" hidden>Starting a new game ends your current round.</p>
+      <div class="actions">
+        <button type="submit" class="primary" id="playSolo">Play solo</button>
+        <button type="button" class="secondary" id="playTeams">Set up teams</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="setup" class="team-dialog" aria-labelledby="setupTitle">
     <form id="teamForm" novalidate>
       <button type="button" class="icon dismiss" aria-label="Close" data-close>
@@ -147,7 +210,7 @@
       </button>
       <div class="label gold">Pass and play</div>
       <h2 id="setupTitle">Team match</h2>
-      <p>Take turns on one screen. Each team gets a similar mix of large and small countries.</p>
+      <p id="teamMap"></p>
       <div class="team-count">
         <label for="teamCount">Number of teams</label>
         <div class="stepper">
@@ -156,7 +219,7 @@
           <button type="button" aria-label="Add a team" data-step="1">+</button>
         </div>
       </div>
-      <div class="roster-labels label"><span>Team name</span><span>Countries</span></div>
+      <div class="roster-labels label"><span>Team name</span><span id="quotaLabel">Countries</span></div>
       <div id="roster"></div>
       <div id="matchSize" aria-live="polite"></div>
       <fieldset class="turn-order">
@@ -260,14 +323,15 @@
   </dialog>
   <dialog id="how" aria-labelledby="howTitle">
     <h2 id="howTitle">How to play</h2>
-    <p>Drag to turn the globe. Click or tap the named country for one guess. Clicks on water or countries already colored in don’t count.</p>
-    <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a country to try it at the end.</p>
-    <p>Find every country in a region to turn it <b class="lime">striped lime green</b> and earn a star. In Teams, everyone contributes to the same globe. Select a region in the results to see it up close.</p>
-    <p>Country names appear when the game ends. Zoom in to see more names. Hover over a country or tap it to identify it.</p>
+    <p>Use the map menu to choose the world, China, Brazil, Canada or Australia. Drag to move the map. Click the named country, province, state or territory. Water and previously colored areas don’t count.</p>
+    <p>With <b class="gold">Capital city</b> clues, click anywhere in the area that matches the city. For example, Chengdu means Sichuan. Municipalities and special administrative regions use their own names.</p>
+    <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a clue to try it at the end.</p>
+    <p>Find every place in a region to turn it <b class="lime">striped lime green</b> and earn a star. In Teams, everyone contributes to the same map. Select a region in the results to see it up close.</p>
+    <p>Place names appear when the game ends. Zoom in to see more names. In capital rounds, hover or tap to review a place and its capital clue.</p>
     <p>Larger countries tend to come first. Tap anywhere inside a tiny island’s ring. Zoom in to separate nearby islands. Ivory spots in colored areas are still in play.</p>
     <p><b class="gold">Scoring</b> works the same in both modes. A direct hit earns 800 points plus a 200-point bonus. A miss earns up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
     <p>In <b>Solo</b>, accuracy shows the percentage of possible points earned on guesses so far. The clock starts with your first guess or skip and pauses while this window is open.</p>
-    <p>In <b>Teams</b>, set each team’s country count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. The highest average points per guess wins.</p>
+    <p>In <b>Teams</b>, set each team’s turn count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. The highest average points per guess wins.</p>
     <button class="primary" data-close>Got it</button>
   </dialog>
   <dialog id="confirm" aria-labelledby="endTitle">

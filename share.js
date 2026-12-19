@@ -20,8 +20,9 @@ function initSharing() {
     if (!ended) return
     const game = round, time = seconds()
     const id = ++request
-    const summary = game instanceof TeamMatch ? 'Borderless · ' + matchTitle() + ' · ' + game.answers.length + '/' + game.total + ' turns' :
-      'Borderless · ' + game.found + '/' + game.total + ' countries · ' + pointsFormat.format(game.points) + ' points'
+    const title = quiz.id === 'world' ? 'Borderless' : 'Borderless · ' + quiz.label
+    const summary = game instanceof TeamMatch ? title + ' · ' + matchTitle() + ' · ' + game.answers.length + '/' + game.total + ' turns' :
+      title + ' · ' + game.found + '/' + game.total + ' ' + quiz.plural + ' · ' + pointsFormat.format(game.points) + ' points'
     function ready() {
       if (!picture || !field.value) return
       const caption = summary + '\n' + field.value
@@ -40,12 +41,12 @@ function initSharing() {
     $('#copyLink').disabled = $('#savePicture').disabled = true
     $('#sendBoth').disabled = true
     $('#sendLink').hidden = $('#sendPicture').hidden = $('#copyPicture').hidden = true
-    message(game instanceof TeamMatch ? 'The link includes team names, standings and country guesses.' :
+    message(game instanceof TeamMatch ? 'The link includes team names, standings and guesses.' :
       'The link opens the interactive map and results. Your personal bests stay private.')
     openDialog(dialog)
 
     // Keep link sharing independent of image export or clipboard support.
-    encodeResult(game, time, world.countries).then(hash => {
+    encodeResult(game, time, quiz.countries).then(hash => {
       if (id !== request) return
       field.value = gameURL + hash
       $('#copyLink').disabled = false
@@ -116,9 +117,10 @@ function initSharing() {
 
 // Draw at a fixed size independent of the viewport and the player's zoom.
 function resultPicture(game, time) {
+  const mode = quizFor(game.quizId || 'world')
   const teams = game instanceof TeamMatch
   const countries = teams ? game.turns.map(t => t.country) : game.countries
-  const groups = regionStats(world.countries, game.answers, countries)
+  const groups = regionStats(mode.countries, game.answers, countries)
   const perfect = new Set(groups.filter(g => g.perfect).map(g => g.name))
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1440
@@ -155,11 +157,13 @@ function resultPicture(game, time) {
   ctx.fillRect(0, 0, 1440, 1440)
 
   // The same shading and hand-drawn texture as the playable globe.
-  const globe = new Globe(document.createElement('canvas'), world)
-  globe.w = globe.h = globe.canvas.width = globe.canvas.height = 630
-  globe.buffer.canvas.width = globe.buffer.canvas.height = 1260
-  globe.origin = [315, 315]
-  globe.base = 298
+  const globe = new Globe(document.createElement('canvas'), mode.data)
+  globe.w = globe.canvas.width = mode.data.home ? 1152 : 630
+  globe.h = globe.canvas.height = 630
+  globe.buffer.canvas.width = globe.w * 2
+  globe.buffer.canvas.height = globe.h * 2
+  globe.origin = [globe.w / 2, 315]
+  globe.base = mode.data.home ? globe.h * mode.data.fit[1] : 298
   globe.zoom = 1
   globe.answers = game.answers
   globe.perfect = perfect
@@ -175,7 +179,17 @@ function resultPicture(game, time) {
   for (const [x, y, r] of [[64, 392, 13], [644, 343, 9], [741, 467, 11], [1380, 827, 13], [90, 840, 8], [1250, 324, 7], [725, 799, 7]]) {
     star(x, y, r, r > 10 ? gold : white, 4)
   }
-  for (const [x, center] of [[381, [-88, 12]], [1059, [72, 17]]]) {
+  if (mode.data.home) {
+    globe.center = mode.data.home
+    globe.orient()
+    globe.paint()
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(144, 301, globe.w, globe.h, 38)
+    ctx.clip()
+    ctx.drawImage(globe.canvas, 144, 301)
+    ctx.restore()
+  } else for (const [x, center] of [[381, [-88, 12]], [1059, [72, 17]]]) {
     const halo = ctx.createRadialGradient(x, 616, 286, x, 616, 395)
     halo.addColorStop(0, '#54d8fc99')
     halo.addColorStop(.32, '#1b9dd957')
@@ -188,11 +202,15 @@ function resultPicture(game, time) {
     ctx.drawImage(globe.canvas, x - 315, 301)
   }
 
-  ctx.drawImage($('h1 img'), 65, 37, 70, 70)
-  text('Borderless', 148, 73, 48, 800, white)
+  // A separate SVG loaded via file:// would prevent canvas export. The
+  // standalone build embeds it, and Pages serves it on the same origin.
+  const logo = $('h1 img')
+  const showLogo = !logo.src.startsWith('file:')
+  if (showLogo) ctx.drawImage(logo, 65, 37, 70, 70)
+  text('Borderless', showLogo ? 148 : 70, 73, 48, 800, white)
   const category = teams ? 'TEAM MATCH' : game.sample ? 'SAMPLE ROUND' : game.practice ? 'PRACTICE' : 'SOLO ROUND'
   ctx.letterSpacing = '3px'
-  text(category, 1370, 75, 25, 700, gold, 'right')
+  text(mode.id === 'world' ? category : mode.label.toUpperCase() + ' · ' + category, 1370, 75, 25, 700, gold, 'right', 840)
   ctx.letterSpacing = '0px'
   rule(70, 130, 1300)
   function stat(x, value, label, color, width, size = 58) {
@@ -213,7 +231,7 @@ function resultPicture(game, time) {
     rule(620, 174, 2, 82)
     rule(975, 174, 2, 82)
   } else {
-    stat(246, game.found + ' / ' + game.total, 'COUNTRIES FOUND', gold, 360, 70)
+    stat(246, game.found + ' / ' + game.total, mode.plural.toUpperCase() + ' FOUND', gold, 360, 70)
     stat(637, format(game.points), 'POINTS', white, 338)
     stat(974, game.accuracy === null ? '—' : (game.accuracy * 100).toFixed(1) + '%', 'ACCURACY', white, 261)
     stat(1255, formatTime(time), 'TIME', white, 230)

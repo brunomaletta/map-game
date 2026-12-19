@@ -187,9 +187,7 @@ class Globe {
     this.buffer = document.createElement('canvas').getContext('2d')
     this.projection = geo.geoOrthographic().precision(.2)
     this.grid = geo.geoGraticule().step([15, 15])()
-    this.data = data
-    this.islands = data.countries.filter(c => c.islandRadius)
-    this.microstates = data.countries.filter(c => !c.islandRadius && c.area < 500)
+    this.setData(data)
     this.answers = []
     this.review = false
     this.labels = []
@@ -206,13 +204,20 @@ class Globe {
     this.resize()
   }
 
+  setData(data) {
+    this.data = data
+    this.islands = data.countries.filter(c => c.islandRadius)
+    this.microstates = data.countries.filter(c => !c.islandRadius && c.area < (data.home ? 1200 : 500))
+  }
+
   resize() {
     this.w = this.canvas.clientWidth
     this.h = this.canvas.clientHeight
     const dock = document.querySelector('.dock')
     const room = this.h - dock.offsetHeight - parseFloat(getComputedStyle(dock).bottom)
     this.origin = [this.w / 2, room / 2]
-    this.base = Math.max(1, Math.min(this.w, room) * .465)
+    const [horizontal, vertical] = this.data.fit || [.465, .465]
+    this.base = Math.max(1, Math.min(this.w * horizontal, room * vertical))
     const sky = document.querySelector('#sky')
     sky.style.setProperty('--cy', this.origin[1] + 'px')
     sky.style.setProperty('--radius', this.base + 'px')
@@ -231,7 +236,7 @@ class Globe {
 
   reset() {
     this.flight = null
-    this.center = [...HOME]
+    this.center = [...(this.data.home || HOME)]
     this.zoom = 1
     if (this.origin) this.update()
   }
@@ -274,6 +279,13 @@ class Globe {
       }
     } else {
       this.drag(from, to, oldRadius)
+    }
+    // Keep the regional map within reach even after a long drag.
+    if (this.data.bounds) {
+      const [west,south,east,north] = this.data.bounds
+      this.center[0] = clamp(this.center[0], west, east)
+      this.center[1] = clamp(this.center[1], south, north)
+      if (this.zoom === 1 && factor < 1) this.center = this.data.home.slice()
     }
     clearTimeout(this.settle)
     this.settle = setTimeout(() => {
@@ -425,7 +437,7 @@ class Globe {
     // Limit markers to 50 km when zoomed out so neighboring spots
     // such as Vatican City and San Marino stay distinct.
     const pixelsPerKm = this.radius / EARTH_RADIUS_KM
-    const radius = Math.min(maxRadius, 50 * pixelsPerKm)
+    const radius = Math.min(maxRadius, (this.data.home ? 26 : 50) * pixelsPerKm)
     for (const country of this.microstates) {
       if (this.played.has(country.id)) continue
       if (Math.sqrt(country.area / Math.PI) * pixelsPerKm >= radius) continue
@@ -435,9 +447,11 @@ class Globe {
       dot.arc(...xy, radius, 0, Math.PI * 2)
       this.openDots.set(country.id, dot)
     }
-    if (!this.openDots.size || !this.played.size) return
+    if (!this.openDots.size || (!this.data.home && !this.played.size)) return
     ctx.save()
-    ctx.clip(this.land, 'evenodd')
+    // Macao and Hong Kong are on a narrow coast. Keep the entire small
+    // marker visible and playable even at whole-pixel touch coordinates.
+    if (!this.data.home) ctx.clip(this.land, 'evenodd')
     ctx.fillStyle = '#fff1cf'
     for (const dot of this.openDots.values()) ctx.fill(dot)
     ctx.restore()
@@ -621,13 +635,13 @@ class Globe {
     ctx.restore()
     this.marker.hidden = !country
     if (!country) return
-    this.marker.textContent = country.name
+    this.marker.textContent = this.capitalClues && country.name !== country.capital
+      ? country.name + ' · ' + country.capital : country.name
     this.marker.className = 'inspection'
     this.placeMarker(...point)
   }
 
-  // A marker for an unanswered enclave takes precedence over the
-  // surrounding answer, but only on land, never over water.
+  // Unanswered markers take precedence within their visible area.
   canGuess(point) {
     if (Math.hypot(point[0] - this.origin[0], point[1] - this.origin[1]) > this.radius) return false
     // A tap can arrive before the last drag/zoom frame. Always pick against
@@ -643,8 +657,8 @@ class Globe {
     const contains = (shape, dot) =>
       ctx.isPointInPath(shape, ...point, 'evenodd') || ctx.isPointInPath(dot, ...point)
     const land = ctx.isPointInPath(this.land, ...point, 'evenodd')
-    const open = land && Array.from(this.openDots.values()).some(dot => ctx.isPointInPath(dot, ...point))
-    let valid = land || !!this.islandAt(point)
+    const open = (land || !!this.data.home) && Array.from(this.openDots.values()).some(dot => ctx.isPointInPath(dot, ...point))
+    let valid = land || open || !!this.islandAt(point)
     if (valid && !open) {
       for (const { shape, dot } of this.played.values()) {
         if (contains(shape, dot)) { valid = false; break }
