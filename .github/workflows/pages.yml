@@ -36,7 +36,7 @@ jobs:
           cp index.html style.css app.js game.js map.js physical.js teams.js result.js share.js _site/
           cp -R assets _site/
           # Keep cached scripts and map data in sync across releases.
-          for file in app.js game.js map.js physical.js teams.js result.js share.js style.css assets/world.js assets/regions.js assets/capitals.js assets/features.js assets/geo.js assets/flags.js; do
+          for file in app.js game.js map.js physical.js teams.js result.js share.js style.css assets/world.js assets/regions.js assets/capitals.js assets/features.js assets/water.js assets/geo.js assets/flags.js; do
             version=$(sha256sum "$file" | cut -c1-12)
             sed -i "s|\"$file\"|\"$file?v=$version\"|g" _site/index.html
           done

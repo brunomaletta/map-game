@@ -20,6 +20,15 @@ async function completeDeck(browser) {
       map.center = target.focus
       map.zoom = 30
       map.orient()
+      if (['Lakes','Rivers','Canals'].includes(target.region)) {
+        // Look for blue water at the target before revealing its answer.
+        map.draw()
+        const [x,y] = map.origin
+        const pixels = map.ctx.getImageData(x-1,y-1,3,3).data
+        if (!pixels.some((v,i) => i%4 === 2 && v > pixels[i-2]+60 && v > pixels[i-1])) {
+          failures.push('Missing water at ' + target.name)
+        }
+      }
       guess(map.origin)
       await $('#featurePhoto').decode()
       if ($('#featureCard').hidden || !round.answers.at(-1).correct ||
@@ -33,7 +42,7 @@ async function completeDeck(browser) {
   await page.waitForFunction(() => map.reviewShapes && !map.request)
   assert.deepEqual(errors,[])
   await page.close()
-  console.log('Passed all 160 feature hits, photos, facts and eight category awards')
+  console.log('Passed 52 water previews, all 160 feature hits, photos, facts and eight category awards')
 }
 
 async function play(browser, mobile) {
@@ -179,6 +188,27 @@ async function play(browser, mobile) {
   await clickOn([-30,0])
   assert.equal(await page.evaluate(() => round.answers.length),0)
   assert.equal(await page.textContent('#total'),'196')
+  const titicaca = [-69.36,-15.84]
+  await clickOn(titicaca,18)
+  assert.equal(await page.evaluate(() => round.answers.length),0)
+  assert.ok(await page.evaluate(() => {
+    // A finished country on either shore must not paint over the lake.
+    map.answers = world.countries.filter(c => ['PE','BO'].includes(c.id))
+      .map(country => ({country,correct:country.id === 'PE'}))
+    map.draw()
+    const [r,g,b] = map.ctx.getImageData(...map.origin,1,1).data
+    return map.played.size === 2 && b > r+60 && b > g
+  }))
+  await page.goto(url+'#features-8')
+  await page.waitForFunction(() => round.total === 20)
+  await page.evaluate(() => {
+    round.queue.sort((a,b) => Number(b.name === 'Lake Titicaca') - Number(a.name === 'Lake Titicaca'))
+    next()
+  })
+  await clickOn(titicaca,18)
+  await card()
+  assert.equal(await page.textContent('#featureTitle'),'Lake Titicaca')
+  assert.equal(await page.textContent('#featureScore'),'+1,000 pts')
   assert.deepEqual(errors,[])
   await page.close()
   console.log('Passed World Features solo, photos, replay, filters, sharing and teams on ' + (mobile ? 'touch' : 'desktop'))

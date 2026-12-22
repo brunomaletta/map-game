@@ -19,6 +19,8 @@ Choose [World Features](https://brunomaletta.github.io/map-game/#features) from 
 | Deserts | 15 | Sahara, Gobi, Atacama |
 | Islands | 30 | Borneo, Sicily, Madagascar |
 
+Try [the 20 lakes](https://brunomaletta.github.io/map-game/#features-8). Lakes and reservoirs appear in blue on every board. World Features also shows rivers and canals. Zoom in to see smaller waterways and more shoreline detail. The map leaves them unlabeled until you guess.
+
 Click anywhere on land or water. After every guess, the globe highlights the feature and shows your score, a short fact and a picture. Tap the picture for the full view, photographer and license. Choose **Next** to keep playing. Reading time does not count against your solo clock.
 
 Each direct hit earns 1,000 points. Aim inside the mapped area, within 2 km of a river or canal centerline, or within 5 km of a summit. The map uses simplified game outlines. Some passages and river mouths have approximate boundaries. The game measures misses to the nearest point on the feature, including the stretches between vertices.
@@ -123,6 +125,8 @@ In team mode, the game divides the area ranking into as many bands as each team 
 ## Map and assets
 
 [Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) supply island coastlines, marine areas, deserts, lakes and river routes. The [feature catalogue](scripts/features.json) lists the article used for each feature, including its island reference point or summit location where applicable. The [builder](scripts/build_features.py) includes supplemental gameplay outlines for passages such as Hormuz and approximate routes where the source omits a canal or river mouth.
+
+Building the features also [generates inland water tiles](scripts/build_water.py) at three levels of detail. The most detailed tiles use the same lake outlines and river and canal routes as the quiz. All rounds use the same background water data regardless of the current clue.
 
 Each [picture](assets/photos) is a locally stored Wikimedia Commons thumbnail. Each retains its original license. The catalogue includes the author, file page and license for every picture. Open a picture in the game to view its credits and follow the links. The map picker uses the public-domain Denali image from Denali National Park and Preserve.
 

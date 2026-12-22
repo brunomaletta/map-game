@@ -33,21 +33,26 @@ function geography(topology) {
   }
 }
 
-function visibleGeography(tiles, view, extent) {
+function* visibleTiles(tiles, view, extent) {
   // Cells span at most ten degrees. Eight degrees covers all four corners
   // regardless of latitude or orientation.
   const pad = 8 * DEG
   const margin = view.radius * pad
-  const visible = []
-  const land = []
-  const countries = new Map()
   for (const tile of tiles) {
     const distance = geo.geoDistance(view.center, tile.center)
     if (distance > extent + pad) continue
     const [x, y] = view.projection(tile.center)
     if (x < -margin || y < -margin || x > view.w + margin || y > view.h + margin) continue
+    yield {tile, clip: distance + pad >= Math.PI / 2}
+  }
+}
+
+function visibleGeography(tiles, view, extent) {
+  const visible = []
+  const land = []
+  const countries = new Map()
+  for (const {tile, clip} of visibleTiles(tiles, view, extent)) {
     const data = tile.decoded ??= geography(tile.topology)
-    const clip = distance + pad >= Math.PI / 2
     visible.push({data, clip})
     land.push({geometry: data.land.geometry, clip})
     for (const [id, feature] of data.countries) {
@@ -530,8 +535,9 @@ class Globe {
     ctx.fill(this.land, 'evenodd')
 
     this.played = new Map()
+    if (!this.data.physical) this.paintCountries(ctx, moving)
+    this.paintWater(ctx, ocean, extent, moving)
     if (this.data.physical) paintFeatures(this, ctx, moving)
-    else this.paintCountries(ctx, moving)
 
     // Directional light, darkened limb and a fine atmospheric rim.
     const shade = ctx.createRadialGradient(cx - r*.32, cy - r*.38, r*.1, cx, cy, r)
@@ -561,6 +567,36 @@ class Globe {
       dst.globalCompositeOperation = 'source-over'
       dst.setTransform(this.canvas.width / this.w, 0, 0, this.canvas.height / this.h, 0, 0)
     }
+  }
+
+  // Inland water stays visible over country fills and below the current
+  // feature reveal. The underlying reference map never depends on the clue.
+  paintWater(ctx, ocean, extent, moving) {
+    const lakes = [], rivers = []
+    const r = this.radius
+    const detail = r < (moving ? 1100 : 520) ? 0 : r < (moving ? 3500 : 1600) ? 1 : 2
+    for (const {tile, clip} of visibleTiles(waterLevels[detail], this, extent)) {
+      const {topology} = tile
+      if (topology.objects.lakes) {
+        const geometry = tile.lakes ??= geo.feature(topology, topology.objects.lakes).geometry
+        lakes.push({geometry, clip})
+      }
+      if (this.data.physical && topology.objects.rivers) {
+        const geometry = tile.rivers ??= geo.feature(topology, topology.objects.rivers).geometry
+        rivers.push({geometry, clip})
+      }
+    }
+    this.lakes = this.path(lakes)
+    ctx.save()
+    if (this.data.home) ctx.clip(this.land, 'evenodd')
+    if (rivers.length) {
+      ctx.strokeStyle = '#2489a5'
+      ctx.lineWidth = clamp(.7 + Math.log2(r / 300) * .22, .55, 2.2)
+      ctx.stroke(this.path(rivers))
+    }
+    ctx.fillStyle = ocean
+    ctx.fill(this.lakes, 'evenodd')
+    ctx.restore()
   }
 
   paintCountries(ctx, moving) {
@@ -656,6 +692,10 @@ class Globe {
     const ctx = this.ctx
     ctx.save()
     ctx.resetTransform()
+    if (!label && ctx.isPointInPath(this.lakes, ...point, 'evenodd')) {
+      ctx.restore()
+      return this.hideInspection()
+    }
     // A small island's label can be beside it, over open water.
     const country = label?.country || this.islandAt(point) || this.data.countries.findLast(c => {
       const pieces = this.level.countries.get(c.id)
@@ -708,7 +748,7 @@ class Globe {
       ctx.isPointInPath(shape, ...point, 'evenodd') || ctx.isPointInPath(dot, ...point)
     const land = ctx.isPointInPath(this.land, ...point, 'evenodd')
     const open = (land || !!this.data.home) && Array.from(this.openDots.values()).some(dot => ctx.isPointInPath(dot, ...point))
-    let valid = land || open || !!this.islandAt(point)
+    let valid = !ctx.isPointInPath(this.lakes, ...point, 'evenodd') && (land || open || !!this.islandAt(point))
     if (valid && !open) {
       for (const { shape, dot } of this.played.values()) {
         if (contains(shape, dot)) { valid = false; break }
@@ -726,7 +766,7 @@ class Globe {
     // Only the country and its small playable marker earn a hit. An
     // invisible margin around a border would turn nearby misses into hits.
     const dot = this.openDots.get(country.id)
-    const inside = ctx.isPointInPath(shape, ...point, 'evenodd')
+    const inside = ctx.isPointInPath(shape, ...point, 'evenodd') && !ctx.isPointInPath(this.lakes, ...point, 'evenodd')
     const dotHit = dot && ctx.isPointInPath(dot, ...point)
     const island = !inside && country.islandRadius && this.islandAt(point)
     ctx.restore()

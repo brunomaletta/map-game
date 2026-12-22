@@ -5,10 +5,10 @@ const {join} = require('node:path')
 const {runInNewContext} = require('node:vm')
 const {featurePoints, Round, TeamMatch} = require('../game.js')
 
-const files = ['assets/features.js', 'assets/geo.js', 'map.js', 'physical.js', 'game.js', 'result.js']
+const files = ['assets/features.js', 'assets/water.js', 'assets/geo.js', 'map.js', 'physical.js', 'game.js', 'result.js']
 const scripts = files.map(file => readFileSync(join(__dirname, '..', file), 'utf8')).join('\n;')
 const game = runInNewContext(scripts +
-  '\n;({features, featureDeck, measureFeature, featureGroups, Round, TeamMatch, encodeResult, decodeResult})',
+  '\n;({features, featureDeck, measureFeature, featureGroups, waterLevels, geo, Round, TeamMatch, encodeResult, decodeResult})',
   {atob, btoa, TextEncoder, TextDecoder})
 const {features, measureFeature, featureDeck} = game
 
@@ -21,6 +21,20 @@ test('all cards have unique IDs and photos, attribution, a fact and a playable l
     if (c.credit.license !== 'Public domain') assert.match(c.credit.url, /^https:\/\/creativecommons.org\//)
     assert.ok(readFileSync(join(__dirname, '..', 'assets/photos', c.photo)).length > 1000)
     assert.ok(measureFeature(c,c.focus).correct, c.name)
+  }
+})
+
+test('all 20 lake targets are in the background water at every detail level', () => {
+  assert.equal(game.waterLevels.length, 3)
+  for (const level of game.waterLevels) {
+    for (const lake of featureDeck(features,8)) {
+      const [lon,lat] = lake.focus
+      const tile = level.find(({center:[x,y]}) => Math.abs(lon-x) <= 5 && Math.abs(lat-y) <= 5)
+      const water = tile?.topology.objects.lakes
+      assert.ok(water, lake.name)
+      const area = game.geo.feature(tile.topology,water)
+      assert.ok(measureFeature(area,lake.focus).correct, lake.name)
+    }
   }
 })
 

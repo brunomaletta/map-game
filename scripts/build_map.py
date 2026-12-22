@@ -35,6 +35,9 @@ REGIONS = {
     "Southern Europe": "Southern Europe", "Western Europe": "Western Europe",
 }
 ELLIPSOID = Geod(ellps="WGS84")
+# The original label positions land in Kasba Lake and the Rincón del
+# Bonete reservoir when the detailed inland-water layer is enabled.
+LAND_FOCUS = {"CA": [-102.1, 59.75], "UY": [-56.1, -33.12]}
 
 
 def playable_groups(source):
@@ -109,7 +112,7 @@ def main(archive):
         if iso != "MX" and row.SUBREGION in ("Central America", "Caribbean"):
             region = row.SUBREGION
         country = dict(id=iso, name=NAMES.get(iso, row.NAME_EN), region=region, area=round(area, 2),
-                       focus=[round(v, 6) for v in focus])
+                       focus=LAND_FOCUS.get(iso, [round(v, 6) for v in focus]))
         # Keep a minimum visible size for tiny island nations. Never mark an
         # inland country or a state that shares its main landmass with others.
         if circle.length < 2:
