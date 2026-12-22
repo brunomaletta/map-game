@@ -7,6 +7,14 @@ const clamp = (n, min, max) => Math.max(min, Math.min(n, max))
 const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180
 const HOME = [13, 18]
 
+// The usual island marker sits on the largest island. New Providence
+// and Tarawa can disappear at lower detail. Keep them playable too,
+// using each island's inscribed circle from Natural Earth, in degrees.
+const extraIslands = {
+  BS: {focus: [-77.471757, 25.030835], islandRadius: .03873},
+  KI: {focus: [173.160243, 1.365425], islandRadius: .00886}
+}
+
 function geography(topology) {
   const { land, regions } = topology.objects
   const features = geo.feature(topology, regions).features
@@ -206,7 +214,10 @@ class Globe {
 
   setData(data) {
     this.data = data
-    this.islands = data.countries.filter(c => c.islandRadius)
+    this.islands = data.countries.filter(c => c.islandRadius).flatMap(country => {
+      const extra = extraIslands[country.id]
+      return extra ? [country, {...country, ...extra}] : [country]
+    })
     this.microstates = data.countries.filter(c => !c.islandRadius && c.area < (data.home ? 1200 : 500))
   }
 
@@ -519,6 +530,7 @@ class Globe {
       const shape = this.path(pieces)
       const dot = new Path2D()
       this.answeredDot(dot, country)
+      if (extraIslands[country.id]) this.answeredDot(dot, extraIslands[country.id])
       const perfect = this.perfect.has(country.region)
       ctx.fillStyle = perfect ? '#b2f55b' : correct ? '#52d5a1' : '#ff8274'
       ctx.fill(shape, 'evenodd')
@@ -679,14 +691,18 @@ class Globe {
     // Only the country and its small playable marker earn a hit. An
     // invisible margin around a border would turn nearby misses into hits.
     const dot = this.openDots.get(country.id)
-    const inside = ctx.isPointInPath(shape, ...point, 'evenodd') ||
-      (dot && ctx.isPointInPath(dot, ...point)) ||
-      (country.islandRadius && this.islandAt(point) === country)
+    const inside = ctx.isPointInPath(shape, ...point, 'evenodd')
+    const dotHit = dot && ctx.isPointInPath(dot, ...point)
+    const island = !inside && country.islandRadius && this.islandAt(point)
     ctx.restore()
-    return Boolean(inside)
+    // A hit returns the location to score. Snap only the enlarged part of
+    // a tiny target to its center, so a tap on the ring isn't miles offshore.
+    if (inside) return this.projection.invert(point)
+    if (dotHit) return country.focus
+    return island?.id === country.id ? island.focus : null
   }
 
-  distanceTo(country, point) {
+  distanceTo(country, location) {
     // Score against the full-resolution country, including offscreen
     // territories. Decode only this country's pieces in unseen tiles.
     const rings = []
@@ -696,25 +712,29 @@ class Globe {
       const feature = tile.decoded?.countries.get(country.id) ?? geo.feature(tile.topology, region)
       for (const polygon of feature.geometry.coordinates) rings.push(...polygon)
     }
-    return nearestBoundary(this.projection.invert(point), rings)
+    return nearestBoundary(location, rings)
   }
 
-  reveal(country, correct, point, nearest) {
-    const guess = this.projection.invert(point)
-    const focus = correct ? guess : nearest?.location ?? country.focus
+  reveal(answer, guess, nearest) {
+    const {country, correct, bonus} = answer
+    const capital = bonus != null
+    const focus = capital ? country.capitalLocation : correct ? guess : nearest?.location ?? country.focus
     const xy = this.project(focus)
     if (!correct && (!this.onScreen(xy) || xy[1] > this.origin[1]*2 ||
         geo.geoDistance(this.center, focus) > 1.1)) this.flyTo(focus)
-    this.feedback = { correct, guess, focus, showDistance: !!nearest }
-    this.marker.textContent = (correct ? '✓ ' : '') + country.name
+    this.feedback = { correct, guess, focus, capital, showDistance: !!nearest || capital }
+    this.marker.textContent = capital ? '★ ' + country.capital : (correct ? '✓ ' : '') + country.name
     appendMandarin(this.marker, country.chinese)
-    this.marker.className = correct ? 'green reveal' : 'red reveal'
+    this.marker.className = capital ? 'gold reveal' : correct ? 'green reveal' : 'red reveal'
     this.update()
   }
 
   drawFeedback() {
     const { ctx, feedback, marker, errorMark } = this
-    if (feedback.showDistance) {
+    const target = this.project(feedback.focus)
+    const guess = this.project(feedback.guess)
+    const visible = this.onScreen(target)
+    if (feedback.showDistance && (!feedback.capital || visible)) {
       const path = new Path2D()
       geo.geoPath(this.projection, path)({ type: 'LineString', coordinates: [feedback.guess, feedback.focus] })
       ctx.save()
@@ -722,30 +742,39 @@ class Globe {
       ctx.strokeStyle = '#102737'
       ctx.lineWidth = 4
       ctx.stroke(path)
-      ctx.strokeStyle = '#fff9ee'
+      ctx.strokeStyle = feedback.capital ? '#ffce58' : '#fff9ee'
       ctx.lineWidth = 2
       ctx.stroke(path)
       ctx.restore()
     }
-    const target = this.project(feedback.focus)
-    const guess = this.project(feedback.guess)
     errorMark.hidden = feedback.correct || !this.onScreen(guess)
     if (!errorMark.hidden) {
       errorMark.style.left = guess[0] + 'px'
       errorMark.style.top = guess[1] + 'px'
     }
-    marker.hidden = !this.onScreen(target)
-    if (marker.hidden) return
-    const [x, y] = target
-    ctx.beginPath()
-    ctx.arc(x, y, 9, 0, 2 * Math.PI)
-    ctx.strokeStyle = '#102737'
-    ctx.lineWidth = 4
-    ctx.stroke()
-    ctx.lineWidth = 2
-    ctx.strokeStyle = '#fff'
-    ctx.stroke()
-    this.placeMarker(x, y)
+    marker.hidden = !visible
+    const ring = feedback.capital ? guess : target
+    if (this.onScreen(ring)) {
+      ctx.beginPath()
+      ctx.arc(...ring, 9, 0, 2 * Math.PI)
+      ctx.strokeStyle = '#102737'
+      ctx.lineWidth = 4
+      ctx.stroke()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = '#fff'
+      ctx.stroke()
+    }
+    if (!visible) return
+    if (feedback.capital) {
+      ctx.beginPath()
+      ctx.arc(...target, 5, 0, 2 * Math.PI)
+      ctx.fillStyle = '#ffce58'
+      ctx.fill()
+      ctx.strokeStyle = '#102737'
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    this.placeMarker(...target)
   }
 
   placeMarker(x, y) {

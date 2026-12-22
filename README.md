@@ -33,13 +33,25 @@ Each target has one city clue. Chinese municipalities and special administrative
 
 ## Scoring
 
-Solo games and team matches use the same scoring rules. A direct hit earns **1,000 points**. That includes a **200-point bonus** reserved for finding the country. The small playable markers on islands and city-states count as hits.
+In **World with country names**, a correct click earns **900 points** plus up to **100 for proximity to the capital**. The capital stays hidden until you guess. On a hit, the game shows its name, your distance and your bonus. A gold dot marks the capital when it’s in view. Solo and Teams use the same scoring.
+
+| Distance to the capital | Bonus | Points for a correct country |
+| --- | ---: | ---: |
+| Up to 25 km | 100 | 1,000 |
+| 50 km | 90 | 990 |
+| 100 km | 75 | 975 |
+| 250 km | 50 | 950 |
+| 700 km | 25 | 925 |
+
+Distance follows the shortest path on the globe, rounded to whole kilometres. Beyond 25 km the bonus is `floor(22500 / (200 + km))`. Each country uses the same city as its capital clue. A click in a linked territory earns the country points and measures distance to that country's capital. A tap on the expanded part of a tiny island or microstate marker counts at the marker’s center.
+
+With **capital clues** or **regional maps**, a direct hit anywhere in the target still earns 1,000 points.
 
 A miss earns up to 800 points based on the shortest distance across the globe to the target’s nearest border or coastline, including linked territories. Points halve every 1,000 km and round to the nearest whole point. A miss 1,000 km away earns 400 points, and a miss 2,000 km away earns 200.
 
 In solo mode, **Found** counts direct hits. **Accuracy** is the percentage of the available points earned on guesses so far. For example, a direct hit and a miss worth 400 points give you 1,400 of 2,000 possible points and 70% accuracy. Skips and unplayed countries have no effect on accuracy.
 
-Finish a full map to record personal bests for places found and points scored in this browser. Each map and clue type has separate records. Faster times break ties. Ending early and retrying misses leave both records unchanged.
+Finish a full map to record personal bests for places found and points scored in this browser. Each map and clue type has separate records. World country-name rounds keep the existing country-count record and track a separate points record for the new scoring rules. Faster times break ties. Ending early and retrying misses leave both records unchanged.
 
 ## Perfect regions and map review
 
@@ -66,7 +78,7 @@ Choose **Share** at the top of a finished solo round or team match. **Copy link*
 
 The game encodes the result after the `#` in the URL. Solo links keep the time and each country’s outcome and points. Team links also include names, assignments and displayed distances. Anyone with the link can read these details. Opening a shared result never sets a personal record. Even the offline copy creates links to the public GitHub Pages game.
 
-Links use a compact binary format without a shortening service or results server. Longer team names and more missed countries generally make links longer. Older links still open. To shorten one, open it and choose **Share** → **Copy link**.
+Links use a compact binary format without a shortening service or results server. World results with capital bonuses include each hit's bonus in solo games and distance in team matches, which can lengthen the link. Older links retain their original scores. To shorten an older JSON link, open it and choose **Share** → **Copy link**.
 
 ## Play on one screen with teams
 
@@ -91,6 +103,8 @@ Western Sahara is disputed. For gameplay, the Morocco prompt covers both sides o
 [Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Areas without a match, such as Antarctica, remain unassigned.
 
 The regional maps use [Natural Earth Admin 1 with large lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/). Country clues use Natural Earth Populated Places with [updated labels and exceptions](scripts/build_capitals.py), including [Ciudad de la Paz](https://www.guineaecuatorialpress.com/index.php/noticias/el_presidente_de_la_republica_proclama_la_ciudad_de_la_paz_como_capital_de_la_republica_de_guinea_ecuatorial_con_la_firma_de_un_decreto_ley). Regional clue references include [China](https://maps.pispace.eu/lists/people-s-republic-of-china-provinces-and-capitals/), [Brazil](https://geoftp.ibge.gov.br/cartas_e_mapas/mapas_do_brasil/politico/brasil_politico5000k_2023.pdf), [Canada](https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html) and [Australia](https://immi.homeaffairs.gov.au/citizenship-subsite/files/our-common-bond-testable.pdf#page=12).
+
+World capital coordinates come from Natural Earth Populated Places, supplemented by GeoNames ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) for [Ciudad de la Paz](https://www.geonames.org/12226438/ciudad-de-la-paz.html), [Yaren](https://www.geonames.org/7626461/yaren.html), [East Jerusalem](https://www.geonames.org/7303419/east-jerusalem.html) and [Ngerulmud](https://www.geonames.org/8063361/ngerulmud.html).
 
 The renderer skips offscreen tiles at every zoom level. It projects cached unit vectors for fully visible tiles and uses [D3 Geo](https://d3js.org/d3-geo/projection) to clip tiles at the horizon. It uses lighter geometry during navigation, then redraws at high resolution when you stop or tap. A merged land shape keeps unanswered borders hidden. [TopoJSON](https://github.com/topojson/topojson-client) provides shared edges for answered neighbors. The area calculation uses the original shapes on the WGS84 ellipsoid.
 

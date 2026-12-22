@@ -80,9 +80,13 @@ async function check(browser, mobile) {
   await assertTurns(1)
   await pick([-66.5, 18.2]) // Puerto Rico counts for the US
   await assertTurns(2)
-  assert.match(await page.textContent('#turnPoints'), /1,000 pts · 200 bonus included/)
+  const us = await page.evaluate(() => round.result)
+  assert.ok(us.km > 2400 && us.km < 2700 && us.points > 900 && us.points < 910)
+  assert.match(await page.textContent('#turnPoints'), /km from Washington, D.C./)
   await click('#skip')
-  await pick([-48,-15])
+  await pick([-47.918,-15.78139])
+  assert.equal(await page.textContent('#marker'), '★ Brasília')
+  assert.match(await page.textContent('#turnPoints'), /900 \+100 bonus = 1,000 pts/)
   await click('#skip')
   assert.equal(await page.textContent('#boardTitle'), 'Red wins!')
   assert.equal(await page.locator('#teamRegions .region-row').count(), 3)
@@ -91,7 +95,7 @@ async function check(browser, mobile) {
   await click('#ranking summary')
   assert.equal(await page.locator('#ranking details[open] .region-row').count(), 1)
   await click('#ranking summary')
-  assert.deepEqual(await page.evaluate(() => round.standings().map(t => t.points)), [1000, 1000 + miss.points])
+  assert.deepEqual(await page.evaluate(() => round.standings().map(t => t.points)), [us.points, 1000 + miss.points])
   await click('#rematch')
   await assertTurns(0)
   assert.ok(await page.evaluate(() => !map.review))
@@ -104,9 +108,15 @@ async function check(browser, mobile) {
   await quota.first().fill('2')
   await click('#startMatch')
   const order = ['Red', 'Red', 'Blue', 'Blue']
+  await page.evaluate(() => {
+    for (const [i, id] of ['FR', 'DE', 'BR', 'ES'].entries()) {
+      round.turns[i].country = world.countries.find(c => c.id === id)
+    }
+    next()
+  })
   for (const team of order) {
     assert.equal(await page.textContent('#teamScores [aria-current] .team-label'), team)
-    await pick(await page.evaluate(() => round.target.focus), 40)
+    await pick(await page.evaluate(() => round.target.capitalLocation), 40)
     await click('#skip')
   }
   assert.equal(await page.textContent('#boardTitle'), 'Tie for first!')

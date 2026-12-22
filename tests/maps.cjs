@@ -90,6 +90,8 @@ async function check(browser, mobile) {
     }
     await pick()
     assert.equal(await page.textContent('#found'), '1')
+    assert.equal(await page.textContent('#points'), '1,000')
+    assert.ok(await page.isHidden('.capital-distance'))
     assert.equal(await page.textContent('#country'), city + ' → ' + name)
     if (key === 'china') {
       assert.equal(await page.textContent('#mandarin'), '成都 Chéngdū → 四川 Sìchuān')

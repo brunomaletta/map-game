@@ -588,6 +588,9 @@ main:has(#results[open]) #chooseMap { display: none; }
 .team-mode #instruction { overflow-wrap: anywhere; text-wrap: balance; }
 .team-mode #country { overflow-wrap: anywhere; }
 #turnPoints { font-size: 16px; margin-top: 4px; color: #d5e6ef; font-variant-numeric: tabular-nums; }
+.capital-distance { margin-bottom: 3px; text-wrap: balance; }
+#turnPoints strong { white-space: nowrap; }
+.prompt.correct:has(.capital-distance) h2 { font-size: clamp(18px, 11cqi, 28px); }
 #turnHint { text-align: center; margin-top: 14px; color: #e0f0fa; font-size: 15px; text-shadow: 0 1px 3px var(--navy); }
 #teamScores {
   --min-score: 128px;
@@ -646,6 +649,8 @@ main:has(#results[open]) #chooseMap { display: none; }
 .team-info { font-size: 14px; color: var(--team); margin-bottom: 5px; }
 .answer-row { grid-template-columns: minmax(0,1fr) 106px 53px; color: #cee0e9; font-size: 14px; padding: 4px 0; }
 .answer-row:last-child { margin-bottom: 14px; }
+.answer-row.capital-answer { grid-template-columns: minmax(0,1fr) 76px 53px; overflow-wrap: anywhere; }
+.capital-answer small { display: block; color: var(--gold); font-size: 13px; }
 #matchActions { text-align: center; }
 #matchActions .text { margin: 18px 10px 0; }
 
@@ -660,6 +665,7 @@ main:has(#results[open]) #chooseMap { display: none; }
   .team-stat strong { font-size: 16px; }
   .team-stat .team-label { font-size: 13px; }
   #turnPoints { font-size: 13px; }
+  .prompt.correct:has(.capital-distance) #flag { display: none; }
   #turnHint { font-size: 13px; margin-top: 10px; }
   .team-mode #skip { gap: 2px; padding-inline: 11px; }
 }
@@ -756,6 +762,7 @@ main:has(#results[open]) .legend {
 .score { margin-top: 10px; font-weight: 550; font-size: 18px; }
 .score strong { font-size: 44px; letter-spacing: -1.5px; color: var(--paper); line-height: 1.12; margin-right: 5px; }
 #detail { margin-top: 4px; font-size: 15px; color: #abc5d4; }
+#capitalSummary { margin-top: 6px; font-size: 15px; }
 .score-summary { display: none; }
 @media (max-width: 1330px) {
   .score-summary { display: flex; gap: 12px; margin-top: 5px; font-size: 14px; color: #c6deec; }

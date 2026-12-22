@@ -7,6 +7,9 @@ function configureRoster(mode) {
   const changed = setupQuiz?.data !== mode.data
   setupQuiz = mode
   $('#teamMap').textContent = mode.label + ' · Take turns on one screen.'
+  $('#teamScoring').textContent = mode.id === 'world'
+    ? 'Get 900 for the right country and up to 100 more for proximity to its capital. Aim within 25 km for full points.'
+    : 'A direct hit earns 1,000 points.'
   $('#quotaLabel').textContent = mode.plural
   const count = $('#teamCount')
   count.max = mode.countries.length
@@ -203,6 +206,10 @@ function showStandings() {
       const label = answerLabel(answer.country, quiz.capital)
       const place = element('span', '', label.name)
       appendMandarin(place, label.chinese)
+      if (answer.bonus != null) {
+        line.classList.add('capital-answer')
+        place.append(element('small', '', answer.country.capital + ' · +' + answer.bonus + ' bonus'))
+      }
       line.append(place, element('span', '', distanceLabel(answer)),
         element('b', answer.correct ? 'green' : '', '+' + pointsFormat.format(answer.points)))
       row.append(line)

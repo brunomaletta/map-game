@@ -3,17 +3,23 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { runInNewContext } = require('node:vm')
-const { Round, deal, formatTime, TeamMatch, distancePoints, regionStats } = require('../game.js')
+const { Round, deal, formatTime, TeamMatch, distancePoints, regionStats, capitalBonus, COUNTRY_POINTS, MAX_POINTS } = require('../game.js')
 
 const asset = file => readFileSync(join(__dirname, '..', 'assets', file), 'utf8')
 const { countries, levels } = runInNewContext(asset('world.js') + '\nworld')
 const maps = runInNewContext(asset('regions.js') + '\nregionalMaps')
 const { china } = maps
-const capitals = runInNewContext(asset('capitals.js') + '\ncapitals')
+const { capitals, capitalLocations } = runInNewContext(asset('capitals.js') + '\n;({capitals,capitalLocations})')
 const ids = cards => Array.from(cards, c => c.id)
 
 test('world and China capital clues cover each target exactly once', () => {
   assert.deepEqual(Object.keys(capitals).sort(), ids(countries).sort())
+  assert.deepEqual(Object.keys(capitalLocations).sort(), ids(countries).sort())
+  for (const [lon,lat] of Object.values(capitalLocations)) {
+    assert.ok(Math.abs(lon) <= 180 && Math.abs(lat) <= 90)
+  }
+  assert.ok(Math.abs(capitalLocations.BR[0] + 47.92) < .05 && Math.abs(capitalLocations.BR[1] + 15.78) < .05)
+  assert.ok(Math.abs(capitalLocations.ZA[1] + 25.70) < .05)
   assert.equal(new Set(Object.values(capitals)).size, 196)
   assert.equal(capitals.CA, 'Ottawa')
   assert.equal(capitals.GQ, 'Ciudad de la Paz')
@@ -298,7 +304,7 @@ test('unequal teams rotate, skip within their own deal and win on average, not t
   assert.equal(match.standings()[0].name, 'Team 1')
 })
 
-test('only a direct hit earns the 200-point bonus in either mode', () => {
+test('classic scoring keeps the 200-point bonus in either mode', () => {
   assert.deepEqual([0, 1000, 2000, 3000, 20015].map(distancePoints), [800, 400, 200, 100, 0])
   for (const game of [new Round(countries), new TeamMatch(countries, roster(1, 1))]) {
     const miss = game.answer(false, .1)
@@ -307,6 +313,22 @@ test('only a direct hit earns the 200-point bonus in either mode', () => {
     assert.equal(miss.points, 800)
     assert.equal(hit.points, 1000)
     assert.equal(hit.km, 0)
+  }
+})
+
+test('only hits receive a capital bonus, decreasing with distance in both modes', () => {
+  assert.deepEqual([0,25,26,50,100,250,700,2050].map(capitalBonus), [100,100,99,90,75,50,25,10])
+  for (let km = 1; km <= 20016; km++) {
+    assert.ok(capitalBonus(km) >= 0 && capitalBonus(km) <= capitalBonus(km - 1))
+  }
+  for (const game of [new Round(countries), new TeamMatch(countries, roster(3,2))]) {
+    game.capitalScoring = true
+    for (const [correct, km, expected] of [[false,0,800],[true,20000,901],[true,250.1,950],[true,25,1000]]) {
+      const answer = game.answer(correct, km)
+      assert.equal(answer.points, expected)
+      assert.equal(answer.bonus, correct ? expected - 900 : undefined)
+      if (game instanceof TeamMatch) game.advance()
+    }
   }
 })
 
@@ -324,8 +346,33 @@ test('distance uses the nearest spherical edge or endpoint, including across the
 
 const { encodeResult, decodeResult } = runInNewContext(
   readFileSync(join(__dirname, '..', 'result.js'), 'utf8') + '\n;({encodeResult, decodeResult})',
-  { Round, TeamMatch, distancePoints, atob, btoa, TextEncoder, TextDecoder, Blob, Response, CompressionStream, DecompressionStream }
+  { Round, TeamMatch, distancePoints, COUNTRY_POINTS, MAX_POINTS, atob, btoa, TextEncoder, TextDecoder, Blob, Response, CompressionStream, DecompressionStream }
 )
+
+test('capital bonus links retain exact solo points, practice, team distances and rankings', async () => {
+  const practice = new Round(countries.slice(0,6))
+  practice.practice = true
+  for (const game of [new Round(countries), practice, new TeamMatch(countries, roster(4,2))]) {
+    game.quizId = 'world'
+    game.capitalScoring = true
+    for (const [correct, km] of [[true,0],[true,77.5],[false,1000.9],[true,20015],[true,250]]) {
+      game.answer(correct, km)
+      if (game instanceof TeamMatch) game.advance()
+    }
+    const link = await encodeResult(game, 60, countries)
+    assert.match(link, /^#r4\./)
+    const restored = (await decodeResult(link, countries)).game
+    assert.equal(restored.capitalScoring, true)
+    assert.equal(restored.quizId, 'world')
+    const scores = g => Object.fromEntries(g.answers.map(a => [a.country.id,[a.points,a.bonus]]))
+    assert.deepEqual(scores(restored), scores(game))
+    if (game instanceof TeamMatch) {
+      assert.deepEqual(structuredClone(restored.teams), game.teams)
+      assert.deepEqual(restored.answers.map(a => Math.round(a.km)), game.answers.map(a => Math.round(a.km)))
+    }
+    assert.equal(await encodeResult(restored, 60, countries), link)
+  }
+})
 
 test('a result link keeps all country scores including close misses and unplayed countries', async () => {
   const round = new Round(countries, () => .5)

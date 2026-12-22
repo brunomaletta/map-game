@@ -135,6 +135,7 @@
         <span><strong id="finalPoints" class="gold"></strong> pts</span>
         <span><strong id="finalAccuracy"></strong> accuracy</span>
       </div>
+      <p id="capitalSummary" class="gold" hidden></p>
       <div id="regionResults"></div>
       <details id="best" hidden>
         <summary>Personal bests</summary>
@@ -236,7 +237,7 @@
           </label>
         </div>
       </fieldset>
-      <p class="scoring"><strong>Highest average wins.</strong> A direct hit earns 1,000 points, including a 200-point bonus. Misses earn up to 800 points, halving every 1,000 km.</p>
+      <p class="scoring"><strong>Highest average wins.</strong> <span id="teamScoring"></span> Misses earn up to 800 points, halving every 1,000 km.</p>
       <p id="replaceSolo" hidden>Starting a match ends your current solo game.</p>
       <button class="primary" id="startMatch">Start match</button>
     </form>
@@ -330,7 +331,8 @@
     <p>Find every place in a region to turn it <b class="lime">striped lime green</b> and earn a star. In Teams, everyone contributes to the same map. Select a region in the results to see it up close.</p>
     <p>Place names appear when the game ends. Zoom in to see more names. In capital rounds, hover or tap to review a place and its capital clue.</p>
     <p>Larger countries tend to come first. Tap anywhere inside a tiny island’s ring. Zoom in to separate nearby islands. Ivory spots in colored areas are still in play.</p>
-    <p><b class="gold">Scoring</b> works the same in both modes. A direct hit earns 800 points plus a 200-point bonus. A miss earns up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
+    <p><b class="gold">World · Country names</b> awards 900 points for the right country and up to 100 more for aiming near its capital. Earn 1,000 within 25 km, 975 at 100 km or 950 at 250 km. A gold dot shows the capital after a hit.</p>
+    <p>With capital clues or regional maps, any direct hit earns 1,000 points. In all games, misses earn up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
     <p>In <b>Solo</b>, accuracy shows the percentage of possible points earned on guesses so far. The clock starts with your first guess or skip and pauses while this window is open.</p>
     <p>In <b>Teams</b>, set each team’s turn count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. The highest average points per guess wins.</p>
     <button class="primary" data-close>Got it</button>

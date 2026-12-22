@@ -2,9 +2,10 @@
 // ISO codes in alphabetical order, independent of area, language or deal.
 // Version 3 adds four bits for the board and clue type. Keep the original
 // world/name links byte-for-byte stable and always decode them as such.
+// Version 4 is for World country names with variable capital bonuses.
 const quizIds = ['world', 'capitals', 'china', 'china-capitals', 'brazil', 'brazil-capitals',
   'canada', 'canada-capitals', 'australia', 'australia-capitals']
-const resultPrefix = /^#(?:rz?1\.|r[23]\.)/
+const resultPrefix = /^#(?:rz?1\.|r[234]\.)/
 const resultModes = ['solo', 'practice', 'sample', 'alternate', 'grouped']
 
 function checkResult(valid) {
@@ -44,6 +45,8 @@ async function encodeResult(game, time, countries) {
   const teams = game instanceof TeamMatch
   const mode = teams ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
   const quiz = quizIds.indexOf(game.quizId ?? 'world')
+  const capitals = game.capitalScoring
+  checkResult(!capitals || (quiz === 0 && !game.sample))
   if (quiz) put(quiz, 4)
   put(resultModes.indexOf(mode), 3)
   put(Math.min(time, 65535), 16)
@@ -64,7 +67,10 @@ async function encodeResult(game, time, countries) {
       const answer = game.answers[i]
       if (!answer) continue
       put(+answer.correct, 1)
-      if (answer.correct) continue
+      if (answer.correct) {
+        if (capitals) put(answer.km, 15)
+        continue
+      }
       // Retain the precise distance when rounding would change points or
       // the "<1 km" label. Otherwise a whole number of km is sufficient.
       const km = Math.round(answer.km)
@@ -100,15 +106,21 @@ async function encodeResult(game, time, countries) {
     const selected = mode === 'practice' ? subset(ids, new Set(game.countries.map(c => c.id))) : ids
     const played = subset(selected, new Set(game.answers.map(a => a.country.id)))
     const misses = new Map(game.answers.filter(a => !a.correct).map(a => [a.country.id, a.points]))
-    // Solo results only show points. Direct hits always score 1,000.
     for (const id of subset(played, misses)) put(misses.get(id), 10)
+    if (capitals) {
+      // Solo review only needs the bonus, not the click or its distance.
+      const hits = new Map(game.answers.filter(a => a.correct).map(a => [a.country.id, a.bonus]))
+      const full = game.answers.every(a => !a.correct || a.points === MAX_POINTS)
+      put(+full, 1)
+      if (!full) for (const id of played) if (hits.has(id)) put(hits.get(id), 7)
+    }
   }
   const sum = checksum(bytes)
   bytes.push(sum >> 8, sum & 255)
-  return (quiz ? '#r3.' : '#r2.') + resultBase64(bytes)
+  return (capitals ? '#r4.' : quiz ? '#r3.' : '#r2.') + resultBase64(bytes)
 }
 
-function unpackResult(bytes, countries, maps, version3) {
+function unpackResult(bytes, countries, maps, version) {
   const data = bytes.subarray(0, -2)
   checkResult(checksum(data) === bytes.at(-2) * 256 + bytes.at(-1))
   let offset = 0
@@ -120,7 +132,8 @@ function unpackResult(bytes, countries, maps, version3) {
     }
     return value
   }
-  const quiz = version3 ? read(4) : 0
+  const quiz = version === 3 ? read(4) : 0
+  const capitals = version === 4
   checkResult(quiz < quizIds.length)
   if (quiz >= 2) {
     const key = quizIds[quiz].split('-')[0]
@@ -128,7 +141,8 @@ function unpackResult(bytes, countries, maps, version3) {
     countries = maps[key].countries
   }
   const mode = resultModes[read(3)]
-  checkResult(!version3 || (quiz && mode !== 'sample'))
+  checkResult(version !== 3 || quiz)
+  checkResult(version === 2 || mode !== 'sample')
   let time = read(16)
   if (time === 65535) time = read(25)
   checkResult(mode && time <= 31536000)
@@ -144,17 +158,25 @@ function unpackResult(bytes, countries, maps, version3) {
     })
     const total = read(), played = read()
     checkResult(played <= total && total <= pool.length)
+    const capitalDistances = capitals ? new Map() : null
     const turns = Array.from({length: total}, (_, i) => {
       const id = pool[read()]?.id
       const team = read(Math.ceil(Math.log2(count)))
       if (i >= played) return [id, -1, team]
-      if (read(1)) return [id, null, team]
+      if (read(1)) {
+        if (capitals) {
+          const km = read(15)
+          checkResult(km <= 20016)
+          capitalDistances.set(id, km)
+        }
+        return [id, null, team]
+      }
       let km = read(15)
       if (km === 32767) km = new DataView(Uint8Array.from({length: 8}, () => read()).buffer).getFloat64(0)
       checkResult(km >= 0)
       return [id, km, team]
     })
-    game = restoreTurns(mode, names, turns, countries)
+    game = restoreTurns(mode, names, turns, countries, capitalDistances)
   } else {
     function subset(items) {
       const count = read()
@@ -176,18 +198,23 @@ function unpackResult(bytes, countries, maps, version3) {
     const selected = mode === 'practice' ? subset(pool) : pool
     checkResult(selected.length)
     const played = new Set(subset(selected))
-    const misses = new Set(subset([...played]))
+    const misses = new Map(subset([...played]).map(country => [country, read(10)]))
+    const full = capitals && read(1)
     game = new Round(selected)
+    game.capitalScoring = capitals
     game.practice = mode === 'practice'
     game.sample = mode === 'sample'
     game.queue = [...played, ...selected.filter(c => !played.has(c))]
     for (const country of played) {
-      if (!misses.has(country)) game.answer(true)
-      else {
-        const points = read(10)
+      if (misses.has(country)) {
+        const points = misses.get(country)
         checkResult(points <= distancePoints(0))
         game.record({country, correct: false, points, km: null})
-      }
+      } else if (capitals) {
+        const bonus = full ? MAX_POINTS - COUNTRY_POINTS : read(7)
+        checkResult(bonus <= MAX_POINTS - COUNTRY_POINTS)
+        game.record({country, correct: true, points: COUNTRY_POINTS + bonus, bonus, km: null})
+      } else game.answer(true)
     }
   }
   const padding = data.length * 8 - offset
@@ -202,9 +229,9 @@ async function decodeResult(hash, countries, maps) {
   checkResult(/^[A-Za-z0-9_-]+$/.test(encoded))
   const raw = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'))
   let bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
-  if (hash.startsWith('#r2.') || hash.startsWith('#r3.')) {
+  if (/^#r[234]\./.test(hash)) {
     checkResult(resultBase64(bytes) === encoded)
-    return unpackResult(bytes, countries, maps, hash.startsWith('#r3.'))
+    return unpackResult(bytes, countries, maps, Number(hash[2]))
   }
   // Earlier links used JSON with optional deflate compression.
   if (hash.startsWith('#rz')) {
@@ -229,7 +256,7 @@ async function decodeResult(hash, countries, maps) {
 }
 
 // A hit is null, a miss has a distance (even zero) and -1 means unplayed.
-function restoreTurns(mode, names, data, countries) {
+function restoreTurns(mode, names, data, countries, capitalDistances) {
   const check = checkResult
   const teams = mode === 'alternate' || mode === 'grouped'
   check(Array.isArray(data) && data.length && data.length <= countries.length)
@@ -261,15 +288,16 @@ function restoreTurns(mode, names, data, countries) {
   })
   const selected = turns.map(t => t.country)
   const game = teams ? new TeamMatch(countries, roster, {turnOrder: mode}) : new Round(selected)
+  game.capitalScoring = !!capitalDistances
   if (teams) game.turns = turns
   else {
     game.queue = selected.slice()
     game.practice = mode === 'practice'
     game.sample = mode === 'sample'
   }
-  for (const [, km] of rows) {
+  for (const [id, km] of rows) {
     if (km === -1) break
-    game.answer(km === null, km)
+    game.answer(km === null, km ?? capitalDistances?.get(id))
     if (teams) game.advance()
   }
   return game

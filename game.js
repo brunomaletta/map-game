@@ -10,17 +10,30 @@ function deal(countries, random = Math.random) {
 
 const MAX_POINTS = 1000
 const HIT_BONUS = 200
+const COUNTRY_POINTS = 900
+const CAPITAL_RADIUS = 25
 
 function distancePoints(km) {
   return Math.round((MAX_POINTS - HIT_BONUS) * 2 ** (-km / 1000))
 }
 
-function scoreGuess(country, correct, km = Infinity) {
-  return {
-    country, correct,
-    km: correct ? 0 : km,
-    points: correct ? MAX_POINTS : distancePoints(km)
+// Give the whole city some room. Beyond that radius, another 225 km
+// halves the bonus. A smooth tail still rewards closer long-range hits.
+function capitalBonus(km) {
+  const excess = Math.max(0, km - CAPITAL_RADIUS)
+  return Math.floor((MAX_POINTS - COUNTRY_POINTS) * 225 / (225 + excess))
+}
+
+function scoreGuess(country, correct, km, capitalScoring) {
+  if (!correct) {
+    km ??= Infinity
+    return {country, correct, km, points: distancePoints(km)}
   }
+  if (!capitalScoring) return {country, correct, km: 0, points: MAX_POINTS}
+  // Use the same whole kilometres on the scoreboard and in shared matches.
+  const distance = Math.round(km ?? 0)
+  const bonus = capitalBonus(distance)
+  return {country, correct, km: distance, bonus, points: COUNTRY_POINTS + bonus}
 }
 
 // A team or a practice round may only have a few countries in a region.
@@ -67,7 +80,7 @@ class Round {
   }
 
   answer(correct, km) {
-    return this.record(scoreGuess(this.target, correct, km))
+    return this.record(scoreGuess(this.target, correct, km, this.capitalScoring))
   }
 
   record(answer) {
@@ -165,7 +178,7 @@ class TeamMatch {
   answer(correct, km) {
     if (this.result) return
     const team = this.current
-    const answer = scoreGuess(this.target, correct, km)
+    const answer = scoreGuess(this.target, correct, km, this.capitalScoring)
     answer.team = team.index
     team.played++
     if (correct) team.hits++
@@ -189,4 +202,6 @@ function formatTime(seconds) {
     .map(n => String(n).padStart(2, '0')).join(':')
 }
 
-if (typeof module !== 'undefined') module.exports = { deal, Round, formatTime, TeamMatch, distancePoints, regionStats }
+if (typeof module !== 'undefined') module.exports = {
+  deal, Round, formatTime, TeamMatch, distancePoints, regionStats, capitalBonus, COUNTRY_POINTS, MAX_POINTS
+}

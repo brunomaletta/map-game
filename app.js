@@ -1,5 +1,8 @@
 const $ = selector => document.querySelector(selector)
-for (const country of world.countries) country.capital = capitals[country.id]
+for (const country of world.countries) {
+  country.capital = capitals[country.id]
+  country.capitalLocation = capitalLocations[country.id]
+}
 
 const boards = {
   world: {name: 'World', question: 'Which country?', singular: 'country', plural: 'countries', example: ['Ottawa','Canada']},
@@ -42,9 +45,14 @@ function initMapPicker() {
     const mode = choice()
     const [city, place] = mode.example
     $('#nameOption').textContent = mode.singular[0].toUpperCase() + mode.singular.slice(1) + ' name'
-    $('#clueExample').textContent = mode.capital
-      ? 'See “' + city + '” and click anywhere in ' + place + '.' + (mode.key === 'world' ? ' Flags are hidden.' : '')
-      : 'Find ' + place + ' on the map when its name appears. Borders appear as you play.'
+    const example = $('#clueExample')
+    if (mode.id === 'world') {
+      example.textContent = 'Find the country for 900 points. Aim near its capital for up to 100 more.'
+    } else if (mode.capital) {
+      example.textContent = 'See “' + city + '” and click anywhere in ' + place + '.' + (mode.key === 'world' ? ' Flags are hidden.' : '')
+    } else {
+      example.textContent = 'Find ' + place + ' on the map when its name appears. Borders appear as you play.'
+    }
   }
   let previewsReady = false
   $('#chooseMap').onclick = () => {
@@ -132,11 +140,20 @@ function updateStats() {
 }
 
 function distanceLabel(answer) {
+  if (answer.bonus != null) return pointsFormat.format(answer.km) + ' km'
   if (answer.correct) return 'Direct hit'
   return (answer.km < 1 ? '<1' : pointsFormat.format(Math.round(answer.km))) + ' km away'
 }
 
 function showPoints(answer) {
+  if (answer.bonus != null) {
+    const city = distanceLabel(answer) + ' from ' + answer.country.capital
+    const total = element('strong', 'green', pointsFormat.format(answer.points) + ' pts')
+    const bonus = element('strong', 'gold', '+' + answer.bonus + ' bonus')
+    $('#turnPoints').replaceChildren(element('div', 'capital-distance', city), COUNTRY_POINTS + ' ', bonus, ' = ', total)
+    $('#turnPoints').hidden = false
+    return
+  }
   const value = element('strong', answer.correct ? 'green' : 'gold', '+' + pointsFormat.format(answer.points) + ' pts')
   const detail = answer.correct ? HIT_BONUS + ' bonus included' : distanceLabel(answer)
   $('#turnPoints').replaceChildren(value, ' · ' + detail)
@@ -258,7 +275,7 @@ function next() {
   promptCard.className = 'prompt'
   if (!round.target) return finish()
   $('#turnPoints').hidden = true
-  const instruction = quiz.capital ? quiz.question :
+  const instruction = round.capitalScoring ? 'Aim for the capital' : quiz.capital ? quiz.question :
     quiz.data.home ? 'Find on the map' : 'Find on the globe'
   if (round instanceof TeamMatch) {
     renderTeams()
@@ -301,6 +318,7 @@ function begin(game, sharedTime, mode = quiz) {
   const shared = sharedTime !== undefined
   quiz = mode
   game.quizId = mode.id
+  if (!shared) game.capitalScoring = mode.id === 'world' && !game.sample
   if (!shared && (round || !['#teams','#preview'].includes(location.hash))) {
     const hash = quiz.id === 'world' ? '' : '#' + quiz.id
     if (location.hash !== hash) history.replaceState(null, '', location.href.split('#')[0] + hash)
@@ -314,7 +332,7 @@ function begin(game, sharedTime, mode = quiz) {
   $('#map').setAttribute('aria-label', quiz.label + '. Click the matching area. Use plus and minus to zoom, arrow keys to move, or Home to reset the view.')
   document.title = 'Borderless · ' + quiz.label
   map.clearFeedback()
-  map.capitalClues = quiz.capital
+  map.capitalClues = quiz.capital || game.capitalScoring
   if (map.data !== quiz.data) {
     map.setData(quiz.data)
     map.resize()
@@ -358,16 +376,20 @@ function begin(game, sharedTime, mode = quiz) {
 function guess(point) {
   if (feedbackTimer || round.result || ended || $('dialog[open]') || !map.canGuess(point)) return
   const country = round.target
-  const correct = map.hit(country, point)
+  const hit = map.hit(country, point)
+  const correct = !!hit
+  const location = hit || map.projection.invert(point)
   const teams = round instanceof TeamMatch
-  const nearest = correct ? null : map.distanceTo(country, point)
+  const nearest = correct ? null : map.distanceTo(country, location)
+  const km = correct && round.capitalScoring
+    ? EARTH_RADIUS_KM * geo.geoDistance(location, country.capitalLocation) : nearest?.km
   started = true
-  const answer = round.answer(correct, nearest?.km)
+  const answer = round.answer(correct, km)
   if (correct) checkPerfect(country)
   syncClock()
   updateStats()
   showPoints(answer)
-  map.reveal(country, correct, point, nearest)
+  map.reveal(answer, location, nearest)
   if (quiz.capital && country.capital !== country.name) {
     const label = answerLabel(country, true)
     $('#country').textContent = label.name
@@ -379,7 +401,8 @@ function guess(point) {
   else {
     $('#instruction').textContent = correct ? 'Direct hit!' : 'Missed'
     skipButton.disabled = true
-    feedbackTimer = setTimeout(next, correct ? (quiz.capital ? 1500 : 800) : 2100)
+    const delay = round.capitalScoring ? 1600 : quiz.capital ? 1500 : 800
+    feedbackTimer = setTimeout(next, correct ? delay : 2100)
   }
   chime(correct ? [523, 784] : [294, 220])
 }
@@ -437,6 +460,12 @@ function finish() {
   $('#foundLabel').textContent = quiz.plural + ' found'
   $('#finalPoints').textContent = $('#points').textContent + ' / ' + $('#maxPoints').textContent
   $('#finalAccuracy').textContent = $('#accuracy').textContent
+  $('#capitalSummary').hidden = !round.capitalScoring || !round.found
+  if (!$('#capitalSummary').hidden) {
+    const bonus = round.answers.reduce((sum, a) => sum + (a.bonus ?? 0), 0)
+    const close = round.answers.filter(a => a.points === MAX_POINTS).length
+    $('#capitalSummary').textContent = '★ ' + pointsFormat.format(bonus) + ' capital bonus pts · ' + close + ' within ' + CAPITAL_RADIUS + ' km'
+  }
   $('#detail').textContent = (quiz.capital ? 'Capital clues · ' : '') + missed.length + ' missed · ' +
     (remaining ? remaining + ' unplayed · ' : '') + duration
   $('#best').hidden = true
@@ -445,7 +474,8 @@ function finish() {
     try {
       const key = quiz.id === 'world' ? round.total : quiz.id
       const found = saveBest('borderless.best.' + key, round.found, seconds())
-      const points = saveBest('borderless.best.points.' + key, round.points, seconds())
+      const pointsKey = round.capitalScoring ? 'world-capital-bonus' : key
+      const points = saveBest('borderless.best.points.' + pointsKey, round.points, seconds())
       $('#bestFound').textContent = found.score + ' / ' + round.total + ' in ' + formatTime(found.time)
       $('#bestPoints').textContent = pointsFormat.format(points.score) + ' in ' + formatTime(points.time)
       $('#best').hidden = false
@@ -521,8 +551,9 @@ function previewResults() {
     IR: 820, JP: 332, NP: 201, SY: 59, KH: 620, AM: 192, MY: 84, PH: 87, MX: 230,
     CU: 408, BD: 746, GD: 62, BS: 1150, NZ: 601, TV: 2800, FJ: 460, SB: 900
   }
-  begin(new Round(world.countries), undefined, quizFor('world'))
-  round.sample = true
+  const sample = new Round(world.countries)
+  sample.sample = true
+  begin(sample, undefined, quizFor('world'))
   elapsed = (18 * 60 + 42) * 1000
   while (round.target) {
     const km = misses[round.target.id]

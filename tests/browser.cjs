@@ -255,12 +255,13 @@ async function check(browser) {
   const newCaledonia = [165.6, -21.5]
   await view(newCaledonia, 12)
   await prompt('FR')
+  assert.equal(await page.textContent('#instruction'), 'Aim for the capital')
   await click(newCaledonia)
-  assert.match(await page.textContent('#turnPoints'), /1,000 pts · 200 bonus included/)
+  assert.match(await page.textContent('#turnPoints'), /km from Paris.*900 \+1 bonus = 901 pts/)
   await ready()
   assert.equal(await page.textContent('#found'), '1')
-  assert.equal(await page.textContent('#points'), '1,000')
-  assert.equal(await page.textContent('#accuracy'), '100.0%')
+  assert.equal(await page.textContent('#points'), '901')
+  assert.equal(await page.textContent('#accuracy'), '90.1%')
   await view(newCaledonia)
   assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
   await view([13, 18])
@@ -277,8 +278,8 @@ async function check(browser) {
   assert.equal(await page.evaluate(() => round.answers.length), 2)
   const miss = await page.evaluate(() => round.answers.at(-1))
   assert.equal(miss.points, Math.round(800 * 2 ** (-miss.km / 1000)))
-  assert.equal(await page.textContent('#points'), (1000 + miss.points).toLocaleString('en-US'))
-  assert.equal(await page.textContent('#accuracy'), ((1000 + miss.points) / 20).toFixed(1) + '%')
+  assert.equal(await page.textContent('#points'), (901 + miss.points).toLocaleString('en-US'))
+  assert.equal(await page.textContent('#accuracy'), ((901 + miss.points) / 20).toFixed(1) + '%')
   const borders = await page.evaluate(() => {
     const edges = ids => map.level.borders(new Set(ids)).flatMap(p => p.geometry.coordinates)
     return [edges(['ES']).length, edges(['ES','FR']).length > 0, edges(['FR','BR']).length > 0]
@@ -387,12 +388,13 @@ async function check(browser) {
 
   // A legacy country record survives a higher-scoring round with fewer hits.
   const records = await page.evaluate(() => {
-    if (localStorage.getItem('borderless.best.points.196')) throw new Error('Saved a partial round')
+    if (localStorage.getItem('borderless.best.points.world-capital-bonus')) throw new Error('Saved a partial round')
+    localStorage.setItem('borderless.best.points.196', JSON.stringify({score: 196000, time: 330}))
     localStorage.setItem('borderless.best.196', JSON.stringify({score: 110, time: 320}))
     function complete(hits, km, time) {
       start(world.countries)
       elapsed = time * 1000
-      for (let i = 0; i < round.total; i++) round.answer(i < hits, km)
+      for (let i = 0; i < round.total; i++) round.answer(i < hits, i < hits ? 0 : km)
       updateStats()
       finish()
       return [$('#bestFound').textContent, $('#bestPoints').textContent]
@@ -417,12 +419,25 @@ async function check(browser) {
     for (let i = 0; i < world.countries.length; i++) {
       const target = round.target
       if ($('#flag').src !== flags[target.id]) throw new Error('Wrong flag for ' + target.name)
+      // Confirm both the usual center and a full-score spot within
+      // 25 km. A few city centers lie just beyond a simplified coast.
       map.center = target.focus
       map.orient()
       map.draw()
+      if (!map.hit(target, map.origin)) failures.push(target.id + ' center')
+      map.center = target.capitalLocation
+      map.orient()
+      map.draw()
+      const [x,y] = map.origin
+      const spots = [map.origin]
+      for (const km of [1, 3, 10, 18]) {
+        const d = km * map.radius / 6371
+        spots.push([x+d,y],[x-d,y],[x,y+d],[x,y-d])
+      }
+      const spot = spots.find(p => map.canGuess(p) && map.hit(target,p))
       const count = round.answers.length
-      guess(map.origin)
-      if (round.answers.length === count || !round.answers.at(-1).correct) {
+      if (spot) guess(spot)
+      if (round.answers.length === count || round.answers.at(-1).bonus !== 100) {
         failures.push(target.id)
         if (round.answers.length === count) round.answer(false)
       }
@@ -433,6 +448,7 @@ async function check(browser) {
   assert.deepEqual(result.failures, [])
   assert.equal(result.score, '196 / 196')
   assert.equal(await page.textContent('#finalPoints'), '196,000 / 196,000')
+  assert.match(await page.textContent('#capitalSummary'), /19,600 capital bonus pts · 196 within 25 km/)
   assert.equal(await page.textContent('#finalAccuracy'), '100.0%')
   assert.match(result.history, /196 \/ 196/)
   assert.match(result.history, /196,000/)
@@ -451,7 +467,7 @@ async function check(browser) {
     return [x, y + map.canvas.getBoundingClientRect().top]
   })
   await page.mouse.move(...pos)
-  assert.equal(await page.textContent('#marker'), 'Nicaragua')
+  assert.equal(await page.textContent('#marker'), 'Nicaragua · Managua')
   assert.ok(await page.isVisible('#marker'))
   await page.locator('#regionResults .region-row').filter({ hasText: 'Caribbean' }).click()
   await page.waitForFunction(() => !map.flight && !map.request && map.zoom === 4)
@@ -502,7 +518,7 @@ async function check(browser) {
     return [x, y + map.canvas.getBoundingClientRect().top]
   })
   await phone.touchscreen.tap(...island)
-  assert.equal(await phone.textContent('#marker'), 'Jamaica')
+  assert.equal(await phone.textContent('#marker'), 'Jamaica · Kingston')
   assert.deepEqual(errors, [])
   console.log('Passed touch controls. No page errors or external requests')
 }
