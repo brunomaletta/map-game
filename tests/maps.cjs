@@ -127,6 +127,25 @@ async function check(browser, mobile) {
     assert.equal(await guest.textContent('#score'), count + ' / ' + count)
     await guest.click('#restart')
     assert.equal(await guest.textContent('#country'), await guest.evaluate(() => round.target.capital))
+    // Open a place-name result while another board's results are still
+    // on screen. Labels and the city pin must use the final canvas size.
+    await guest.evaluate(key => {
+      const mode = quizFor(key)
+      begin(new Round(world.countries), 0, quizFor('world'))
+      begin(new Round(mode.countries), 0, mode)
+    }, key)
+    await guest.waitForFunction(() => map.reviewShapes && !map.request && !map.flight)
+    const [x, y] = await guest.evaluate(city => {
+      const target = quiz.countries.find(c => c.capital === city)
+      const label = map.labels.find(l => l.country === target)
+      const [x,y] = label ? [label.x,label.y] : map.project(target.focus)
+      return [x, y + map.canvas.getBoundingClientRect().top]
+    }, city)
+    if (mobile) await guest.touchscreen.tap(x,y)
+    else await guest.mouse.move(x,y)
+    assert.equal(await guest.evaluate(() => $('#marker .review-capital')?.firstChild.textContent), city)
+    assert.ok(await guest.isVisible('#capitalPin'))
+    if (key === 'china') assert.equal(await guest.textContent('.review-capital .mandarin'), '成都 Chéngdū')
     await guest.close()
     await click('#restart')
   }

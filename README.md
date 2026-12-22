@@ -57,18 +57,19 @@ Finish a full map to record personal bests for places found and points scored in
 
 Find every place in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared map. Regional maps have their own scoring groups. There are seven in China, five in Brazil, four in Canada and two in Australia.
 
-The 196 countries form 16 scoring regions. Expand Africa and Asia to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
+The 196 countries form 19 scoring regions. Expand Africa, Asia or Europe in the results to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
 
 | Group | Regions and country counts |
 | --- | --- |
 | Africa (54) | North Africa (6), West Africa (16), Central Africa (9), East Africa (18), Southern Africa (5) |
 | Asia (48) | West Asia (19), Central Asia (5), East Asia (5), South Asia (8), Southeast Asia (11) |
 | Americas (35) | North America (3), Central America (7), Caribbean (13), South America (12) |
-| Europe and Oceania (59) | Europe (45), Oceania (14) |
+| Europe (45) | Northern Europe (10), Western Europe (9), Eastern Europe (10), Southern Europe (16) |
+| Oceania (14) | Oceania (14) |
 
-The game uses Natural Earth’s subregions for Africa and Asia, with Iran grouped in West Asia. Canada, Mexico and the US form North America. Central America runs from Belize and Guatemala through Panama.
+The game uses Natural Earth’s subregions for Africa, Asia and Europe, with Iran grouped in West Asia. The UK, Ireland and the Baltic states count toward Northern Europe. Russia and Poland count toward Eastern Europe. Canada, Mexico and the US form North America. Central America runs from Belize and Guatemala through Panama.
 
-After the game, select a region to turn the globe to it. Country names appear as space allows. Zoom in, hover or tap to identify smaller countries. The results show direct hits out of the countries assigned, points and accuracy on completed guesses. The bars show hits, misses and unplayed countries. In Teams, expand a team to see its own regional breakdown.
+After the game, select a region to turn the globe to it. Place names appear as space allows. On every board, hover over a place or tap its label to see its capital. A gold dot marks the city when it’s in view. The results show direct hits out of the countries assigned, points and accuracy on completed guesses. The bars show hits, misses and unplayed countries. In Teams, expand a team to see its own regional breakdown.
 
 ## Sharing a result
 

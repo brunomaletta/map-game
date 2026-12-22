@@ -204,6 +204,7 @@ class Globe {
     if (!onGuess) return
     this.onGuess = onGuess
     this.marker = document.querySelector('#marker')
+    this.capitalPin = document.querySelector('#capitalPin')
     this.errorMark = document.querySelector('#errorMark')
     this.reset()
     addPaperTexture()
@@ -470,7 +471,7 @@ class Globe {
 
   draw() {
     const moving = Boolean(this.settle || this.flight)
-    if (this.review) this.marker.hidden = true
+    if (this.review) this.hideInspection()
     this.canvas.classList.toggle('moving', moving)
     this.paint(moving)
     this.labels = []
@@ -594,9 +595,9 @@ class Globe {
     ctx.strokeStyle = '#092838e6'
     ctx.lineWidth = 3.2
     const r = this.radius
-    for (const country of this.data.countries) {
-      const point = this.project(country.focus)
-      if (!this.onScreen(point)) continue
+    const centers = this.data.countries.map(country => ({country, point: this.project(country.focus)}))
+      .filter(({point}) => this.onScreen(point))
+    for (const {country, point} of centers) {
       const [x, y] = point
       const distance = Math.hypot(x - this.origin[0], y - this.origin[1])
       if (distance > r * .947) continue
@@ -616,15 +617,23 @@ class Globe {
       const spot = options.find(([cx, cy]) => {
         if (cx - half < 4 || cx + half > this.w - 4 || cy < 10 || cy > 2 * this.origin[1] - 10) return false
         if (cx + half > controls.offsetLeft - 6 && cy > controls.offsetTop - 12) return false
+        // A displaced label shouldn't intercept taps at a neighbor's center.
+        if ((cx !== x || cy !== y) && centers.some(other => other.country !== country &&
+            Math.abs(other.point[0] - cx) < half + 3 && Math.abs(other.point[1] - cy) < font / 2 + 3)) return false
         return !this.labels.some(l => Math.abs(l.x - cx) < l.half + half + 8 && Math.abs(l.y - cy) < font + 6)
       })
       if (!spot) continue
       const [cx, cy] = spot
-      this.labels.push({ x: cx, y: cy, half, country })
+      this.labels.push({ x: cx, y: cy, half, height: font, country })
       ctx.strokeText(country.name, cx, cy)
       ctx.fillText(country.name, cx, cy)
     }
     ctx.restore()
+  }
+
+  hideInspection() {
+    this.inspected = null
+    this.marker.hidden = this.capitalPin.hidden = true
   }
 
   // Reuse answered paths. On an early finish, build the remaining paths
@@ -634,10 +643,12 @@ class Globe {
     const ctx = this.ctx
     ctx.save()
     ctx.resetTransform()
-    const country = this.islandAt(point) || this.data.countries.findLast(c => {
+    // A small island's label can be beside it, over open water.
+    const label = this.labels.find(l => Math.abs(point[0] - l.x) <= l.half && Math.abs(point[1] - l.y) <= l.height / 2)
+    const country = label?.country || this.islandAt(point) || this.data.countries.findLast(c => {
       const pieces = this.level.countries.get(c.id)
-      if (!pieces) return false
       if (!this.reviewShapes.has(c.id)) {
+        if (!pieces && !this.openDots.has(c.id)) return false
         const dot = this.openDots.get(c.id) || this.played.get(c.id)?.dot || new Path2D()
         this.reviewShapes.set(c.id, { shape: this.path(pieces), dot })
       }
@@ -645,14 +656,25 @@ class Globe {
       return ctx.isPointInPath(dot, ...point) || ctx.isPointInPath(shape, ...point, 'evenodd')
     })
     ctx.restore()
-    this.marker.hidden = !country
-    if (!country) return
-    const paired = this.capitalClues && country.name !== country.capital
-    this.marker.textContent = paired ? country.name + ' · ' + country.capital : country.name
-    if (country.chinese) {
-      appendMandarin(this.marker, paired ? country.chinese + ' · ' + country.capitalChinese : country.chinese)
+    if (!country) return this.hideInspection()
+    // Keep the tooltip near the pointer even if the capital is offscreen.
+    // The map only moves on a drag or an explicit region selection.
+    if (this.inspected !== country) {
+      this.inspected = country
+      this.marker.className = 'inspection'
+      this.marker.hidden = false
+      this.marker.textContent = country.name
+      appendMandarin(this.marker, country.chinese)
+      const city = element('span', 'review-capital', country.capital)
+      if (country.capital !== country.name) appendMandarin(city, country.capitalChinese)
+      this.marker.append(city)
+      const pin = this.project(country.capitalLocation)
+      this.capitalPin.hidden = !this.onScreen(pin)
+      if (!this.capitalPin.hidden) {
+        this.capitalPin.style.left = pin[0] + 'px'
+        this.capitalPin.style.top = pin[1] + 'px'
+      }
     }
-    this.marker.className = 'inspection'
     this.placeMarker(...point)
   }
 
@@ -784,7 +806,10 @@ class Globe {
     marker.style.left = left + 'px'
     marker.style.top = y + 'px'
     marker.style.setProperty('--arrow', (half + x - left) + 'px')
-    marker.classList.toggle('below', y < marker.offsetHeight + 20)
+    const height = marker.offsetHeight + 20
+    const coversPin = !this.capitalPin.hidden && Math.abs(this.capitalPin.offsetLeft - left) < half + 6 &&
+      this.capitalPin.offsetTop < y - 8 && this.capitalPin.offsetTop > y - height
+    marker.classList.toggle('below', y < height || (coversPin && y + height < this.h))
   }
 
   clearFeedback() {
@@ -827,7 +852,7 @@ class Globe {
     }
     let tap
     canvas.onpointerleave = e => {
-      if (this.review && e.pointerType === 'mouse') this.marker.hidden = true
+      if (this.review && e.pointerType === 'mouse') this.hideInspection()
     }
     canvas.onpointerdown = e => {
       if (e.button !== 0) return

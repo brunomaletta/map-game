@@ -1,7 +1,9 @@
 const $ = selector => document.querySelector(selector)
-for (const country of world.countries) {
-  country.capital = capitals[country.id]
-  country.capitalLocation = capitalLocations[country.id]
+for (const board of [world, ...Object.values(regionalMaps)]) {
+  for (const country of board.countries) {
+    country.capital ??= capitals[country.id]
+    country.capitalLocation = capitalLocations[country.id]
+  }
 }
 
 const boards = {
@@ -175,6 +177,8 @@ const regionViews = {
   'Central Africa': [[19, 1], 2.15], 'East Africa': [[43, -7], 1.7], 'Southern Africa': [[23, -25], 3.4],
   'West Asia': [[44, 28], 2.25], 'Central Asia': [[67, 44], 2.5], 'East Asia': [[110, 37], 1.6],
   'South Asia': [[77, 19], 2.25], 'Southeast Asia': [[115, 7], 1.85],
+  'Northern Europe': [[6, 60], 3.1], 'Eastern Europe': [[28, 52], 2.9],
+  'Southern Europe': [[9, 41], 3.5], 'Western Europe': [[6, 48], 5.1],
   'North America': [[-103, 47], 1], 'Central America': [[-85, 13], 5.8],
   Caribbean: [[-73, 17], 4], Oceania: [[155, -22], 1], 'South America': [[-60, -19], 1.15]
 }
@@ -230,7 +234,8 @@ function showRegions(container, selected, answers, label = 'Regions') {
     }
     return row
   }
-  for (const continent of ['Africa', 'Asia']) {
+  const continents = ['Africa', 'Asia', 'Europe']
+  for (const continent of continents) {
     const children = groups.filter(g => g.name.endsWith(' ' + continent))
     if (!children.length) continue
     if (children.length === 1) {
@@ -248,7 +253,7 @@ function showRegions(container, selected, answers, label = 'Regions') {
     }, children), section)
   }
   for (const group of groups) {
-    if (!/ (Africa|Asia)$/.test(group.name)) container.append(regionRow(group))
+    if (!continents.some(continent => group.name.endsWith(' ' + continent))) container.append(regionRow(group))
   }
   return perfect
 }
@@ -332,7 +337,6 @@ function begin(game, sharedTime, mode = quiz) {
   $('#map').setAttribute('aria-label', quiz.label + '. Click the matching area. Use plus and minus to zoom, arrow keys to move, or Home to reset the view.')
   document.title = 'Borderless · ' + quiz.label
   map.clearFeedback()
-  map.capitalClues = quiz.capital || game.capitalScoring
   if (map.data !== quiz.data) {
     map.setData(quiz.data)
     map.resize()
@@ -340,7 +344,7 @@ function begin(game, sharedTime, mode = quiz) {
   $('#award').hidden = true
   map.perfect.clear()
   map.review = false
-  map.marker.hidden = true
+  map.hideInspection()
   ended = started = false
   runningSince = null
   elapsed = (sharedTime ?? 0) * 1000
@@ -490,6 +494,9 @@ function finish() {
   const perfect = showRegions($('#regionResults'), round.countries, round.answers)
   map.perfect = new Set(perfect.map(group => group.name))
   $('#results').show()
+  // Switching directly between results can close and reopen this panel
+  // within one frame. ResizeObserver then sees no change in canvas size.
+  if (map.w !== map.canvas.clientWidth || map.h !== map.canvas.clientHeight) map.resize()
   if (perfect.length && !quiz.data.home) map.flyTo(...regionViews[perfect[0].name])
 }
 

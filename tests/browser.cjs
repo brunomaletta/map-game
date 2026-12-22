@@ -452,11 +452,11 @@ async function check(browser) {
   assert.equal(await page.textContent('#finalAccuracy'), '100.0%')
   assert.match(result.history, /196 \/ 196/)
   assert.match(result.history, /196,000/)
-  assert.equal(await page.locator('#regionResults .perfect').count(), 16)
-  assert.equal(await page.evaluate(() => map.perfect.size), 16)
+  assert.equal(await page.locator('#regionResults .perfect').count(), 19)
+  assert.equal(await page.evaluate(() => map.perfect.size), 19)
   await page.locator('#regionResults [aria-expanded]').first().click()
   assert.equal(await page.locator('#regionResults .subregions .region-row:visible').count(), 5)
-  await page.locator('#regionResults [aria-expanded]').last().click()
+  await page.locator('#regionResults [aria-expanded]').filter({hasText: 'Asia'}).click()
   await page.locator('#regionResults .region-row').filter({hasText: 'West Asia'}).click()
   await page.waitForFunction(() => !map.flight && map.center[0] === 44)
   await page.locator('#regionResults .region-row').filter({ hasText: 'Central America' }).click()
@@ -467,7 +467,7 @@ async function check(browser) {
     return [x, y + map.canvas.getBoundingClientRect().top]
   })
   await page.mouse.move(...pos)
-  assert.equal(await page.textContent('#marker'), 'Nicaragua · Managua')
+  assert.equal(await page.textContent('#marker .review-capital'), 'Managua')
   assert.ok(await page.isVisible('#marker'))
   await page.locator('#regionResults .region-row').filter({ hasText: 'Caribbean' }).click()
   await page.waitForFunction(() => !map.flight && !map.request && map.zoom === 4)
@@ -518,7 +518,7 @@ async function check(browser) {
     return [x, y + map.canvas.getBoundingClientRect().top]
   })
   await phone.touchscreen.tap(...island)
-  assert.equal(await phone.textContent('#marker'), 'Jamaica · Kingston')
+  assert.equal(await phone.textContent('#marker .review-capital'), 'Kingston')
   assert.deepEqual(errors, [])
   console.log('Passed touch controls. No page errors or external requests')
 }

@@ -31,6 +31,8 @@ REGIONS = {
     "Southern Africa": "Southern Africa", "Western Asia": "West Asia",
     "Central Asia": "Central Asia", "Eastern Asia": "East Asia",
     "Southern Asia": "South Asia", "South-Eastern Asia": "Southeast Asia",
+    "Northern Europe": "Northern Europe", "Eastern Europe": "Eastern Europe",
+    "Southern Europe": "Southern Europe", "Western Europe": "Western Europe",
 }
 ELLIPSOID = Geod(ellps="WGS84")
 
@@ -99,7 +101,7 @@ def main(archive):
         main_part = max(geo.get_parts(shapes[code]), key=lambda p: p.area)
         circle = geo.maximum_inscribed_circle(main_part, tolerance=.0001)
         focus = circle.coords[0]
-        # Use the subregions for Africa and Asia, including island nations.
+        # Use the subregions for Africa, Asia and Europe, including island nations.
         # The game's Middle East group includes Iran.
         region = "West Asia" if iso == "IR" else REGIONS.get(row.SUBREGION, row.CONTINENT)
         # Keep Mexico with Canada and the US. The isthmus and the Caribbean

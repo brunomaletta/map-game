@@ -241,6 +241,21 @@ h2 { font-size: 36px; font-weight: 750; line-height: 1.05; letter-spacing: -.8px
 }
 #marker.below { transform: translate(-50%, 15px); }
 #marker.below::after { bottom: 100%; transform: translateX(-50%) rotate(180deg); }
+#capitalPin {
+  position: absolute;
+  pointer-events: none;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid var(--navy);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px #fff9eeaa, 0 2px 6px #0005;
+}
+#marker.inspection { line-height: 1.25; }
+.review-capital { display: block; margin-top: 3px; color: var(--gold); font-size: 15px; }
+.review-capital::before { content: '★ '; }
+.inspection .mandarin { font-size: 14px; margin-top: 1px; }
 #errorMark {
   transform: translate(-50%, -50%);
   width: 25px;

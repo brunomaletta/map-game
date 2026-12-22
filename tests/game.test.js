@@ -14,12 +14,15 @@ const ids = cards => Array.from(cards, c => c.id)
 
 test('world and China capital clues cover each target exactly once', () => {
   assert.deepEqual(Object.keys(capitals).sort(), ids(countries).sort())
-  assert.deepEqual(Object.keys(capitalLocations).sort(), ids(countries).sort())
+  const all = [...countries, ...Object.values(maps).flatMap(board => board.countries)]
+  assert.deepEqual(Object.keys(capitalLocations).sort(), ids(all).sort())
   for (const [lon,lat] of Object.values(capitalLocations)) {
     assert.ok(Math.abs(lon) <= 180 && Math.abs(lat) <= 90)
   }
   assert.ok(Math.abs(capitalLocations.BR[0] + 47.92) < .05 && Math.abs(capitalLocations.BR[1] + 15.78) < .05)
   assert.ok(Math.abs(capitalLocations.ZA[1] + 25.70) < .05)
+  assert.ok(Math.abs(capitalLocations['BR-TO'][1] + 10.24) < .05)
+  assert.ok(Math.abs(capitalLocations['CN-SN'][0] - 108.89) < .05)
   assert.equal(new Set(Object.values(capitals)).size, 196)
   assert.equal(capitals.CA, 'Ottawa')
   assert.equal(capitals.GQ, 'Ciudad de la Paz')
@@ -144,18 +147,23 @@ test('area determines the order when the random offsets are equal', () => {
   assert.equal(reversed[0].id, 'VA')
 })
 
-test('all prompts belong to one of sixteen regions', () => {
+test('all prompts belong to one of nineteen regions', () => {
   const groups = regionStats(countries, [])
   assert.deepEqual(Object.fromEntries(groups.map(g => [g.name, g.total])), {
     'North Africa': 6, 'West Africa': 16, 'Central Africa': 9, 'East Africa': 18, 'Southern Africa': 5,
     'West Asia': 19, 'Central Asia': 5, 'East Asia': 5, 'South Asia': 8, 'Southeast Asia': 11,
-    Caribbean: 13, 'Central America': 7, Europe: 45,
+    'Northern Europe': 10, 'Western Europe': 9, 'Eastern Europe': 10, 'Southern Europe': 16,
+    Caribbean: 13, 'Central America': 7,
     'North America': 3, Oceania: 14, 'South America': 12
   })
   assert.ok(groups.every(g => !g.perfect && g.accuracy === null && g.points === 0))
   const members = name => ids(countries.filter(c => c.region === name)).sort()
   assert.ok(members('West Asia').includes('IR'))
   assert.deepEqual(members('Central Asia'), ['KG','KZ','TJ','TM','UZ'])
+  assert.deepEqual(members('Northern Europe'), ['DK','EE','FI','GB','IE','IS','LT','LV','NO','SE'])
+  assert.deepEqual(members('Western Europe'), ['AT','BE','CH','DE','FR','LI','LU','MC','NL'])
+  assert.deepEqual(members('Eastern Europe'), ['BG','BY','CZ','HU','MD','PL','RO','RU','SK','UA'])
+  assert.deepEqual(members('Southern Europe'), ['AD','AL','BA','ES','GR','HR','IT','ME','MK','MT','PT','RS','SI','SM','VA','XK'])
   assert.deepEqual(members('Central America'), ['BZ','CR','GT','HN','NI','PA','SV'])
   assert.deepEqual(members('North America'), ['CA','MX','US'])
 })
