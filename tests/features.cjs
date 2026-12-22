@@ -43,7 +43,16 @@ async function play(browser, mobile) {
   })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  page.on('requestfailed', r => errors.push(r.url().slice(0,150)))
+  page.on('requestfailed', request => {
+    // Skipping a clue or switching boards can cancel the photo preload.
+    // Every revealed photo must still decode in card() below.
+    if (request.failure()?.errorText === 'net::ERR_ABORTED' &&
+        request.url().includes('/assets/photos/')) return
+    errors.push(request.url().slice(0,150))
+  })
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url().slice(0,150))
+  })
   page.setDefaultTimeout(10000)
   const tap = selector => mobile ? page.tap(selector) : page.click(selector)
   const idle = () => page.waitForFunction(() => map.land && !map.settle && !map.request && !map.flight && document.fonts.status === 'loaded')
