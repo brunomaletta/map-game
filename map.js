@@ -210,6 +210,11 @@ class Globe {
     addPaperTexture()
     this.bindControls()
     new ResizeObserver(() => this.resize()).observe(canvas)
+    // The photo replaces the prompt without resizing the canvas. Keep
+    // the globe centered in the remaining space, including after rotation.
+    new ResizeObserver(() => {
+      if (this.data.physical) this.resize()
+    }).observe(document.querySelector('.dock'))
     this.resize()
   }
 
@@ -525,31 +530,8 @@ class Globe {
     ctx.fill(this.land, 'evenodd')
 
     this.played = new Map()
-    let stripes
-    for (const { country, correct } of this.answers) {
-      const pieces = this.level.countries.get(country.id)
-      const shape = this.path(pieces)
-      const dot = new Path2D()
-      this.answeredDot(dot, country)
-      if (extraIslands[country.id]) this.answeredDot(dot, extraIslands[country.id])
-      const perfect = this.perfect.has(country.region)
-      ctx.fillStyle = perfect ? '#b2f55b' : correct ? '#52d5a1' : '#ff8274'
-      ctx.fill(shape, 'evenodd')
-      ctx.fill(dot)
-      this.played.set(country.id, { shape, dot })
-      if (perfect && pieces && !moving) {
-        stripes ??= new Path2D()
-        stripes.addPath(shape)
-      }
-    }
-    if (stripes) this.drawStripes(ctx, stripes)
-    this.drawMicrostates(ctx)
-    // Only arcs shared by two different answered countries qualify.
-    if (this.played.size > 1) {
-      ctx.strokeStyle = '#153a4bb5'
-      ctx.lineWidth = clamp(1 + Math.log2(this.zoom) * .14, 1, 2)
-      ctx.stroke(this.path(this.level.borders(this.played)))
-    }
+    if (this.data.physical) paintFeatures(this, ctx, moving)
+    else this.paintCountries(ctx, moving)
 
     // Directional light, darkened limb and a fine atmospheric rim.
     const shade = ctx.createRadialGradient(cx - r*.32, cy - r*.38, r*.1, cx, cy, r)
@@ -581,6 +563,34 @@ class Globe {
     }
   }
 
+  paintCountries(ctx, moving) {
+    let stripes
+    for (const { country, correct } of this.answers) {
+      const pieces = this.level.countries.get(country.id)
+      const shape = this.path(pieces)
+      const dot = new Path2D()
+      this.answeredDot(dot, country)
+      if (extraIslands[country.id]) this.answeredDot(dot, extraIslands[country.id])
+      const perfect = this.perfect.has(country.region)
+      ctx.fillStyle = perfect ? '#b2f55b' : correct ? '#52d5a1' : '#ff8274'
+      ctx.fill(shape, 'evenodd')
+      ctx.fill(dot)
+      this.played.set(country.id, { shape, dot })
+      if (perfect && pieces && !moving) {
+        stripes ??= new Path2D()
+        stripes.addPath(shape)
+      }
+    }
+    if (stripes) this.drawStripes(ctx, stripes)
+    this.drawMicrostates(ctx)
+    // Only arcs shared by two different answered countries qualify.
+    if (this.played.size > 1) {
+      ctx.strokeStyle = '#153a4bb5'
+      ctx.lineWidth = clamp(1 + Math.log2(this.zoom) * .14, 1, 2)
+      ctx.stroke(this.path(this.level.borders(this.played)))
+    }
+  }
+
   // The deck is in descending area order, so broad labels get space first.
   // Only label the visible hemisphere and reserve room around each name.
   drawNames() {
@@ -595,13 +605,14 @@ class Globe {
     ctx.strokeStyle = '#092838e6'
     ctx.lineWidth = 3.2
     const r = this.radius
-    const centers = this.data.countries.map(country => ({country, point: this.project(country.focus)}))
+    const cards = this.data.physical ? this.answers.map(a => a.country) : this.data.countries
+    const centers = cards.map(country => ({country, point: this.project(country.focus)}))
       .filter(({point}) => this.onScreen(point))
     for (const {country, point} of centers) {
       const [x, y] = point
       const distance = Math.hypot(x - this.origin[0], y - this.origin[1])
       if (distance > r * .947) continue
-      const size = Math.sqrt(country.area) * r / EARTH_RADIUS_KM
+      const size = this.data.physical ? 18 * this.zoom : Math.sqrt(country.area) * r / EARTH_RADIUS_KM
       const small = size < 30
       if (size < Math.min(30, r * .14) && this.zoom < 3.5) continue
       const font = clamp(Math.round(size / 6), r < 180 ? 10 : 12, 15)
@@ -640,11 +651,12 @@ class Globe {
   // lazily for inspection, never while the player is dragging the globe.
   inspect(point) {
     if (!this.review || this.flight || this.settle || this.request || !this.reviewShapes) return
+    const label = this.labels.find(l => Math.abs(point[0] - l.x) <= l.half && Math.abs(point[1] - l.y) <= l.height / 2)
+    if (this.data.physical) return inspectFeature(this, label, point)
     const ctx = this.ctx
     ctx.save()
     ctx.resetTransform()
     // A small island's label can be beside it, over open water.
-    const label = this.labels.find(l => Math.abs(point[0] - l.x) <= l.half && Math.abs(point[1] - l.y) <= l.height / 2)
     const country = label?.country || this.islandAt(point) || this.data.countries.findLast(c => {
       const pieces = this.level.countries.get(c.id)
       if (!this.reviewShapes.has(c.id)) {
@@ -681,6 +693,7 @@ class Globe {
   // Unanswered markers take precedence within their visible area.
   canGuess(point) {
     if (Math.hypot(point[0] - this.origin[0], point[1] - this.origin[1]) > this.radius) return false
+    if (this.data.physical) return true
     // A tap can arrive before the last drag/zoom frame. Always pick against
     // the settled geometry at the current orientation, even for a quick tap.
     if (!this.land || this.settle || this.request) {
@@ -739,6 +752,16 @@ class Globe {
 
   reveal(answer, guess, nearest) {
     const {country, correct, bonus} = answer
+    if (this.data.physical) {
+      const focus = nearest.location
+      this.feedback = {feature: country, correct, guess, focus, showDistance: !correct}
+      this.marker.textContent = country.name
+      this.marker.className = correct ? 'green feature-tag' : 'red feature-tag'
+      // Leave space between a close miss and the target on small screens.
+      const detail = correct ? 0 : Math.min(MAX_ZOOM, 42 * EARTH_RADIUS_KM / (this.base * nearest.km))
+      this.flyTo(focus, Math.max(featureZoom(country), detail))
+      return
+    }
     const capital = bonus != null
     const focus = capital ? country.capitalLocation : correct ? guess : nearest?.location ?? country.focus
     const xy = this.project(focus)

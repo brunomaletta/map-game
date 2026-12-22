@@ -11,7 +11,15 @@ let html = read('index.html')
   .replace(/assets\/\w+\.woff2/g, file => data(file, 'font/woff2'))
   .replace(/assets\/\w+\.svg/g, file => data(file, 'image/svg+xml'))
   .replace(/<script defer src="([^"]+)"><\/script>/g, (_, file) => {
-    scripts.push('<script>\n' + read(file) + '</script>')
+    let script = read(file)
+    if (file === 'physical.js') {
+      const cards = JSON.parse(read('scripts/features.json'))
+      const images = Object.fromEntries(cards.map(({photo}) => [photo, data('assets/photos/' + photo,
+        'image/' + photo.split('.').pop().replace('jpg', 'jpeg'))]))
+      script = script.replace("'assets/photos/' + c.photo", () => 'embeddedPhotos[c.photo]')
+      script = 'const embeddedPhotos = ' + JSON.stringify(images) + '\n' + script
+    }
+    scripts.push('<script>\n' + script + '</script>')
     return ''
   })
 

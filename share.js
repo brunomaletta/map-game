@@ -117,7 +117,7 @@ function initSharing() {
 
 // Draw at a fixed size independent of the viewport and the player's zoom.
 function resultPicture(game, time) {
-  const mode = quizFor(game.quizId || 'world')
+  const mode = quizFor(game.quizId || 'world', game.filter)
   const teams = game instanceof TeamMatch
   const countries = teams ? game.turns.map(t => t.country) : game.countries
   const groups = regionStats(mode.countries, game.answers, countries)
@@ -166,6 +166,7 @@ function resultPicture(game, time) {
   globe.base = mode.data.home ? globe.h * mode.data.fit[1] : 298
   globe.zoom = 1
   globe.answers = game.answers
+  globe.review = true
   globe.perfect = perfect
   let seed = 42
   const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32
@@ -239,7 +240,8 @@ function resultPicture(game, time) {
   }
   const hits = game.answers.filter(a => a.correct).length
   const left = game.total - game.answers.length
-  const legend = [[perfect.size + ' perfect region' + (perfect.size === 1 ? '' : 's'), lime],
+  const noun = mode.data.physical ? (perfect.size === 1 ? 'category' : 'categories') : (perfect.size === 1 ? 'region' : 'regions')
+  const legend = [[perfect.size + ' perfect ' + noun, lime],
     [hits + ' found', mint], [(game.answers.length - hits) + ' missed', coral]]
   if (left) legend.push([left + ' unplayed', white])
   const space = legend.length === 4 ? 315 : 340

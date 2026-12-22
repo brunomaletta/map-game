@@ -1,8 +1,33 @@
 # Borderless
 
-[Play solo](https://brunomaletta.github.io/map-game/) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
+[Play solo](https://brunomaletta.github.io/map-game/) · [World Features](https://brunomaletta.github.io/map-game/#features) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
 
-Find countries, states, provinces and territories on five maps with hidden borders. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+Find countries, states, provinces and territories on five maps with hidden borders, or explore 160 geographic features. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+
+## World Features
+
+Choose [World Features](https://brunomaletta.github.io/map-game/#features) from the map menu. Play solo or in teams. Try [just straits and canals](https://brunomaletta.github.io/map-game/#features-3), or combine any of the eight categories. Choose Easy, Medium or Hard for a single difficulty. Mixed rounds shuffle each level and tend to start with more familiar places. Team deals spread each team's turns across difficulty levels.
+
+| Category | Targets | Examples |
+| --- | ---: | --- |
+| Straits | 18 | Strait of Hormuz, Bering Strait, English Channel |
+| Canals | 6 | Panama Canal, Suez Canal, Kiel Canal |
+| Rivers | 26 | Nile, Amazon, Yangtze |
+| Lakes | 20 | Lake Baikal, Lake Victoria, Dead Sea |
+| Seas & gulfs | 20 | Persian Gulf, Caribbean Sea, Hudson Bay |
+| Mountains | 25 | Mount Everest, Mount Fuji, Kilimanjaro |
+| Deserts | 15 | Sahara, Gobi, Atacama |
+| Islands | 30 | Borneo, Sicily, Madagascar |
+
+Click anywhere on land or water. After every guess, the globe highlights the feature and shows your score, a short fact and a picture. Tap the picture for the full view, photographer and license. Choose **Next** to keep playing. Reading time does not count against your solo clock.
+
+Each direct hit earns 1,000 points. Aim inside the mapped area, within 2 km of a river or canal centerline, or within 5 km of a summit. The map uses simplified game outlines. Some passages and river mouths have approximate boundaries. The game measures misses to the nearest point on the feature, including the stretches between vertices.
+
+| Miss distance | 10 km | 50 km | 100 km | 500 km | 1,000 km |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Points | 900 | 800 | 700 | 400 | 200 |
+
+Miss scores start at 950, interpolate between these distances and halve each additional 1,000 km. Results group scores by category. Select a category repeatedly to visit its answered features. Shared links include the active categories and difficulty. Each combination has its own solo records.
 
 ## Maps and clues
 
@@ -23,7 +48,7 @@ Each target has one city clue. Chinese municipalities and special administrative
 ## Play
 
 - Click or tap the matching place once. A correct answer turns green. A miss reveals the target in coral and moves the map if needed.
-- Clicks on water, empty space or previously colored countries do not count. A shared border appears once both neighbors have been answered.
+- For countries and regional maps, clicks on water, empty space or previously colored countries do not count. A shared border appears once both neighbors have been answered.
 - Tiny island nations have visible rings. Tap the island or the water inside its ring. The rings grow as you zoom, with extra room on touchscreens. Nearby land keeps its own boundaries. Small unplayed countries like Vatican City stay visible as clickable ivory spots when their neighbors are colored.
 - Use the wheel or pinch to zoom. Drag to rotate the globe. The map controls also work with `+`, `-`, the arrow keys and `Home`.
 - **Skip** or `S` moves the current country to the back of the queue without a penalty.
@@ -47,7 +72,7 @@ Distance follows the shortest path on the globe, rounded to whole kilometres. Be
 
 With **capital clues** or **regional maps**, a direct hit anywhere in the target still earns 1,000 points.
 
-A miss earns up to 800 points based on the shortest distance across the globe to the target’s nearest border or coastline, including linked territories. Points halve every 1,000 km and round to the nearest whole point. A miss 1,000 km away earns 400 points, and a miss 2,000 km away earns 200.
+On country and regional maps, a miss earns up to 800 points based on the shortest distance across the globe to the target’s nearest border or coastline, including linked territories. Points halve every 1,000 km and round to the nearest whole point. A miss 1,000 km away earns 400 points, and a miss 2,000 km away earns 200.
 
 In solo mode, **Found** counts direct hits. **Accuracy** is the percentage of the available points earned on guesses so far. For example, a direct hit and a miss worth 400 points give you 1,400 of 2,000 possible points and 70% accuracy. Skips and unplayed countries have no effect on accuracy.
 
@@ -85,7 +110,7 @@ Links use a compact binary format without a shortening service or results server
 
 Choose **Teams**. Give each team a name and its own number of turns. Teams can have different counts, up to the number of targets on the selected map in total. Under **Turn order**, choose **Alternate turns** to spread each team's guesses across the match, or **One team at a time** to finish each team's list in setup order.
 
-- The highlighted team guesses the country on the card. **Skip** moves that country to the end of that team's list. Water and previously revealed countries are ignored.
+- The highlighted team guesses the place on the card. **Skip** moves it to the end of that team's list. Water counts in World Features.
 - Review the distance and points together, then choose **Next**. Open **Scores** any time and select a team to see its guesses.
 - The highest **average points per guess** wins, so a longer schedule gives no automatic advantage. Equal top averages share first place. A rematch keeps names, counts and turn order and deals new countries.
 
@@ -96,6 +121,10 @@ Choose **Teams**. Give each team a name and its own number of turns. Teams can h
 In team mode, the game divides the area ranking into as many bands as each team has guesses. It samples once per band and assigns distinct countries across all teams. Teams with equal counts get neighboring ranks and share the same shuffle of their size bands. Smaller and larger teams both get a spread of country sizes.
 
 ## Map and assets
+
+[Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) supply island coastlines, marine areas, deserts, lakes and river routes. The [feature catalogue](scripts/features.json) lists the article used for each feature, including its island reference point or summit location where applicable. The [builder](scripts/build_features.py) includes supplemental gameplay outlines for passages such as Hormuz and approximate routes where the source omits a canal or river mouth.
+
+Each [picture](assets/photos) is a locally stored Wikimedia Commons thumbnail. Each retains its original license. The catalogue includes the author, file page and license for every picture. Open a picture in the game to view its credits and follow the links. The map picker uses the public-domain Denali image from Denali National Park and Preserve.
 
 The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. The game groups Taiwan with China and Greenland with Denmark. It also groups territories with an existing prompt when Natural Earth links them to a single country. For example, Puerto Rico counts for the United States, New Caledonia for France and Bermuda for the United Kingdom. Clicking any part of a group answers the same prompt and colors the whole group. The shuffle uses its combined area.
 
@@ -124,6 +153,7 @@ Run the game logic and dataset checks with Node.js 22 or later.
 
 ```sh
 node tests/game.test.js
+node tests/features.test.js
 ```
 
 The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 196 target positions and touch controls.
@@ -134,6 +164,7 @@ node tests/browser.cjs
 node tests/teams.cjs
 node tests/sharing.cjs
 node tests/maps.cjs
+node tests/features.cjs
 ```
 
 To generate and test a self-contained offline copy, run the following from the repository root.
@@ -154,6 +185,10 @@ curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_state
 python3 scripts/build_regions.py /tmp/provinces.zip
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places.zip -o /tmp/places.zip
 python3 scripts/build_capitals.py /tmp/places.zip
+for layer in land geography_regions_polys geography_marine_polys lakes rivers_lake_centerlines; do
+  curl -fLsS "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_$layer.zip" -o "/tmp/$layer.zip"
+done
+python3 scripts/build_features.py /tmp
 ```
 
 When adding characters to the China clues, rebuild the font subset with FontTools and Brotli. These commands use the Simplified Chinese face in the Noto Sans CJK collection on Debian. The narrow pinyin apostrophe comes from Outfit.

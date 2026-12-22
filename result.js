@@ -4,7 +4,7 @@
 // world/name links byte-for-byte stable and always decode them as such.
 // Version 4 is for World country names with variable capital bonuses.
 const quizIds = ['world', 'capitals', 'china', 'china-capitals', 'brazil', 'brazil-capitals',
-  'canada', 'canada-capitals', 'australia', 'australia-capitals']
+  'canada', 'canada-capitals', 'australia', 'australia-capitals', 'features']
 const resultPrefix = /^#(?:rz?1\.|r[234]\.)/
 const resultModes = ['solo', 'practice', 'sample', 'alternate', 'grouped']
 
@@ -48,6 +48,7 @@ async function encodeResult(game, time, countries) {
   const capitals = game.capitalScoring
   checkResult(!capitals || (quiz === 0 && !game.sample))
   if (quiz) put(quiz, 4)
+  if (game.quizId === 'features') put(game.filter, 10)
   put(resultModes.indexOf(mode), 3)
   put(Math.min(time, 65535), 16)
   if (time >= 65535) put(time, 25)
@@ -74,7 +75,8 @@ async function encodeResult(game, time, countries) {
       // Retain the precise distance when rounding would change points or
       // the "<1 km" label. Otherwise a whole number of km is sufficient.
       const km = Math.round(answer.km)
-      if (distancePoints(km) === answer.points && (km < 1) === (answer.km < 1)) {
+      const score = game.quizId === 'features' ? featurePoints : distancePoints
+      if (score(km) === answer.points && (km < 1) === (answer.km < 1)) {
         put(km, 15)
       } else {
         put(32767, 15)
@@ -135,7 +137,12 @@ function unpackResult(bytes, countries, maps, version) {
   const quiz = version === 3 ? read(4) : 0
   const capitals = version === 4
   checkResult(quiz < quizIds.length)
-  if (quiz >= 2) {
+  let filter
+  if (quizIds[quiz] === 'features') {
+    filter = read(10)
+    countries = featureDeck(features, filter)
+    checkResult(countries.length)
+  } else if (quiz >= 2) {
     const key = quizIds[quiz].split('-')[0]
     checkResult(maps?.[key]?.countries)
     countries = maps[key].countries
@@ -208,7 +215,7 @@ function unpackResult(bytes, countries, maps, version) {
     for (const country of played) {
       if (misses.has(country)) {
         const points = misses.get(country)
-        checkResult(points <= distancePoints(0))
+        checkResult(points <= (filter ? featurePoints(0) : distancePoints(0)))
         game.record({country, correct: false, points, km: null})
       } else if (capitals) {
         const bonus = full ? MAX_POINTS - COUNTRY_POINTS : read(7)
@@ -220,6 +227,7 @@ function unpackResult(bytes, countries, maps, version) {
   const padding = data.length * 8 - offset
   checkResult(padding < 8 && read(padding) === 0)
   game.quizId = quizIds[quiz]
+  game.filter = filter
   return {game, time}
 }
 

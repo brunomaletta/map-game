@@ -7,7 +7,10 @@ function configureRoster(mode) {
   const changed = setupQuiz?.data !== mode.data
   setupQuiz = mode
   $('#teamMap').textContent = mode.label + ' · Take turns on one screen.'
-  $('#teamScoring').textContent = mode.id === 'world'
+  $('#missScoring').hidden = !!mode.data.physical
+  $('#teamScoring').textContent = mode.data.physical
+    ? 'Teams draw similar difficulty levels. A direct hit earns 1,000 points. At 100 km away you earn 700 points.'
+    : mode.id === 'world'
     ? 'Get 900 for the right country and up to 100 more for proximity to its capital. Aim within 25 km for full points.'
     : 'A direct hit earns 1,000 points.'
   $('#quotaLabel').textContent = mode.plural

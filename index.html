@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102737">
-  <meta name="description" content="Find countries, provinces and states on five borderless maps. Play solo or in teams using place names or capital clues.">
+  <meta name="description" content="Find countries, provinces, rivers, mountains and more on a borderless globe. Play solo or in teams and discover 160 world features.">
   <title>Borderless · Map game</title>
   <link rel="icon" href="assets/globe.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -13,8 +13,10 @@
   <script defer src="assets/world.js"></script>
   <script defer src="assets/regions.js"></script>
   <script defer src="assets/capitals.js"></script>
+  <script defer src="assets/features.js"></script>
   <script defer src="game.js"></script>
   <script defer src="map.js"></script>
+  <script defer src="physical.js"></script>
   <script defer src="teams.js"></script>
   <script defer src="result.js"></script>
   <script defer src="share.js"></script>
@@ -93,10 +95,26 @@
 
     <div class="dock">
       <div class="legend">
-        <span><i class="perfect-swatch"></i>Perfect region</span>
+        <span><i class="perfect-swatch"></i><span id="perfectLabel">Perfect region</span></span>
         <span><i class="found-swatch"></i>Found</span>
         <span><i class="missed-swatch"></i>Missed</span>
       </div>
+      <section id="featureCard" aria-label="Feature revealed" aria-live="polite" hidden>
+        <button id="enlargePhoto" title="Enlarge photo and view credits" aria-haspopup="dialog">
+          <img id="featurePhoto" alt="">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v4m10-4h4v4M9 19H5v-4m10 4h4v-4"/></svg>
+        </button>
+        <div class="feature-summary">
+          <div class="feature-award"><strong id="featureOutcome"></strong><strong id="featureScore" class="gold"></strong></div>
+          <h2 id="featureTitle"></h2>
+        </div>
+        <p id="featureFact"></p>
+        <div class="feature-footer">
+          <span id="featureTeam"></span>
+          <a id="aboutFeature" target="_blank" rel="noopener noreferrer">Learn more ↗</a>
+          <button id="featureNext" class="primary"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
+        </div>
+      </section>
       <section class="prompt" aria-label="Current clue">
         <img id="flag" alt="" draggable="false" hidden>
         <div class="target" aria-live="polite" aria-atomic="true">
@@ -150,6 +168,12 @@
     </dialog>
   </main>
 
+  <dialog id="photoViewer" aria-labelledby="photoTitle">
+    <button class="icon dismiss" aria-label="Close photo" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
+    <h2 id="photoTitle"></h2>
+    <img id="fullPhoto" alt="">
+    <p id="photoCredit"></p>
+  </dialog>
   <dialog id="mapPicker" class="team-dialog" aria-labelledby="mapTitle">
     <form id="mapForm">
       <button type="button" class="icon dismiss" aria-label="Close" data-close>
@@ -164,6 +188,10 @@
             <span><canvas id="worldPreview" width="148" height="124" aria-hidden="true"></canvas>
               <strong>World</strong><small>196 countries</small>
             </span>
+          </label>
+          <label>
+            <input type="radio" name="board" value="features">
+            <span><img id="featuresPreview" alt=""><strong>World Features</strong><small>160 places · Photos</small></span>
           </label>
           <label>
             <input type="radio" name="board" value="china">
@@ -191,13 +219,28 @@
           </label>
         </div>
       </fieldset>
-      <fieldset class="turn-order">
+      <fieldset id="clueOptions" class="turn-order">
         <legend class="label">Clue</legend>
         <div>
           <label><input type="radio" name="clue" value="name" checked><span id="nameOption">Country name</span></label>
           <label><input type="radio" name="clue" value="capital"><span>Capital city</span></label>
         </div>
       </fieldset>
+      <div id="featureOptions" hidden>
+        <fieldset class="turn-order">
+          <legend class="label">Difficulty</legend>
+          <div>
+            <label><input type="radio" name="difficulty" value="0" checked><span>Mixed</span></label>
+            <label><input type="radio" name="difficulty" value="1"><span>Easy</span></label>
+            <label><input type="radio" name="difficulty" value="2"><span>Medium</span></label>
+            <label><input type="radio" name="difficulty" value="3"><span>Hard</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="turn-order">
+          <legend class="label">Categories <button type="button" id="selectAll">Clear all</button></legend>
+          <div id="featureGroups"></div>
+        </fieldset>
+      </div>
       <p id="clueExample" aria-live="polite"></p>
       <p id="replaceGame" class="gold" hidden>Starting a new game ends your current round.</p>
       <div class="actions">
@@ -238,7 +281,7 @@
           </label>
         </div>
       </fieldset>
-      <p class="scoring"><strong>Highest average wins.</strong> <span id="teamScoring"></span> Misses earn up to 800 points, halving every 1,000 km.</p>
+      <p class="scoring"><strong>Highest average wins.</strong> <span id="teamScoring"></span> <span id="missScoring">Misses earn up to 800 points, halving every 1,000 km.</span></p>
       <p id="replaceSolo" hidden>Starting a match ends your current solo game.</p>
       <button class="primary" id="startMatch">Start match</button>
     </form>
@@ -326,6 +369,8 @@
   </dialog>
   <dialog id="how" aria-labelledby="howTitle">
     <h2 id="howTitle">How to play</h2>
+    <p>Choose <b class="gold">World Features</b> to find rivers, straits, peaks and more. Guess on land or water. A direct hit earns 1,000 points anywhere inside an outline, within 2 km of a river or canal, or within 5 km of a summit.</p>
+    <p>Distance to the nearest part of the feature earns 900 points at 10 km, 800 at 50 km, 700 at 100 km, 400 at 500 km and 200 at 1,000 km. The clock pauses while you read. Tap a picture for a larger view and credits.</p>
     <p>Use the map menu to choose the world, China, Brazil, Canada or Australia. Drag to move the map. Click the named country, province, state or territory. Water and previously colored areas don’t count.</p>
     <p>With <b class="gold">Capital city</b> clues, click anywhere in the area that matches the city. For example, Chengdu means Sichuan. Municipalities and special administrative regions use their own names.</p>
     <p><b class="green">Green</b> means you found it. A miss reveals the right location in <b class="red">coral</b>. Borders appear between answered neighbors. Skip a clue to try it at the end.</p>
@@ -333,7 +378,7 @@
     <p>Place names appear when the game ends. Hover over a place or tap its name to see its capital. A gold dot marks the city when it’s in view. Expand Africa, Asia or Europe in the results to explore their regions.</p>
     <p>Larger countries tend to come first. Tap anywhere inside a tiny island’s ring. Zoom in to separate nearby islands. Ivory spots in colored areas are still in play.</p>
     <p><b class="gold">World · Country names</b> awards 900 points for the right country and up to 100 more for aiming near its capital. Earn 1,000 within 25 km, 975 at 100 km or 950 at 250 km. A gold dot shows the capital after a hit.</p>
-    <p>With capital clues or regional maps, any direct hit earns 1,000 points. In all games, misses earn up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
+    <p>With capital clues or regional maps, any direct hit earns 1,000 points. For countries, states and provinces, misses earn up to 800 points based on distance to the nearest border or coast. You earn 400 points at 1,000 km and 200 at 2,000 km.</p>
     <p>In <b>Solo</b>, accuracy shows the percentage of possible points earned on guesses so far. The clock starts with your first guess or skip and pauses while this window is open.</p>
     <p>In <b>Teams</b>, set each team’s turn count and choose whether to alternate turns or let each team finish its list in one go. Press Next after reviewing each guess. The highest average points per guess wins.</p>
     <button class="primary" data-close>Got it</button>

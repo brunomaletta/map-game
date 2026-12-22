@@ -1,8 +1,16 @@
 /** Give each country's area rank independent jitter of ±25% of the deck.
  * Countries close in size can trade places without rigid bucket boundaries.
  */
+function ranked(countries, random) {
+  if (!countries[0]?.difficulty) return [...countries].sort((a, b) => b.area - a.area)
+  // Within each difficulty level, every feature gets an equal chance.
+  return countries.map(country => ({country, tie: random()}))
+    .sort((a, b) => a.country.difficulty - b.country.difficulty || a.tie - b.tie)
+    .map(entry => entry.country)
+}
+
 function deal(countries, random = Math.random) {
-  return [...countries].sort((a, b) => b.area - a.area)
+  return ranked(countries, random)
     .map((country, rank) => ({ country, key: rank + (random() - .5) * countries.length / 2 }))
     .sort((a, b) => a.key - b.key)
     .map(entry => entry.country)
@@ -17,6 +25,18 @@ function distancePoints(km) {
   return Math.round((MAX_POINTS - HIT_BONUS) * 2 ** (-km / 1000))
 }
 
+// Interpolate between the distances shown in How to play. Exact hits
+// keep a distinct bonus, even when a miss is just outside the outline.
+function featurePoints(km) {
+  const steps = [[0, 950], [10, 900], [50, 800], [100, 700], [500, 400], [1000, 200]]
+  for (let i = 1; i < steps.length; i++) {
+    const [end, b] = steps[i]
+    const [start, a] = steps[i - 1]
+    if (km <= end) return Math.round(a + (b - a) * (km - start) / (end - start))
+  }
+  return Math.round(200 * 2 ** (1 - km / 1000))
+}
+
 // Give the whole city some room. Beyond that radius, another 225 km
 // halves the bonus. A smooth tail still rewards closer long-range hits.
 function capitalBonus(km) {
@@ -27,7 +47,7 @@ function capitalBonus(km) {
 function scoreGuess(country, correct, km, capitalScoring) {
   if (!correct) {
     km ??= Infinity
-    return {country, correct, km, points: distancePoints(km)}
+    return {country, correct, km, points: country.geometry ? featurePoints(km) : distancePoints(km)}
   }
   if (!capitalScoring) return {country, correct, km: 0, points: MAX_POINTS}
   // Use the same whole kilometres on the scoreboard and in shared matches.
@@ -97,7 +117,7 @@ class Round {
 // Reserve one rank per slot, then distribute unused ranks by percentile.
 // This keeps every country unique even when all 196 slots are requested.
 function teamDeal(countries, teams, turnOrder, random) {
-  const sorted = [...countries].sort((a, b) => b.area - a.area)
+  const sorted = ranked(countries, random)
   const remaining = sorted.length - teams.reduce((n, t) => n + t.count, 0)
   if (teams.length < 2 || remaining < 0 || teams.some(t => !Number.isInteger(t.count) || t.count < 1)) {
     throw new RangeError('Choose at least two teams with one or more countries each, within the deck size.')
@@ -203,5 +223,5 @@ function formatTime(seconds) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  deal, Round, formatTime, TeamMatch, distancePoints, regionStats, capitalBonus, COUNTRY_POINTS, MAX_POINTS
+  deal, Round, formatTime, TeamMatch, distancePoints, featurePoints, regionStats, capitalBonus, COUNTRY_POINTS, MAX_POINTS
 }

@@ -1,0 +1,2571 @@
+[
+  {
+    "id": "F000",
+    "name": "Strait of Hormuz",
+    "region": "Straits",
+    "difficulty": 1,
+    "description": "Between Iran and Oman, this narrow passage carries tankers from the Persian Gulf into the Gulf of Oman.",
+    "article": "https://en.wikipedia.org/wiki/Strait_of_Hormuz",
+    "photo": "F000.jpg",
+    "credit": {
+      "author": "MODIS Land Rapid Response Team, NASA GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Strait_of_Hormuz_and_Musandam_Peninsula_(MODIS_2018-12-10).jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F001",
+    "name": "Strait of Gibraltar",
+    "region": "Straits",
+    "difficulty": 1,
+    "description": "At its narrowest point, only about 14 km of water separates Spain from Morocco. This is the Atlantic entrance to the Mediterranean.",
+    "article": "https://en.wikipedia.org/wiki/Strait_of_Gibraltar",
+    "photo": "F001.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:STS059-238-074_Strait_of_Gibraltar.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F002",
+    "name": "Bering Strait",
+    "region": "Straits",
+    "difficulty": 1,
+    "description": "The two Diomede Islands sit just a few kilometres apart between Russia and Alaska. The International Date Line runs between them.",
+    "article": "https://en.wikipedia.org/wiki/Bering_Strait",
+    "photo": "F002.jpg",
+    "credit": {
+      "author": "NASA/GSFC/JPL/MISR-Team",
+      "source": "https://commons.wikimedia.org/wiki/File:Bering_Strait.jpeg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F003",
+    "name": "Strait of Malacca",
+    "region": "Straits",
+    "difficulty": 1,
+    "description": "Ships sailing from the Indian Ocean toward Singapore pass between Sumatra and the Malay Peninsula.",
+    "article": "https://en.wikipedia.org/wiki/Strait_of_Malacca",
+    "photo": "F003.jpg",
+    "credit": {
+      "author": "dronepicr",
+      "source": "https://commons.wikimedia.org/wiki/File:Strait_of_Malacca_(36759635615).jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F004",
+    "name": "Bosporus",
+    "region": "Straits",
+    "difficulty": 1,
+    "description": "Ferries cross between Europe and Asia in Istanbul on this winding waterway linking the Black Sea and the Sea of Marmara.",
+    "article": "https://en.wikipedia.org/wiki/Bosporus",
+    "photo": "F004.jpg",
+    "credit": {
+      "author": "Adbar",
+      "source": "https://commons.wikimedia.org/wiki/File:Bosphorus_aerial_view.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F005",
+    "name": "Strait of Magellan",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "This sheltered route around the southern tip of mainland South America winds between Patagonia and Tierra del Fuego.",
+    "article": "https://en.wikipedia.org/wiki/Strait_of_Magellan",
+    "photo": "F005.jpg",
+    "credit": {
+      "author": "Jacques Descloitres, MODIS Rapid Response Team, NASA /GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:StraitOfMagellan.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F006",
+    "name": "English Channel",
+    "region": "Straits",
+    "difficulty": 1,
+    "description": "Beneath the channel between England and France, trains travel through the Channel Tunnel.",
+    "article": "https://en.wikipedia.org/wiki/English_Channel",
+    "photo": "F006.jpg",
+    "credit": {
+      "author": "Joowwww",
+      "source": "https://commons.wikimedia.org/wiki/File:English_Channel_Satellite.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F007",
+    "name": "Dardanelles",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "The ruins of ancient Troy lie near the Aegean entrance to this strait in northwestern Turkey.",
+    "article": "https://en.wikipedia.org/wiki/Dardanelles",
+    "photo": "F007.jpg",
+    "credit": {
+      "author": "Glabb",
+      "source": "https://commons.wikimedia.org/wiki/File:1915_%C3%87anakkale_Bridge1.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F008",
+    "name": "Bab-el-Mandeb",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "Ships leaving the Red Sea pass Yemen on one side and the Horn of Africa on the other before entering the Gulf of Aden.",
+    "article": "https://en.wikipedia.org/wiki/Bab-el-Mandeb",
+    "photo": "F008.webp",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Bab-el-Mandeb_And_Red_Sea_NASA_photo.webp",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F009",
+    "name": "Taiwan Strait",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "This stretch of water separates the island of Taiwan from the coast of Fujian and links the East and South China seas.",
+    "article": "https://en.wikipedia.org/wiki/Taiwan_Strait",
+    "photo": "F009.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:ISS-40_Taiwan_and_part_of_mainland_China_at_night.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F010",
+    "name": "Drake Passage",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "Powerful winds drive waves across the open water between Cape Horn and Antarctica.",
+    "article": "https://en.wikipedia.org/wiki/Drake_Passage",
+    "photo": "F010.jpg",
+    "credit": {
+      "author": "Lewnwdc77",
+      "source": "https://commons.wikimedia.org/wiki/File:DrakeP1.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F011",
+    "name": "Mozambique Channel",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "Warm currents swirl into giant eddies between Madagascar and the southeast coast of Africa.",
+    "article": "https://en.wikipedia.org/wiki/Mozambique_Channel",
+    "photo": "F011.jpg",
+    "credit": {
+      "author": "Rod Waddington",
+      "source": "https://commons.wikimedia.org/wiki/File:Mozambique_Channel.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "F012",
+    "name": "Cook Strait",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "Ferries cross this windy gap between New Zealand’s North and South Islands on the route from Wellington to Picton.",
+    "article": "https://en.wikipedia.org/wiki/Cook_Strait",
+    "photo": "F012.jpg",
+    "credit": {
+      "author": "Andrewgprout",
+      "source": "https://commons.wikimedia.org/wiki/File:Ferries_2016.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F013",
+    "name": "Bass Strait",
+    "region": "Straits",
+    "difficulty": 2,
+    "description": "When sea levels were lower, a land bridge crossed this stretch of water between Tasmania and mainland Australia.",
+    "article": "https://en.wikipedia.org/wiki/Bass_Strait",
+    "photo": "F013.jpg",
+    "credit": {
+      "author": "JJ Harrison ( https://www.jjharrison.com.au/ )",
+      "source": "https://commons.wikimedia.org/wiki/File:Burnie_CBD_and_Port_Panorama.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F014",
+    "name": "Torres Strait",
+    "region": "Straits",
+    "difficulty": 3,
+    "description": "Shallow reefs and hundreds of islands fill the passage between Cape York in Australia and New Guinea.",
+    "article": "https://en.wikipedia.org/wiki/Torres_Strait",
+    "photo": "F014.jpg",
+    "credit": {
+      "author": "PeterTHarris",
+      "source": "https://commons.wikimedia.org/wiki/File:Torres_Strait_Islands_air_photo.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F015",
+    "name": "Denmark Strait",
+    "region": "Straits",
+    "difficulty": 3,
+    "description": "Cold, dense water spills over an underwater ridge between Greenland and Iceland, forming a vast submarine waterfall.",
+    "article": "https://en.wikipedia.org/wiki/Denmark_Strait",
+    "photo": "F015.jpg",
+    "credit": {
+      "author": "Algkalv",
+      "source": "https://commons.wikimedia.org/wiki/File:Denmark-Strait-pack-ice.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F016",
+    "name": "Davis Strait",
+    "region": "Straits",
+    "difficulty": 3,
+    "description": "Icebergs drift south through this passage between Baffin Island and Greenland, on their way out of Baffin Bay.",
+    "article": "https://en.wikipedia.org/wiki/Davis_Strait",
+    "photo": "F016.jpg",
+    "credit": {
+      "author": "David Stanley",
+      "source": "https://commons.wikimedia.org/wiki/File:Davis_Strait_Icebergs.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F017",
+    "name": "Korea Strait",
+    "region": "Straits",
+    "difficulty": 3,
+    "description": "The Japanese island of Tsushima divides this passage between the Korean Peninsula and Japan into two channels.",
+    "article": "https://en.wikipedia.org/wiki/Korea_Strait",
+    "photo": "F017.jpg",
+    "credit": {
+      "author": "Glabb",
+      "source": "https://commons.wikimedia.org/wiki/File:Gwangan_Bridge1.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F018",
+    "name": "Panama Canal",
+    "region": "Canals",
+    "difficulty": 1,
+    "description": "Locks lift ships about 26 metres to Gatún Lake, then lower them back to sea level on the other side of Panama.",
+    "article": "https://en.wikipedia.org/wiki/Panama_Canal",
+    "photo": "F018.jpg",
+    "credit": {
+      "author": "Mariordo (Mario Roberto Durán Ortiz)",
+      "source": "https://commons.wikimedia.org/wiki/File:Agua_Clara_Locks_09_2019_0822.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F019",
+    "name": "Suez Canal",
+    "region": "Canals",
+    "difficulty": 1,
+    "description": "Ships cross Egypt between the Mediterranean and Red Sea at sea level. The canal has no locks.",
+    "article": "https://en.wikipedia.org/wiki/Suez_Canal",
+    "photo": "F019.jpg",
+    "credit": {
+      "author": "Baycrest",
+      "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_city_of_Suez_and_Suez_Canal.jpg",
+      "license": "CC BY-SA 2.5",
+      "url": "https://creativecommons.org/licenses/by-sa/2.5"
+    }
+  },
+  {
+    "id": "F020",
+    "name": "Kiel Canal",
+    "region": "Canals",
+    "difficulty": 2,
+    "description": "This shortcut through northern Germany lets ships sail between the North Sea and the Baltic without rounding Denmark.",
+    "article": "https://en.wikipedia.org/wiki/Kiel_Canal",
+    "photo": "F020.jpg",
+    "credit": {
+      "author": "Leonhard Lenz",
+      "source": "https://commons.wikimedia.org/wiki/File:Kiel_Canal_in_Brunsb%C3%BCttel_2021-07-29_02.jpg",
+      "license": "CC0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  {
+    "id": "F021",
+    "name": "Corinth Canal",
+    "region": "Canals",
+    "difficulty": 2,
+    "description": "Steep rock walls frame this narrow cut through the isthmus joining the Peloponnese to mainland Greece.",
+    "article": "https://en.wikipedia.org/wiki/Corinth_Canal",
+    "photo": "F021.jpg",
+    "credit": {
+      "author": "Winston Cooke",
+      "source": "https://commons.wikimedia.org/wiki/File:Corinth_Canal_in_Greece.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F022",
+    "name": "Welland Canal",
+    "region": "Canals",
+    "difficulty": 3,
+    "description": "Eight locks let ships travel between Lake Ontario and Lake Erie, bypassing Niagara Falls.",
+    "article": "https://en.wikipedia.org/wiki/Welland_Canal",
+    "photo": "F022.jpg",
+    "credit": {
+      "author": "Allen Pfenninger",
+      "source": "https://commons.wikimedia.org/wiki/File:WellandLock3.JPG",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F023",
+    "name": "Volga–Don Canal",
+    "region": "Canals",
+    "difficulty": 3,
+    "description": "This waterway across southern Russia connects the Volga and Don rivers, opening a route from the Caspian to the Sea of Azov.",
+    "article": "https://en.wikipedia.org/wiki/Volga%E2%80%93Don_Canal",
+    "photo": "F023.jpg",
+    "credit": {
+      "author": "michael clarke stuff",
+      "source": "https://commons.wikimedia.org/wiki/File:Volga-Don_Canal_-a.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "F024",
+    "name": "Nile",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "The White and Blue Nile meet at Khartoum. Their combined waters flow north through the Sahara to the Mediterranean.",
+    "article": "https://en.wikipedia.org/wiki/Nile",
+    "photo": "F024.jpg",
+    "credit": {
+      "author": "Fiktube",
+      "source": "https://commons.wikimedia.org/wiki/File:Beautiful_nature_along_Nile_River_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F025",
+    "name": "Amazon River",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "Near Manaus, the dark Rio Negro and the sandy waters of the Solimões run side by side for kilometres before mixing.",
+    "article": "https://en.wikipedia.org/wiki/Amazon_River",
+    "photo": "F025.jpg",
+    "credit": {
+      "author": "ESA, CC BY-SA 3.0 IGO",
+      "source": "https://commons.wikimedia.org/wiki/File:Amazon_River_ESA387332.jpg",
+      "license": "CC BY-SA 3.0 IGO",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en"
+    }
+  },
+  {
+    "id": "F026",
+    "name": "Yangtze",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "China’s longest river winds through the Three Gorges and empties into the East China Sea near Shanghai.",
+    "article": "https://en.wikipedia.org/wiki/Yangtze",
+    "photo": "F026.jpg",
+    "credit": {
+      "author": "Andrew Hitchcock",
+      "source": "https://commons.wikimedia.org/wiki/File:Dusk_on_the_Yangtze_River.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F027",
+    "name": "Mississippi River",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "From Lake Itasca in Minnesota, the river travels south past New Orleans and spreads into a delta in the Gulf of Mexico.",
+    "article": "https://en.wikipedia.org/wiki/Mississippi_River",
+    "photo": "F027.jpg",
+    "credit": {
+      "author": "NPS photo",
+      "source": "https://commons.wikimedia.org/wiki/File:Efmo_View_from_Fire_Point.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F028",
+    "name": "Danube",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "Vienna, Bratislava, Budapest and Belgrade all stand on this river’s route to the Black Sea.",
+    "article": "https://en.wikipedia.org/wiki/Danube",
+    "photo": "F028.jpg",
+    "credit": {
+      "author": "Visions of Domino",
+      "source": "https://commons.wikimedia.org/wiki/File:View_from_Gell%C3%A9rt_Hill_to_the_Danube,_Hungary_-_Budapest_(28493220635).jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F029",
+    "name": "Ganges",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "Pilgrims descend the stone steps of Varanasi to bathe in this river, which flows from the Himalayas toward the Bay of Bengal.",
+    "article": "https://en.wikipedia.org/wiki/Ganges",
+    "photo": "F029.jpg",
+    "credit": {
+      "author": "Babasteve",
+      "source": "https://commons.wikimedia.org/wiki/File:Varanasiganga.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F030",
+    "name": "Rhine",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "Barges carrying goods between the Alps and the North Sea pass the vineyards and castles of the Rhine Gorge.",
+    "article": "https://en.wikipedia.org/wiki/Rhine",
+    "photo": "F030.jpg",
+    "credit": {
+      "author": "Lucazzitto",
+      "source": "https://commons.wikimedia.org/wiki/File:Middle_Bridge,_Basel,_Switzerland.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F031",
+    "name": "Congo River",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "The Congo crosses the equator twice as it arcs through central Africa to the Atlantic.",
+    "article": "https://en.wikipedia.org/wiki/Congo_River",
+    "photo": "F031.jpg",
+    "credit": {
+      "author": "MONUSCO/Myriam Asmani",
+      "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Congo_River_near_Kisangani.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "F032",
+    "name": "Mekong",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "In the wet season, rising water in this river reverses the flow of Cambodia’s Tonlé Sap River.",
+    "article": "https://en.wikipedia.org/wiki/Mekong",
+    "photo": "F032.jpg",
+    "credit": {
+      "author": "Bjørn Christian Tørrissen",
+      "source": "https://commons.wikimedia.org/wiki/File:Mekong-River-Near-Luang-Prabang.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F033",
+    "name": "Volga",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "Europe’s longest river runs through western Russia to the Caspian Sea, where its waters spread into a wide delta.",
+    "article": "https://en.wikipedia.org/wiki/Volga",
+    "photo": "F033.jpg",
+    "credit": {
+      "author": "Alexxx1979",
+      "source": "https://commons.wikimedia.org/wiki/File:Yaroslavl._Volga_River._Cathedral_of_the_Dormition_P5212700_2200.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F034",
+    "name": "Yellow River",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "Fine soil carried down from China’s Loess Plateau gives the river its yellow-brown colour.",
+    "article": "https://en.wikipedia.org/wiki/Yellow_River",
+    "photo": "F034.jpg",
+    "credit": {
+      "author": "fading",
+      "source": "https://commons.wikimedia.org/wiki/File:Yellow_River_-_panoramio.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F035",
+    "name": "Zambezi",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "The river plunges over Victoria Falls on the border between Zambia and Zimbabwe.",
+    "article": "https://en.wikipedia.org/wiki/Zambezi",
+    "photo": "F035.jpg",
+    "credit": {
+      "author": "Vberger",
+      "source": "https://commons.wikimedia.org/wiki/File:Victoria_Falls_aerial_view_September_2003.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F036",
+    "name": "Indus River",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "From the Tibetan Plateau, the Indus flows past the Karakoram and across Pakistan to the Arabian Sea.",
+    "article": "https://en.wikipedia.org/wiki/Indus_River",
+    "photo": "F036.jpg",
+    "credit": {
+      "author": "Heavyrunner",
+      "source": "https://commons.wikimedia.org/wiki/File:Nanga_Parbat_Indus_Gorge.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F037",
+    "name": "Niger River",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "This river curves away from the Atlantic into the Sahel before turning south toward the Gulf of Guinea.",
+    "article": "https://en.wikipedia.org/wiki/Niger_River",
+    "photo": "F037.jpg",
+    "credit": {
+      "author": "NigerTZai",
+      "source": "https://commons.wikimedia.org/wiki/File:Niger,_Niamey,_Pont_Kennedy_(1).jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F038",
+    "name": "Euphrates",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "From the mountains of Turkey, the river crosses Syria and Iraq. Ancient Babylon grew along its banks.",
+    "article": "https://en.wikipedia.org/wiki/Euphrates",
+    "photo": "F038.jpg",
+    "credit": {
+      "author": "Carole Raddato from Frankfurt, Germany",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Euphrates_River_in_Turkey,_Rumkale_(52031477798).jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "F039",
+    "name": "Tigris",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "Baghdad straddles this river. Downstream it joins the Euphrates to form the Shatt al-Arab.",
+    "article": "https://en.wikipedia.org/wiki/Tigris",
+    "photo": "F039.jpg",
+    "credit": {
+      "author": "Duha masood",
+      "source": "https://commons.wikimedia.org/wiki/File:Mosul_river.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F040",
+    "name": "Thames",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "The tides of the North Sea reach far up this river, past Tower Bridge and central London.",
+    "article": "https://en.wikipedia.org/wiki/River_Thames",
+    "photo": "F040.jpg",
+    "credit": {
+      "author": "Diliff",
+      "source": "https://commons.wikimedia.org/wiki/File:London_Thames_Sunset_panorama_-_Feb_2008.jpg",
+      "license": "CC BY 3.0",
+      "url": "https://creativecommons.org/licenses/by/3.0"
+    }
+  },
+  {
+    "id": "F041",
+    "name": "Colorado River",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "This river carved the Grand Canyon as it cut through layers of rock on the Colorado Plateau.",
+    "article": "https://en.wikipedia.org/wiki/Colorado_River",
+    "photo": "F041.jpg",
+    "credit": {
+      "author": "Charles Wang",
+      "source": "https://commons.wikimedia.org/wiki/File:Horseshoe_Bend_13_February_2023.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F042",
+    "name": "Rio Grande",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "Known in Mexico as the Río Bravo, this river forms much of the border between Texas and Mexico.",
+    "article": "https://en.wikipedia.org/wiki/Rio_Grande",
+    "photo": "F042.jpg",
+    "credit": {
+      "author": "Glysiak",
+      "source": "https://commons.wikimedia.org/wiki/File:Rio_Grande_in_Big_Bend_NP.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F043",
+    "name": "Seine",
+    "region": "Rivers",
+    "difficulty": 1,
+    "description": "It loops through Paris around the Île de la Cité, home to Notre-Dame, before reaching the English Channel.",
+    "article": "https://en.wikipedia.org/wiki/Seine",
+    "photo": "F043.jpg",
+    "credit": {
+      "author": "Mortimer62",
+      "source": "https://commons.wikimedia.org/wiki/File:Bercy,_Paris_01.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "F044",
+    "name": "Missouri River",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "From the Rocky Mountains, this river winds across the Great Plains and joins the Mississippi near St. Louis.",
+    "article": "https://en.wikipedia.org/wiki/Missouri_River",
+    "photo": "F044.jpg",
+    "credit": {
+      "author": "Christopher Michel",
+      "source": "https://commons.wikimedia.org/wiki/File:Missouri_River_in_2021_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F045",
+    "name": "Yukon River",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "Prospectors travelled down this river through Canada and Alaska during the Klondike Gold Rush.",
+    "article": "https://en.wikipedia.org/wiki/Yukon_River",
+    "photo": "F045.jpg",
+    "credit": {
+      "author": "U.S. Fish and Wildlife Service",
+      "source": "https://commons.wikimedia.org/wiki/File:Canoeing_the_Yukon_River.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F046",
+    "name": "Orinoco",
+    "region": "Rivers",
+    "difficulty": 3,
+    "description": "A natural channel called the Casiquiare diverts some of this river’s water into the Amazon basin.",
+    "article": "https://en.wikipedia.org/wiki/Orinoco",
+    "photo": "F046.jpg",
+    "credit": {
+      "author": "jkaiser",
+      "source": "https://commons.wikimedia.org/wiki/File:Orinoco_Bridge.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F047",
+    "name": "Murray River",
+    "region": "Rivers",
+    "difficulty": 3,
+    "description": "Australia’s longest river flows past red gum forests and irrigated farmland on its way to the coast of South Australia.",
+    "article": "https://en.wikipedia.org/wiki/Murray_River",
+    "photo": "F047.jpg",
+    "credit": {
+      "author": "Scott Davis",
+      "source": "https://commons.wikimedia.org/wiki/File:Murray_River_at_Boundary_Bend.jpg",
+      "license": "CC BY 2.5",
+      "url": "https://creativecommons.org/licenses/by/2.5"
+    }
+  },
+  {
+    "id": "F048",
+    "name": "Paraná River",
+    "region": "Rivers",
+    "difficulty": 2,
+    "description": "The Itaipu Dam spans this river between Brazil and Paraguay. Downstream, the river reaches Argentina’s delta country.",
+    "article": "https://en.wikipedia.org/wiki/Paran%C3%A1_River",
+    "photo": "F048.jpg",
+    "credit": {
+      "author": "Luis Argerich from Buenos Aires, Argentina",
+      "source": "https://commons.wikimedia.org/wiki/File:Paran%C3%A1.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F049",
+    "name": "Brahmaputra River",
+    "region": "Rivers",
+    "difficulty": 3,
+    "description": "Known as the Yarlung Tsangpo in Tibet, this river bends sharply around the eastern Himalayas before entering India.",
+    "article": "https://en.wikipedia.org/wiki/Brahmaputra_River",
+    "photo": "F049.jpg",
+    "credit": {
+      "author": "Luca Galuzzi",
+      "source": "https://commons.wikimedia.org/wiki/File:Yarlong_Tsangpo.jpg",
+      "license": "CC BY-SA 2.5",
+      "url": "https://creativecommons.org/licenses/by-sa/2.5"
+    }
+  },
+  {
+    "id": "F050",
+    "name": "Lake Victoria",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "Tanzania, Uganda and Kenya share Africa’s largest lake. Water flows out near Jinja into the Nile system.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Victoria",
+    "photo": "F050.jpg",
+    "credit": {
+      "author": "Earth Science and Remote Sensing Unit , Lyndon B. Johnson Space Center",
+      "source": "https://commons.wikimedia.org/wiki/File:ISS042-E-263206_-_View_of_Earth.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F051",
+    "name": "Lake Baikal",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "The deepest lake on Earth fills a rift in Siberia. Its waters are home to a freshwater seal found nowhere else.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Baikal",
+    "photo": "F051.jpg",
+    "credit": {
+      "author": "Jacques Descloitres, MODIS Land Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Baikal.A2001296.0420.250m-NASA.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F052",
+    "name": "Lake Superior",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "The largest of the Great Lakes by surface area drains east through the St. Marys River.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Superior",
+    "photo": "F052.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_Superior,_ISS.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F053",
+    "name": "Lake Michigan",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "Chicago sits on the shores of the only one of the five Great Lakes entirely within the United States.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Michigan",
+    "photo": "F053.jpg",
+    "credit": {
+      "author": "Notorious4life",
+      "source": "https://commons.wikimedia.org/wiki/File:Grand_Traverse_Bay_from_Elk_Rapids.jpg",
+      "license": "CC0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  {
+    "id": "F054",
+    "name": "Lake Titicaca",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "Reed boats and floating islands dot this high Andean lake shared by Peru and Bolivia.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Titicaca",
+    "photo": "F054.jpg",
+    "credit": {
+      "author": "EEJCC",
+      "source": "https://commons.wikimedia.org/wiki/File:Copacabana,_Bolivia_at_sunset.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F055",
+    "name": "Dead Sea",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "The Jordan River flows into this lake with no outlet. Its exceptionally salty water makes floating easy.",
+    "article": "https://en.wikipedia.org/wiki/Dead_Sea",
+    "photo": "F055.jpg",
+    "credit": {
+      "author": "لا روسا",
+      "source": "https://commons.wikimedia.org/wiki/File:Dead_Sea_beach_00.JPG",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F056",
+    "name": "Caspian Sea",
+    "region": "Lakes",
+    "difficulty": 1,
+    "description": "Despite its name, this huge inland body of water has no ocean outlet. The Volga feeds its northern shore.",
+    "article": "https://en.wikipedia.org/wiki/Caspian_Sea",
+    "photo": "F056.jpg",
+    "credit": {
+      "author": "Jeff Schmaltz, MODIS Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Caspian_Sea_from_orbit.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F057",
+    "name": "Lake Ontario",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "Water from the other Great Lakes passes through this lake before entering the St. Lawrence River.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Ontario",
+    "photo": "F057.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:ISS-36_Lake_Ontario_(horizontal).jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F058",
+    "name": "Lake Erie",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "The shallowest Great Lake drains into the Niagara River, which tumbles over Niagara Falls.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Erie",
+    "photo": "F058.jpg",
+    "credit": {
+      "author": "NOAA",
+      "source": "https://commons.wikimedia.org/wiki/File:A1.23188.1851.LakeErie.143.250m.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F059",
+    "name": "Lake Huron",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "Manitoulin Island in this Great Lake is so large that it has lakes of its own.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Huron",
+    "photo": "F059.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_Huron_in_winter.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F060",
+    "name": "Lake Tanganyika",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "This deep rift lake stretches along the border of Tanzania and the Democratic Republic of the Congo.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Tanganyika",
+    "photo": "F060.jpg",
+    "credit": {
+      "author": "Halidtz",
+      "source": "https://commons.wikimedia.org/wiki/File:Clear_lake_Kagongo_Ward.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F061",
+    "name": "Lake Malawi",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "Hundreds of species of colourful cichlid fish inhabit this lake in the East African Rift.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Malawi",
+    "photo": "F061.jpg",
+    "credit": {
+      "author": "JackyR",
+      "source": "https://commons.wikimedia.org/wiki/File:Mwaya_Beach,_Malawi.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "F062",
+    "name": "Great Salt Lake",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "A railway causeway divides this Utah lake into two arms. Differences in salt levels can turn them different colours.",
+    "article": "https://en.wikipedia.org/wiki/Great_Salt_Lake",
+    "photo": "F062.jpg",
+    "credit": {
+      "author": "Copernicus Sentinel-2, ESA",
+      "source": "https://commons.wikimedia.org/wiki/File:Great_Salt_Lake_by_Sentinel-2.jpg",
+      "license": "CC BY-SA 3.0 IGO",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en"
+    }
+  },
+  {
+    "id": "F063",
+    "name": "Lake Geneva",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "The Rhône enters this crescent-shaped lake between Switzerland and France, then leaves it in Geneva.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Geneva",
+    "photo": "F063.jpg",
+    "credit": {
+      "author": "kallerna",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_Geneva_aerial.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F064",
+    "name": "Lake Tahoe",
+    "region": "Lakes",
+    "difficulty": 2,
+    "description": "This clear mountain lake straddles the California–Nevada border high in the Sierra Nevada.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Tahoe",
+    "photo": "F064.jpg",
+    "credit": {
+      "author": "Lara Farhadi",
+      "source": "https://commons.wikimedia.org/wiki/File:Tahoe_North_Shore_from_the_East_Shore.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F065",
+    "name": "Lake Ladoga",
+    "region": "Lakes",
+    "difficulty": 3,
+    "description": "Europe’s largest lake supplies the Neva River, which flows through St. Petersburg to the Baltic.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Ladoga",
+    "photo": "F065.jpg",
+    "credit": {
+      "author": "Yoneh",
+      "source": "https://commons.wikimedia.org/wiki/File:Sortavalan_saaristoa.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "F066",
+    "name": "Great Bear Lake",
+    "region": "Lakes",
+    "difficulty": 3,
+    "description": "The Arctic Circle crosses this vast, many-armed lake in Canada’s Northwest Territories.",
+    "article": "https://en.wikipedia.org/wiki/Great_Bear_Lake",
+    "photo": "F066.jpg",
+    "credit": {
+      "author": "Department of the Interior",
+      "source": "https://commons.wikimedia.org/wiki/File:Bear_Mountain,_Great_Bear_Lake,_Northwest_Territories.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F067",
+    "name": "Great Slave Lake",
+    "region": "Lakes",
+    "difficulty": 3,
+    "description": "Yellowknife sits on the northern shore of this Canadian lake, which drains into the Mackenzie River.",
+    "article": "https://en.wikipedia.org/wiki/Great_Slave_Lake",
+    "photo": "F067.jpg",
+    "credit": {
+      "author": "Jacques Descloitres, MODIS Land Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Canada.A2002160.1920.721.250m.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F068",
+    "name": "Lake Balkhash",
+    "region": "Lakes",
+    "difficulty": 3,
+    "description": "A narrow strait in this Kazakh lake separates a mostly fresh western basin from a saltier eastern one.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Balkhash",
+    "photo": "F068.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:STS039-085-00E_Lake_Balkhash,_Kazakhstan_April_1991.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F069",
+    "name": "Lake Turkana",
+    "region": "Lakes",
+    "difficulty": 3,
+    "description": "The Omo River feeds this long desert lake stretching from southern Ethiopia into northern Kenya.",
+    "article": "https://en.wikipedia.org/wiki/Lake_Turkana",
+    "photo": "F069.jpg",
+    "credit": {
+      "author": "AdamPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_turkana.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "F070",
+    "name": "Mediterranean Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "The Strait of Gibraltar is the narrow gateway between this sea and the Atlantic Ocean.",
+    "article": "https://en.wikipedia.org/wiki/Mediterranean_Sea",
+    "photo": "F070.jpg",
+    "credit": {
+      "author": "of the modification : Eric Gaba ( Sting )",
+      "source": "https://commons.wikimedia.org/wiki/File:Mediterranean_Sea_16.61811E_38.99124N.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F071",
+    "name": "Red Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "Coral reefs fringe the shores of this long, narrow sea between Africa and the Arabian Peninsula.",
+    "article": "https://en.wikipedia.org/wiki/Red_Sea",
+    "photo": "F071.jpg",
+    "credit": {
+      "author": "Bernard Gagnon",
+      "source": "https://commons.wikimedia.org/wiki/File:Tihama_on_the_Red_Sea_near_Khaukha,_Yemen.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F072",
+    "name": "Black Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "The Danube empties into this sea. Its deep waters contain almost no oxygen.",
+    "article": "https://en.wikipedia.org/wiki/Black_Sea",
+    "photo": "F072.jpg",
+    "credit": {
+      "author": "Jeff Schmaltz, MODIS Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Black_Sea_Nasa_May_25_2004.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F073",
+    "name": "Caribbean Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "A curved chain of islands separates this tropical sea from the open Atlantic, east of Central America.",
+    "article": "https://en.wikipedia.org/wiki/Caribbean_Sea",
+    "photo": "F073.jpg",
+    "credit": {
+      "author": "Bjørn Christian Tørrissen",
+      "source": "https://commons.wikimedia.org/wiki/File:Tulum-Seaside-2010.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F074",
+    "name": "Persian Gulf",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "The shallow gulf between Iran and the Arabian Peninsula drains through the narrow Strait of Hormuz.",
+    "article": "https://en.wikipedia.org/wiki/Persian_Gulf",
+    "photo": "F074.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:PersianGulf_vue_satellite_du_golfe_persique.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F075",
+    "name": "Gulf of Mexico",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "The Mississippi pours sediment into this gulf, building a delta along the coast of Louisiana.",
+    "article": "https://en.wikipedia.org/wiki/Gulf_of_Mexico",
+    "photo": "F075.jpg",
+    "credit": {
+      "author": "Norman Kuring",
+      "source": "https://commons.wikimedia.org/wiki/File:Sediment_in_the_Gulf_of_Mexico.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F076",
+    "name": "South China Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "The Mekong reaches this sea on the coast of Vietnam, west of the Philippine island of Luzon.",
+    "article": "https://en.wikipedia.org/wiki/South_China_Sea",
+    "photo": "F076.jpg",
+    "credit": {
+      "author": "MikeRussia",
+      "source": "https://commons.wikimedia.org/wiki/File:Mui_Ne4.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "F077",
+    "name": "Baltic Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Rivers pour fresh water into this northern European sea, giving it much lower salinity than the open ocean.",
+    "article": "https://en.wikipedia.org/wiki/Baltic_Sea",
+    "photo": "F077.jpg",
+    "credit": {
+      "author": "Klugschnacker",
+      "source": "https://commons.wikimedia.org/wiki/File:Putgarten,_Kap_Arkona_(2011-05-21)_3.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F078",
+    "name": "North Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 1,
+    "description": "Between Britain and mainland Europe, shifting tides expose wide mudflats along the Wadden Sea coast.",
+    "article": "https://en.wikipedia.org/wiki/North_Sea",
+    "photo": "F078.jpg",
+    "credit": {
+      "author": "MODIS Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:NASA_NorthSea1_2.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F079",
+    "name": "Arabian Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Seasonal monsoon winds once carried trading ships between East Africa, Arabia and India across these waters.",
+    "article": "https://en.wikipedia.org/wiki/Arabian_Sea",
+    "photo": "F079.jpg",
+    "credit": {
+      "author": "NASA - Visible Earth Imagery",
+      "source": "https://commons.wikimedia.org/wiki/File:Internal_waves_off_Somalia_NASA_(cropped).jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F080",
+    "name": "Bay of Bengal",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "The Ganges and Brahmaputra have built a vast delta along the northern edge of this bay.",
+    "article": "https://en.wikipedia.org/wiki/Bay_of_Bengal",
+    "photo": "F080.jpg",
+    "credit": {
+      "author": "Brandvenkatr at English Wikipedia",
+      "source": "https://commons.wikimedia.org/wiki/File:Shore_Temple_on_Bay_of_Bengal.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F081",
+    "name": "Hudson Bay",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Polar bears gather near Churchill in Manitoba as they wait for the water of this inland sea to freeze.",
+    "article": "https://en.wikipedia.org/wiki/Hudson_Bay",
+    "photo": "F081.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Hudson_Bay_2008-07-21_by_Aqua.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F082",
+    "name": "Sea of Japan",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Also called the East Sea, this body of water lies between the Japanese islands and the Asian mainland.",
+    "article": "https://en.wikipedia.org/wiki/Sea_of_Japan",
+    "photo": "F082.jpg",
+    "credit": {
+      "author": "Clementina",
+      "source": "https://commons.wikimedia.org/wiki/File:Full-orbed_sunrise_over_East_Sea_in_South_Korea.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F083",
+    "name": "Adriatic Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Venice sits at the northern end of this long arm of the Mediterranean between Italy and the Balkans.",
+    "article": "https://en.wikipedia.org/wiki/Adriatic_Sea",
+    "photo": "F083.jpg",
+    "credit": {
+      "author": "Wistula",
+      "source": "https://commons.wikimedia.org/wiki/File:Bucht_von_Kotor.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F084",
+    "name": "Gulf of California",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Also called the Sea of Cortez, this gulf separates the Baja California peninsula from mainland Mexico.",
+    "article": "https://en.wikipedia.org/wiki/Gulf_of_California",
+    "photo": "F084.jpg",
+    "credit": {
+      "author": "Credit Jacques Descloitres, MODIS Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Gulf_of_California.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F085",
+    "name": "Bay of Biscay",
+    "region": "Seas & gulfs",
+    "difficulty": 3,
+    "description": "Atlantic swells meet the coasts of western France and northern Spain around this broad bay.",
+    "article": "https://en.wikipedia.org/wiki/Bay_of_Biscay",
+    "photo": "F085.jpg",
+    "credit": {
+      "author": "Iago Casabiell González",
+      "source": "https://commons.wikimedia.org/wiki/File:Praia_de_Bares_4IX2015.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F086",
+    "name": "Gulf of Guinea",
+    "region": "Seas & gulfs",
+    "difficulty": 3,
+    "description": "The equator and the prime meridian meet in the Atlantic waters of this gulf off West Africa.",
+    "article": "https://en.wikipedia.org/wiki/Gulf_of_Guinea",
+    "photo": "F086.jpg",
+    "credit": {
+      "author": "NASA World Wind",
+      "source": "https://commons.wikimedia.org/wiki/File:Gulf_of_Guinea_5.24136E_2.58756N.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F087",
+    "name": "Gulf of Aden",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Ships bound for the Red Sea from the Arabian Sea travel through this gulf between Yemen and Somalia.",
+    "article": "https://en.wikipedia.org/wiki/Gulf_of_Aden",
+    "photo": "F087.jpg",
+    "credit": {
+      "author": "NASA/ESA/Samantha Cristoforetti",
+      "source": "https://commons.wikimedia.org/wiki/File:ISS-42_Flyover_of_Gulf_of_Aden_and_Horn_of_Africa_(cropped).jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F088",
+    "name": "Coral Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "The Great Barrier Reef runs along the western edge of this sea off northeastern Australia.",
+    "article": "https://en.wikipedia.org/wiki/Coral_Sea",
+    "photo": "F088.jpg",
+    "credit": {
+      "author": "Toby Hudson",
+      "source": "https://commons.wikimedia.org/wiki/File:Coral_Outcrop_Flynn_Reef.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F089",
+    "name": "Tasman Sea",
+    "region": "Seas & gulfs",
+    "difficulty": 2,
+    "description": "Australians and New Zealanders call a journey across this sea a trip across “the ditch.”",
+    "article": "https://en.wikipedia.org/wiki/Tasman_Sea",
+    "photo": "F089.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Tasman_sea.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F090",
+    "name": "Mount Everest",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "Earth’s highest summit above sea level rises on the border between Nepal and China’s Tibet Autonomous Region.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Everest",
+    "photo": "F090.jpg",
+    "credit": {
+      "author": "Rdevany",
+      "source": "https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "location": [
+      86.92528,
+      27.98833
+    ]
+  },
+  {
+    "id": "F091",
+    "name": "Mount Fuji",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "This nearly symmetrical volcano is Japan’s tallest peak. On clear days you can see it from Tokyo.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Fuji",
+    "photo": "F091.jpg",
+    "credit": {
+      "author": "Suicasmo",
+      "source": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      138.7275,
+      35.36083
+    ]
+  },
+  {
+    "id": "F092",
+    "name": "Mount Kilimanjaro",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "Africa’s highest mountain rises from Tanzania’s plains. Its summit sits on Kibo, one of three volcanic cones.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro",
+    "photo": "F092.jpg",
+    "credit": {
+      "author": "© Sergey Pesterev / Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      37.35333,
+      -3.07583
+    ]
+  },
+  {
+    "id": "F093",
+    "name": "K2",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "The second-highest mountain on Earth stands in the Karakoram on the border between Pakistan and China.",
+    "article": "https://en.wikipedia.org/wiki/K2",
+    "photo": "F093.jpg",
+    "credit": {
+      "author": "Zacharie Grossen",
+      "source": "https://commons.wikimedia.org/wiki/File:Chogori.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      76.51333,
+      35.8825
+    ]
+  },
+  {
+    "id": "F094",
+    "name": "Denali",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "North America’s highest peak rises from the Alaska Range. Its two main summits are separated by a saddle.",
+    "article": "https://en.wikipedia.org/wiki/Denali",
+    "photo": "F094.jpg",
+    "credit": {
+      "author": "Denali National Park and Preserve",
+      "source": "https://commons.wikimedia.org/wiki/File:Wonder_Lake_and_Denali.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -151.00639,
+      63.06917
+    ]
+  },
+  {
+    "id": "F095",
+    "name": "Mont Blanc",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "Glaciers flow from the highest mountain in the Alps toward the valleys of France and Italy.",
+    "article": "https://en.wikipedia.org/wiki/Mont_Blanc",
+    "photo": "F095.jpg",
+    "credit": {
+      "author": "Hseugut",
+      "source": "https://commons.wikimedia.org/wiki/File:Mont_Blanc_Aiguille.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      6.865,
+      45.83278
+    ]
+  },
+  {
+    "id": "F096",
+    "name": "Matterhorn",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "Four steep faces give this peak on the Swiss–Italian border its distinctive pyramid shape.",
+    "article": "https://en.wikipedia.org/wiki/Matterhorn",
+    "photo": "F096.jpg",
+    "credit": {
+      "author": "Photo: chil, on Camptocamp.org Derivative work: Zacharie Grossen",
+      "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_from_Domh%C3%BCtte_-_2.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "location": [
+      7.65861,
+      45.97639
+    ]
+  },
+  {
+    "id": "F097",
+    "name": "Mount Vesuvius",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "An eruption in AD 79 buried Pompeii and Herculaneum under ash and volcanic debris near Naples.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Vesuvius",
+    "photo": "F097.jpg",
+    "credit": {
+      "author": "Qfl247",
+      "source": "https://commons.wikimedia.org/wiki/File:Pompeii%26Vesuvius.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "location": [
+      14.42611,
+      40.82139
+    ]
+  },
+  {
+    "id": "F098",
+    "name": "Mount Etna",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "Lava flows from this active volcano have shaped much of the eastern coast of Sicily.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Etna",
+    "photo": "F098.jpg",
+    "credit": {
+      "author": "BenAveling",
+      "source": "https://commons.wikimedia.org/wiki/File:Mt_Etna_and_Catania1.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      14.995,
+      37.755
+    ]
+  },
+  {
+    "id": "F099",
+    "name": "Aconcagua",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "The highest summit outside Asia stands in the Argentine Andes near the border with Chile.",
+    "article": "https://en.wikipedia.org/wiki/Aconcagua",
+    "photo": "F099.jpg",
+    "credit": {
+      "author": "Bjørn Christian Tørrissen",
+      "source": "https://commons.wikimedia.org/wiki/File:Aconcagua2016.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      -70.01167,
+      -32.65306
+    ]
+  },
+  {
+    "id": "F100",
+    "name": "Mount Elbrus",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "This twin-summit volcano in the Caucasus is the highest peak in Russia.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Elbrus",
+    "photo": "F100.jpg",
+    "credit": {
+      "author": "Aleksandr Markin",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Elbrus_(cropped).jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    "location": [
+      42.43917,
+      43.355
+    ]
+  },
+  {
+    "id": "F101",
+    "name": "Mount Olympus",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "Ancient Greeks believed that their gods lived on this mountain overlooking the Aegean Sea.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Olympus",
+    "photo": "F101.jpg",
+    "credit": {
+      "author": "kallerna",
+      "source": "https://commons.wikimedia.org/wiki/File:Olympus_National_Park_30.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      22.35861,
+      40.08556
+    ]
+  },
+  {
+    "id": "F102",
+    "name": "Mount Kenya",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "Batian and Nelion are the two highest peaks of the mountain that gave Kenya its name.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Kenya",
+    "photo": "F102.jpg",
+    "credit": {
+      "author": "Don Elvis Muraya",
+      "source": "https://commons.wikimedia.org/wiki/File:MtKenya.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      37.3075,
+      -0.15083
+    ]
+  },
+  {
+    "id": "F103",
+    "name": "Mount Rainier",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "On clear days this ice-covered volcano dominates the skyline southeast of Seattle.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Rainier",
+    "photo": "F103.jpg",
+    "credit": {
+      "author": "Caleb Riston",
+      "source": "https://commons.wikimedia.org/wiki/File:Rainier20200906.jpg",
+      "license": "CC0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    "location": [
+      -121.7603,
+      46.8517
+    ]
+  },
+  {
+    "id": "F104",
+    "name": "Mount St. Helens",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "A landslide during the 1980 eruption tore away the north side of this volcano in Washington State.",
+    "article": "https://en.wikipedia.org/wiki/Mount_St._Helens",
+    "photo": "F104.jpg",
+    "credit": {
+      "author": "Lyn Topinka",
+      "source": "https://commons.wikimedia.org/wiki/File:MSH82_st_helens_plume_from_harrys_ridge_05-19-82.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -122.1944,
+      46.1912
+    ]
+  },
+  {
+    "id": "F105",
+    "name": "Mount Ararat",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "The snowcapped summit of eastern Turkey’s highest mountain is visible from Yerevan in Armenia.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Ararat",
+    "photo": "F105.jpg",
+    "credit": {
+      "author": "Սէրուժ Ուրիշեան (Serouj Ourishian)",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Ararat_and_the_Yerevan_skyline_in_spring_(50mm).jpg",
+      "license": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0"
+    },
+    "location": [
+      44.2983,
+      39.7019
+    ]
+  },
+  {
+    "id": "F106",
+    "name": "Mount Kosciuszko",
+    "region": "Mountains",
+    "difficulty": 3,
+    "description": "Mainland Australia’s highest summit sits in the Snowy Mountains of New South Wales.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Kosciuszko",
+    "photo": "F106.jpg",
+    "credit": {
+      "author": "Thennicke",
+      "source": "https://commons.wikimedia.org/wiki/File:Kosciuszko_main_range_from_Scammel_Spur_Lookout_(cropped).jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      148.26361,
+      -36.45583
+    ]
+  },
+  {
+    "id": "F107",
+    "name": "Mount Cook",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "Also called Aoraki, New Zealand’s highest peak towers above glaciers in the Southern Alps.",
+    "article": "https://en.wikipedia.org/wiki/Aoraki_%2F_Mount_Cook",
+    "photo": "F107.jpg",
+    "credit": {
+      "author": "C.M. Lynch ( talk · contribs )",
+      "source": "https://commons.wikimedia.org/wiki/File:Aoraki_Mount_Cook.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "location": [
+      170.14194,
+      -43.595
+    ]
+  },
+  {
+    "id": "F108",
+    "name": "Mauna Kea",
+    "region": "Mountains",
+    "difficulty": 2,
+    "description": "The summit of this Hawaiian volcano rises above much of the atmosphere, making it a prime site for telescopes.",
+    "article": "https://en.wikipedia.org/wiki/Mauna_Kea",
+    "photo": "F108.jpg",
+    "credit": {
+      "author": "Vadim Kurland",
+      "source": "https://commons.wikimedia.org/wiki/File:Mauna_Kea_from_the_ocean.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    },
+    "location": [
+      -155.46806,
+      19.82056
+    ]
+  },
+  {
+    "id": "F109",
+    "name": "Table Mountain",
+    "region": "Mountains",
+    "difficulty": 1,
+    "description": "A layer of cloud known as the tablecloth often spills over this flat summit above Cape Town.",
+    "article": "https://en.wikipedia.org/wiki/Table_Mountain",
+    "photo": "F109.jpg",
+    "credit": {
+      "author": "Danie van der Merwe from Cape Town, South Africa",
+      "source": "https://commons.wikimedia.org/wiki/File:Table_Mountain_DanieVDM.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    },
+    "location": [
+      18.409883,
+      -33.96218
+    ]
+  },
+  {
+    "id": "F110",
+    "name": "Mount Vinson",
+    "region": "Mountains",
+    "difficulty": 3,
+    "description": "Antarctica’s highest summit stands in the Sentinel Range, far inland from the coast.",
+    "article": "https://en.wikipedia.org/wiki/Vinson_Massif",
+    "photo": "F110.jpg",
+    "credit": {
+      "author": "Christian Stangl",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Vinson_from_NW_at_Vinson_Plateau_by_Christian_Stangl_(flickr).jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    "location": [
+      -85.6172,
+      -78.5256
+    ]
+  },
+  {
+    "id": "F111",
+    "name": "Mount Damavand",
+    "region": "Mountains",
+    "difficulty": 3,
+    "description": "This cone-shaped volcano in the Alborz Mountains northeast of Tehran is Iran’s highest peak.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Damavand",
+    "photo": "F111.jpg",
+    "credit": {
+      "author": "Safa.daneshvar",
+      "source": "https://commons.wikimedia.org/wiki/File:981012-Damavand-South-IMG_9861-2.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      52.109,
+      35.951
+    ]
+  },
+  {
+    "id": "F112",
+    "name": "Mount Kinabalu",
+    "region": "Mountains",
+    "difficulty": 3,
+    "description": "This granite peak rises above the rainforests of Sabah on the island of Borneo.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Kinabalu",
+    "photo": "F112.jpg",
+    "credit": {
+      "author": "kallerna",
+      "source": "https://commons.wikimedia.org/wiki/File:Kinabalu_Sabah_Borneo_Kampong_Kundasang_panorama_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      116.55861,
+      6.075
+    ]
+  },
+  {
+    "id": "F113",
+    "name": "Pico de Orizaba",
+    "region": "Mountains",
+    "difficulty": 3,
+    "description": "Mexico’s highest volcano stands on the boundary between Puebla and Veracruz.",
+    "article": "https://en.wikipedia.org/wiki/Pico_de_Orizaba",
+    "photo": "F113.jpg",
+    "credit": {
+      "author": "México en Fotos",
+      "source": "https://commons.wikimedia.org/wiki/File:Pico_de_Orizaba_desde_Hidalgo,_Puebla.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    "location": [
+      -97.27,
+      19.03
+    ]
+  },
+  {
+    "id": "F114",
+    "name": "Mount Roraima",
+    "region": "Mountains",
+    "difficulty": 3,
+    "description": "The borders of Venezuela, Brazil and Guyana meet on this flat-topped sandstone mountain.",
+    "article": "https://en.wikipedia.org/wiki/Mount_Roraima",
+    "photo": "F114.jpg",
+    "credit": {
+      "author": "Paolo Costa Baldi",
+      "source": "https://commons.wikimedia.org/wiki/File:Roraima3_(79).JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "location": [
+      -60.7625,
+      5.14333
+    ]
+  },
+  {
+    "id": "F115",
+    "name": "Sahara",
+    "region": "Deserts",
+    "difficulty": 1,
+    "description": "The world’s largest hot desert stretches across North Africa from the Atlantic Ocean to the Red Sea.",
+    "article": "https://en.wikipedia.org/wiki/Sahara",
+    "photo": "F115.jpg",
+    "credit": {
+      "author": "Project Apollo Archive",
+      "source": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F116",
+    "name": "Gobi Desert",
+    "region": "Deserts",
+    "difficulty": 1,
+    "description": "Winters can bring snow to this cold desert spanning southern Mongolia and northern China.",
+    "article": "https://en.wikipedia.org/wiki/Gobi_Desert",
+    "photo": "F116.jpg",
+    "credit": {
+      "author": "Zoharby",
+      "source": "https://commons.wikimedia.org/wiki/File:Khongoryn_Els_sand_dunes.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F117",
+    "name": "Kalahari Desert",
+    "region": "Deserts",
+    "difficulty": 2,
+    "description": "Red sand covers much of this southern African basin, where seasonal rains support grasses and scattered trees.",
+    "article": "https://en.wikipedia.org/wiki/Kalahari_Desert",
+    "photo": "F117.jpg",
+    "credit": {
+      "author": "Elmar Thiel",
+      "source": "https://commons.wikimedia.org/wiki/File:Kalahari_E02_00.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "F118",
+    "name": "Atacama Desert",
+    "region": "Deserts",
+    "difficulty": 1,
+    "description": "The Andes and a cold ocean current help keep this strip of northern Chile exceptionally dry.",
+    "article": "https://en.wikipedia.org/wiki/Atacama_Desert",
+    "photo": "F118.jpg",
+    "credit": {
+      "author": "Valerio Pillar",
+      "source": "https://commons.wikimedia.org/wiki/File:Atacama_Desert_between_Antofagasta_and_Taltal.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "F119",
+    "name": "Namib",
+    "region": "Deserts",
+    "difficulty": 2,
+    "description": "Fog rolling in from the Atlantic brings water to life among the dunes of coastal Namibia.",
+    "article": "https://en.wikipedia.org/wiki/Namib",
+    "photo": "F119.jpg",
+    "credit": {
+      "author": "Robur.q",
+      "source": "https://commons.wikimedia.org/wiki/File:Namib_desert_and_ocean.JPG",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F120",
+    "name": "Thar Desert",
+    "region": "Deserts",
+    "difficulty": 2,
+    "description": "Sand dunes stretch across western Rajasthan in India and into Pakistan, east of the Indus.",
+    "article": "https://en.wikipedia.org/wiki/Thar_Desert",
+    "photo": "F120.jpg",
+    "credit": {
+      "author": "sushmita balasubramani",
+      "source": "https://commons.wikimedia.org/wiki/File:Thar_desert_Rajasthan_India.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F121",
+    "name": "Taklamakan Desert",
+    "region": "Deserts",
+    "difficulty": 2,
+    "description": "The mountains surrounding China’s Tarim Basin keep rain away from this vast sea of sand.",
+    "article": "https://en.wikipedia.org/wiki/Taklamakan_Desert",
+    "photo": "F121.jpg",
+    "credit": {
+      "author": "Pravit",
+      "source": "https://commons.wikimedia.org/wiki/File:Taklamakan_desert.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F122",
+    "name": "Sonoran Desert",
+    "region": "Deserts",
+    "difficulty": 2,
+    "description": "Tall, branching saguaro cacti grow in this desert spanning northwestern Mexico and the southwestern United States.",
+    "article": "https://en.wikipedia.org/wiki/Sonoran_Desert",
+    "photo": "F122.jpg",
+    "credit": {
+      "author": "Joe Parks from Berkeley, CA",
+      "source": "https://commons.wikimedia.org/wiki/File:Saguaro_National_Park_-_Flickr_-_Joe_Parks.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F123",
+    "name": "Chihuahuan Desert",
+    "region": "Deserts",
+    "difficulty": 3,
+    "description": "The Rio Grande cuts through the rocky canyons of Big Bend in this desert shared by Mexico and the US.",
+    "article": "https://en.wikipedia.org/wiki/Chihuahuan_Desert",
+    "photo": "F123.jpg",
+    "credit": {
+      "author": "National Park Service Digital Image Archives",
+      "source": "https://commons.wikimedia.org/wiki/File:Big_Bend_National_Park_PB112611.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F124",
+    "name": "Great Victoria Desert",
+    "region": "Deserts",
+    "difficulty": 3,
+    "description": "Australia’s largest desert spans parts of Western Australia and South Australia.",
+    "article": "https://en.wikipedia.org/wiki/Great_Victoria_Desert",
+    "photo": "F124.jpg",
+    "credit": {
+      "author": "Marian Deschain",
+      "source": "https://commons.wikimedia.org/wiki/File:Serpentine_Lakes.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F125",
+    "name": "Great Sandy Desert",
+    "region": "Deserts",
+    "difficulty": 3,
+    "description": "Long, parallel dunes stretch across this remote part of northwestern Australia.",
+    "article": "https://en.wikipedia.org/wiki/Great_Sandy_Desert",
+    "photo": "F125.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Great_Sandy_Desert,_Australia.jpg",
+      "license": "Public domain"
+    }
+  },
+  {
+    "id": "F126",
+    "name": "Simpson Desert",
+    "region": "Deserts",
+    "difficulty": 3,
+    "description": "Hundreds of long red dunes run across the dry interior of central Australia.",
+    "article": "https://en.wikipedia.org/wiki/Simpson_Desert",
+    "photo": "F126.jpg",
+    "credit": {
+      "author": "Christopher Watson ( http://www.comebirdwatching.blogspot.com/ )",
+      "source": "https://commons.wikimedia.org/wiki/File:Andado2_-_Christopher_Watson.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F127",
+    "name": "Rub' al Khali",
+    "region": "Deserts",
+    "difficulty": 2,
+    "description": "Known as the Empty Quarter, this vast expanse of dunes covers much of the southern Arabian Peninsula.",
+    "article": "https://en.wikipedia.org/wiki/Rub%27_al_Khali",
+    "photo": "F127.jpg",
+    "credit": {
+      "author": "Nepenthes",
+      "source": "https://commons.wikimedia.org/wiki/File:Rub_al_Khali_002.JPG",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "F128",
+    "name": "Karakum Desert",
+    "region": "Deserts",
+    "difficulty": 3,
+    "description": "The name of this desert covering much of Turkmenistan means “black sand” in Turkic languages.",
+    "article": "https://en.wikipedia.org/wiki/Karakum_Desert",
+    "photo": "F128.jpg",
+    "credit": {
+      "author": "David Stanley",
+      "source": "https://commons.wikimedia.org/wiki/File:Karakum_Desert,_Turkmenistan.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  {
+    "id": "F129",
+    "name": "Negev",
+    "region": "Deserts",
+    "difficulty": 3,
+    "description": "The vast erosion crater of Makhtesh Ramon cuts into this desert in southern Israel.",
+    "article": "https://en.wikipedia.org/wiki/Negev",
+    "photo": "F129.jpg",
+    "credit": {
+      "author": "Hagai Agmon-Snir حچاي اچمون-سنير חגי אגמון-שניר",
+      "source": "https://commons.wikimedia.org/wiki/File:NahalHavarimNov212022_03.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "F130",
+    "name": "Greenland",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "An ice sheet covers most of the world’s largest island. Most towns sit along the ice-free coast.",
+    "article": "https://en.wikipedia.org/wiki/Greenland",
+    "photo": "F130.jpg",
+    "credit": {
+      "author": "Markus Trienke",
+      "source": "https://commons.wikimedia.org/wiki/File:Greenland_377_(34999131992).jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    "location": [
+      -40.0,
+      72.0
+    ]
+  },
+  {
+    "id": "F131",
+    "name": "Madagascar",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "Long isolation in the Indian Ocean helped this island’s lemurs evolve into many different species.",
+    "article": "https://en.wikipedia.org/wiki/Madagascar",
+    "photo": "F131.jpg",
+    "credit": {
+      "author": "Bernard Gagnon",
+      "source": "https://commons.wikimedia.org/wiki/File:Landscape_Madagascar_04.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "location": [
+      47.0,
+      -20.0
+    ]
+  },
+  {
+    "id": "F132",
+    "name": "Iceland",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "The Mid-Atlantic Ridge emerges above sea level on this island of glaciers, volcanoes and geysers.",
+    "article": "https://en.wikipedia.org/wiki/Iceland",
+    "photo": "F132.jpg",
+    "credit": {
+      "author": "Dieter Schweizer (Obersulm, Germany)",
+      "source": "https://commons.wikimedia.org/wiki/File:Erupting_geysir.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "location": [
+      -18.0,
+      65.0
+    ]
+  },
+  {
+    "id": "F133",
+    "name": "Great Britain",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "England, Scotland and Wales share the largest island in the British Isles.",
+    "article": "https://en.wikipedia.org/wiki/Great_Britain",
+    "photo": "F133.jpg",
+    "credit": {
+      "author": "Jeff Schmaltz, MODIS Land Rapid Response Team, NASA GSFC ( Goddard Space Flight Center )",
+      "source": "https://commons.wikimedia.org/wiki/File:MODIS_-_Great_Britain_-_2012-06-04_during_heat_wave_(cropped).jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -2.0,
+      54.0
+    ]
+  },
+  {
+    "id": "F134",
+    "name": "Ireland",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "The Republic of Ireland and Northern Ireland share this Atlantic island west of Great Britain.",
+    "article": "https://en.wikipedia.org/wiki/Ireland",
+    "photo": "F134.jpg",
+    "credit": {
+      "author": "Jeff Schmaltz",
+      "source": "https://commons.wikimedia.org/wiki/File:Ireland_(MODIS).jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -7.50306,
+      53.44944
+    ]
+  },
+  {
+    "id": "F135",
+    "name": "Cuba",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "The largest island in the Caribbean lies south of Florida and west of Hispaniola.",
+    "article": "https://en.wikipedia.org/wiki/Cuba",
+    "photo": "F135.jpg",
+    "credit": {
+      "author": "Emmanuel Huybrechts from Laval, Canada",
+      "source": "https://commons.wikimedia.org/wiki/File:Varaderos_beach_(5982433102).jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    },
+    "location": [
+      -80.0,
+      22.0
+    ]
+  },
+  {
+    "id": "F136",
+    "name": "Sicily",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "The Strait of Messina separates this triangular island from the toe of Italy’s boot.",
+    "article": "https://en.wikipedia.org/wiki/Sicily",
+    "photo": "F136.jpg",
+    "credit": {
+      "author": "Josep Renalias",
+      "source": "https://commons.wikimedia.org/wiki/File:EtnaAvi%C3%B3.JPG",
+      "license": "CC BY 2.5",
+      "url": "https://creativecommons.org/licenses/by/2.5"
+    },
+    "location": [
+      14.0,
+      37.5
+    ]
+  },
+  {
+    "id": "F137",
+    "name": "Borneo",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "Indonesia, Malaysia and Brunei share this rainforest-covered island crossed by the equator.",
+    "article": "https://en.wikipedia.org/wiki/Borneo",
+    "photo": "F137.jpg",
+    "credit": {
+      "author": "RaiyaniM",
+      "source": "https://commons.wikimedia.org/wiki/File:Lahan_basah_Taman_Nasional_Danau_Sentarum,_Kalimantan_Barat.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      114.0,
+      0.0
+    ]
+  },
+  {
+    "id": "F138",
+    "name": "New Guinea",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The second-largest island in the world is split between Indonesia and Papua New Guinea.",
+    "article": "https://en.wikipedia.org/wiki/New_Guinea",
+    "photo": "F138.jpg",
+    "credit": {
+      "author": "panvorax",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Bosavi_-rim_of_crater-14Oct2008.jpg",
+      "license": "CC BY 2.0",
+      "url": "https://creativecommons.org/licenses/by/2.0"
+    },
+    "location": [
+      142.0,
+      -6.0
+    ]
+  },
+  {
+    "id": "F139",
+    "name": "Sri Lanka",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "A chain of shallow limestone shoals stretches from this island toward the southern tip of India.",
+    "article": "https://en.wikipedia.org/wiki/Sri_Lanka",
+    "photo": "F139.jpg",
+    "credit": {
+      "author": "Bernard Gagnon",
+      "source": "https://commons.wikimedia.org/wiki/File:Sigiriya.jpg",
+      "license": "CC BY-SA 3.0",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "location": [
+      81.0,
+      7.0
+    ]
+  },
+  {
+    "id": "F140",
+    "name": "Sumatra",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "Lake Toba fills an enormous volcanic crater on this Indonesian island west of the Malay Peninsula.",
+    "article": "https://en.wikipedia.org/wiki/Sumatra",
+    "photo": "F140.jpg",
+    "credit": {
+      "author": "Yudhapohan",
+      "source": "https://commons.wikimedia.org/wiki/File:Caldera_Toba.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      102.0,
+      0.0
+    ]
+  },
+  {
+    "id": "F141",
+    "name": "Java",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "Jakarta sits on the northwestern coast of this densely populated Indonesian island.",
+    "article": "https://en.wikipedia.org/wiki/Java",
+    "photo": "F141.jpg",
+    "credit": {
+      "author": "Ahmadwahyudi7",
+      "source": "https://commons.wikimedia.org/wiki/File:Bromo_yang_menakjubkan.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      110.00444,
+      -7.49167
+    ]
+  },
+  {
+    "id": "F142",
+    "name": "Taiwan",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "A mountain spine runs down this island between the East China Sea and the South China Sea.",
+    "article": "https://en.wikipedia.org/wiki/Taiwan",
+    "photo": "F142.jpg",
+    "credit": {
+      "author": "Original image: NASA Earth Observatory/Terra/MODIS Reprojected by Tiouraren (Y.-C. Tsai)",
+      "source": "https://commons.wikimedia.org/wiki/File:Taiwan_NASA_Terra_MODIS_2022-07-21.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      121.0,
+      24.0
+    ]
+  },
+  {
+    "id": "F143",
+    "name": "Tasmania",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "The Bass Strait separates this island from mainland Australia. Its forests are home to the Tasmanian devil.",
+    "article": "https://en.wikipedia.org/wiki/Tasmania",
+    "photo": "F143.jpg",
+    "credit": {
+      "author": "Jeff Schmaltz, MODIS Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Tasmania.A2005320.2355.250m.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      147.0,
+      -42.0
+    ]
+  },
+  {
+    "id": "F144",
+    "name": "Hispaniola",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "Haiti occupies the western part of this Caribbean island and the Dominican Republic the east.",
+    "article": "https://en.wikipedia.org/wiki/Hispaniola",
+    "photo": "F144.jpg",
+    "credit": {
+      "author": "Earth Science and Remote Sensing Unit , Lyndon B. Johnson Space Center",
+      "source": "https://commons.wikimedia.org/wiki/File:ISS027-E-17333_-_View_of_Dominican_Republic.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -71.0,
+      19.0
+    ]
+  },
+  {
+    "id": "F145",
+    "name": "Honshu",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "Tokyo, Kyoto and Mount Fuji are all on the largest of Japan’s four main islands.",
+    "article": "https://en.wikipedia.org/wiki/Honshu",
+    "photo": "F145.png",
+    "credit": {
+      "author": "Jeff Schmaltz, MODIS Rapid Response Team, NASA/GSFC",
+      "source": "https://commons.wikimedia.org/wiki/File:Satellite_image_of_Honshu_in_May_2003.png",
+      "license": "Public domain"
+    },
+    "location": [
+      138.0,
+      36.0
+    ]
+  },
+  {
+    "id": "F146",
+    "name": "Hokkaido",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "Japan’s northernmost main island is known for deep winter snow and the city of Sapporo.",
+    "article": "https://en.wikipedia.org/wiki/Hokkaido",
+    "photo": "F146.jpg",
+    "credit": {
+      "author": "663highland",
+      "source": "https://commons.wikimedia.org/wiki/File:140829_Ichiko_of_Shiretoko_Goko_Lakes_Hokkaido_Japan01s5.jpg",
+      "license": "CC BY 2.5",
+      "url": "https://creativecommons.org/licenses/by/2.5"
+    },
+    "location": [
+      142.0,
+      43.0
+    ]
+  },
+  {
+    "id": "F147",
+    "name": "Crete",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The ruins of the Minoan palace of Knossos lie near the north coast of Greece’s largest island.",
+    "article": "https://en.wikipedia.org/wiki/Crete",
+    "photo": "F147.jpg",
+    "credit": {
+      "author": "ISS Expedition 28 crew",
+      "source": "https://commons.wikimedia.org/wiki/File:Island_of_Crete,_Greece.JPG",
+      "license": "Public domain"
+    },
+    "location": [
+      24.91,
+      35.21
+    ]
+  },
+  {
+    "id": "F148",
+    "name": "Corsica",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The birthplace of Napoleon lies southeast of mainland France, just north of Sardinia.",
+    "article": "https://en.wikipedia.org/wiki/Corsica",
+    "photo": "F148.jpg",
+    "credit": {
+      "author": "NASA Earth Observatory image by Jesse Allen, using Landsat data from the U.S. Geological Survey and ASTER GDEM data from NASA/GSFC/METI/ERSDAC/JAROS, and U.S./Japan ASTER Science Team. Story by Adam Voiland.",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Mountainous_Spine_of_Corsica.jpeg",
+      "license": "Public domain"
+    },
+    "location": [
+      9.0,
+      42.0
+    ]
+  },
+  {
+    "id": "F149",
+    "name": "Sardinia",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "Ancient stone towers called nuraghi dot this Italian island south of Corsica.",
+    "article": "https://en.wikipedia.org/wiki/Sardinia",
+    "photo": "F149.jpg",
+    "credit": {
+      "author": "NASA",
+      "source": "https://commons.wikimedia.org/wiki/File:Sardinia_satellite.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      9.0,
+      40.0
+    ]
+  },
+  {
+    "id": "F150",
+    "name": "Bali",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "Farmers on this Indonesian island share irrigation water through a network of canals and temples called subak.",
+    "article": "https://en.wikipedia.org/wiki/Bali",
+    "photo": "F150.jpg",
+    "credit": {
+      "author": "Rosino",
+      "source": "https://commons.wikimedia.org/wiki/File:Bali%27s_Gunung_Agung_seen_at_sunset_from_Gunung_Rinjani.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    "location": [
+      115.08806,
+      -8.335
+    ]
+  },
+  {
+    "id": "F151",
+    "name": "Jamaica",
+    "region": "Islands",
+    "difficulty": 1,
+    "description": "The Blue Mountains rise in the east of this Caribbean island south of Cuba.",
+    "article": "https://en.wikipedia.org/wiki/Jamaica",
+    "photo": "F151.jpg",
+    "credit": {
+      "author": "en:User:Op. Deo",
+      "source": "https://commons.wikimedia.org/wiki/File:Doctors-Cave-Beach.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -77.4,
+      18.18
+    ]
+  },
+  {
+    "id": "F152",
+    "name": "Cyprus",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The Troodos Mountains rise in the interior of this Mediterranean island south of Turkey.",
+    "article": "https://en.wikipedia.org/wiki/Cyprus",
+    "photo": "F152.jpg",
+    "credit": {
+      "author": "kallerna",
+      "source": "https://commons.wikimedia.org/wiki/File:Sea_caves_Cape_Greco_9.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      33.0,
+      35.0
+    ]
+  },
+  {
+    "id": "F153",
+    "name": "Sakhalin",
+    "region": "Islands",
+    "difficulty": 3,
+    "description": "This long, narrow island lies off the Russian Far East, just north of Japan’s Hokkaido.",
+    "article": "https://en.wikipedia.org/wiki/Sakhalin",
+    "photo": "F153.jpg",
+    "credit": {
+      "author": "Екатерина Васягина",
+      "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%B5%D0%BA%D1%83%D1%80%D1%8B_%D0%9C%D1%8B%D1%81%D0%B0_%D0%92%D0%B5%D0%BB%D0%B8%D0%BA%D0%B0%D0%BD_3.jpg",
+      "license": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "location": [
+      143.0,
+      51.0
+    ]
+  },
+  {
+    "id": "F154",
+    "name": "Newfoundland",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The island’s eastern tip, Cape Spear, is the easternmost point in Canada.",
+    "article": "https://en.wikipedia.org/wiki/Newfoundland_(island)",
+    "photo": "F154.jpg",
+    "credit": {
+      "author": "NASA GSFC SeaWiFS Project",
+      "source": "https://commons.wikimedia.org/wiki/File:Newfoundland_OSE2002210.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -56.125,
+      48.54167
+    ]
+  },
+  {
+    "id": "F155",
+    "name": "Baffin Island",
+    "region": "Islands",
+    "difficulty": 3,
+    "description": "Canada’s largest island faces Greenland across Baffin Bay and Davis Strait.",
+    "article": "https://en.wikipedia.org/wiki/Baffin_Island",
+    "photo": "F155.jpg",
+    "credit": {
+      "author": "Ansgar Walk",
+      "source": "https://commons.wikimedia.org/wiki/File:Baffin_Island_Northeast_Coast_1997-08-07.jpg",
+      "license": "CC BY-SA 2.5",
+      "url": "https://creativecommons.org/licenses/by-sa/2.5"
+    },
+    "location": [
+      -70.0,
+      68.0
+    ]
+  },
+  {
+    "id": "F156",
+    "name": "Luzon",
+    "region": "Islands",
+    "difficulty": 3,
+    "description": "Manila lies on the western coast of the largest island in the Philippines.",
+    "article": "https://en.wikipedia.org/wiki/Luzon",
+    "photo": "F156.jpg",
+    "credit": {
+      "author": "Brown R, Siler C, Oliveros C, Welton L, Rock A, Swab J, Van Weerd M, van Beijnen J, Rodriguez D, Jose E, Diesmos A",
+      "source": "https://commons.wikimedia.org/wiki/File:View_of_the_north_coast_of_Luzon_-_ZooKeys-266-001-g002.jpg",
+      "license": "CC BY 3.0",
+      "url": "https://creativecommons.org/licenses/by/3.0"
+    },
+    "location": [
+      121.0,
+      16.0
+    ]
+  },
+  {
+    "id": "F157",
+    "name": "Sulawesi",
+    "region": "Islands",
+    "difficulty": 3,
+    "description": "Four long peninsulas give this Indonesian island east of Borneo its distinctive shape.",
+    "article": "https://en.wikipedia.org/wiki/Sulawesi",
+    "photo": "F157.jpg",
+    "credit": {
+      "author": "Lip Kee Yap",
+      "source": "https://commons.wikimedia.org/wiki/File:Tangkoko_National_Park,_North_Sulawesi,_Indonesia.jpg",
+      "license": "CC BY-SA 2.0",
+      "url": "https://creativecommons.org/licenses/by-sa/2.0"
+    },
+    "location": [
+      121.0,
+      -2.0
+    ]
+  },
+  {
+    "id": "F158",
+    "name": "South Island",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The Southern Alps run along much of this island, the larger of New Zealand’s two main islands.",
+    "article": "https://en.wikipedia.org/wiki/South_Island",
+    "photo": "F158.jpg",
+    "credit": {
+      "author": "Norman Kuring",
+      "source": "https://commons.wikimedia.org/wiki/File:South_Island_satelite_photo.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      170.4,
+      -43.6
+    ]
+  },
+  {
+    "id": "F159",
+    "name": "Hawaii",
+    "region": "Islands",
+    "difficulty": 2,
+    "description": "The volcanoes of Mauna Loa and Kīlauea are still shaping the largest island in the Hawaiian chain.",
+    "article": "https://en.wikipedia.org/wiki/Hawaii_(island)",
+    "photo": "F159.jpg",
+    "credit": {
+      "author": "Hawaii Land Cover Analysis project, NOAA Coastal Services Center",
+      "source": "https://commons.wikimedia.org/wiki/File:Island_of_Hawai%27i_-_Landsat_mosaic.jpg",
+      "license": "Public domain"
+    },
+    "location": [
+      -155.5,
+      19.6
+    ]
+  }
+]
