@@ -802,14 +802,21 @@ class Globe {
   placeMarker(x, y) {
     const marker = this.marker
     const half = marker.offsetWidth / 2
-    const left = clamp(x, half + 5, this.w - half - 5)
-    marker.style.left = left + 'px'
-    marker.style.top = y + 'px'
-    marker.style.setProperty('--arrow', (half + x - left) + 'px')
-    const height = marker.offsetHeight + 20
+    const height = marker.offsetHeight
+    const bottom = this.origin[1] * 2
+    const side = this.review && y < height + 20 && y + height + 20 > bottom
+    // Short phone layouts can leave too little room between the header
+    // and the legend for a bilingual tooltip above or below the tap.
+    const center = side ? x + (x > this.w / 2 ? -1 : 1) * (half + 15) : x
+    const left = clamp(center, half + 5, this.w - half - 5)
+    const top = side ? clamp(y - height / 2, 5, bottom - height - 5) : y
     const coversPin = !this.capitalPin.hidden && Math.abs(this.capitalPin.offsetLeft - left) < half + 6 &&
-      this.capitalPin.offsetTop < y - 8 && this.capitalPin.offsetTop > y - height
-    marker.classList.toggle('below', y < height || (coversPin && y + height < this.h))
+      this.capitalPin.offsetTop < y - 8 && this.capitalPin.offsetTop > y - height - 20
+    marker.classList.toggle('beside', side)
+    marker.classList.toggle('below', !side && (y < height + 20 || (coversPin && y + height + 20 < bottom)))
+    marker.style.left = left + 'px'
+    marker.style.top = top + 'px'
+    marker.style.setProperty('--arrow', (half + x - left) + 'px')
   }
 
   clearFeedback() {
