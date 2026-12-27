@@ -46,17 +46,26 @@ function initMapPicker() {
   const form = $('#mapForm')
   const {board, clue} = form.elements
   const areaButtons = [...form.querySelectorAll('#whereAreas button')]
+  const mix = $('#mixAreas')
   const areas = () => areaButtons.filter(b => b.value !== 'world' && b.getAttribute('aria-pressed') === 'true').map(b => b.value)
   function selectAreas(selected) {
     for (const button of areaButtons) {
       button.setAttribute('aria-pressed',button.value === 'world' ? !selected.length : selected.includes(button.value))
     }
   }
+  mix.onchange = () => {
+    if (!mix.checked) selectAreas(areas().slice(0,1))
+  }
+  function selectBoardArea(key) {
+    mix.checked = false
+    selectAreas(sceneAreas.includes(key) ? [key] : [])
+  }
   for (const button of areaButtons) {
     button.onclick = () => {
       const selected = areas()
       const key = button.value
-      selectAreas(key === 'world' ? [] : selected.includes(key) ? selected.filter(a => a !== key) : [...selected,key])
+      if (!mix.checked || key === 'world') selectBoardArea(key)
+      else selectAreas(selected.includes(key) ? selected.filter(a => a !== key) : [...selected,key])
       update()
     }
   }
@@ -83,7 +92,9 @@ function initMapPicker() {
     if (mode.panorama) {
       for (const option of form.elements.rounds) option.disabled = +option.value > mode.countries.length
       form.elements.rounds.value = mode.count
-      example.textContent = mode.countries.length + ' scenes available. Aim within 25 km for 1,000 points. Teams share each scene.'
+      const scope = mode.areas.length === 1 ? boards[mode.areas[0]].name + ' only' :
+        mode.areas.length ? mode.areas.length + ' countries on the globe' : 'World'
+      example.textContent = scope + ' · ' + mode.countries.length + ' scenes. Aim within 25 km for 1,000 points.'
       return
     }
     if (mode.data.physical) {
@@ -109,11 +120,12 @@ function initMapPicker() {
     board.value = quiz.key
     form.elements.direction.value = quiz.typing ? 'type' : 'click'
     if (quiz.panorama) {
+      mix.checked = quiz.areas.length > 1
       selectAreas(quiz.areas)
       form.elements.level.value = quiz.difficulty
       form.elements.rounds.value = quiz.count
       form.elements.timer.value = quiz.timer
-    }
+    } else selectBoardArea(quiz.key)
     setFeatureFilter(quiz.filter)
     $('#featuresPreview').src = photoURL(features.find(c => c.name === 'Denali'))
     clue.value = quiz.capital ? 'capital' : 'name'
@@ -136,7 +148,10 @@ function initMapPicker() {
     }
     previewsReady = true
   }
-  form.onchange = update
+  form.onchange = e => {
+    if (e.target.name === 'board' && board.value !== 'where') selectBoardArea(board.value)
+    update()
+  }
   form.onsubmit = e => {
     e.preventDefault()
     const mode = choice()

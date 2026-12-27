@@ -2,6 +2,7 @@
 // history and shared results until the last team has submitted.
 const sceneAreas = ['brazil','china','canada','australia']
 const sceneCounts = [1,3,5,10]
+const recentScenes = new Set()
 
 function validSceneAreas(areas) {
   return Array.isArray(areas) && areas.every(a => sceneAreas.includes(a)) && new Set(areas).size === areas.length
@@ -19,13 +20,14 @@ function panoramaQuiz(difficulty = 0, count = 5, timer = 0, areas = []) {
     panorama:true, difficulty, count:Math.min(count,available.at(-1)), timer, countries, plural:'scenes'}
 }
 
-function panoramaDeck(pool, count, random) {
+function panoramaDeck(pool, count, random, recent = recentScenes) {
   // Draw countries first so adding a large local pack doesn't overwhelm
   // World. Keep country counts even, then cycle through difficulties.
   const shuffled = pool.map(scene => ({scene, key:random()}))
     .sort((a,b) => a.key-b.key).map(entry => entry.scene)
   const levels = [...new Set(shuffled.map(s => s.difficulty))]
   const played = new Map()
+  const nearest = new Map()
   return Array.from({length:count}, (_,i) => {
     const level = levels[i % levels.length]
     const times = country => played.get(country) || 0
@@ -36,8 +38,18 @@ function panoramaDeck(pool, count, random) {
     const options = preferred.length ? preferred : remaining
     const eligible = [...new Set(options.map(s => s.country))]
     const country = eligible[Math.floor(random()*eligible.length)]
-    const scene = options.find(s => s.country === country)
+    // Prefer photos outside the 25 km full-score radius of previous pins.
+    // Within dense areas, spread the prompts across different neighborhoods.
+    const local = options.filter(s => s.country === country)
+    const fresh = local.filter(s => !recent.has(s.id))
+    const spread = s => Math.min(50,nearest.get(s) ?? Infinity)
+    const scene = (fresh.length ? fresh : local).reduce((a,b) => spread(b) > spread(a) ? b : a)
     shuffled.splice(shuffled.indexOf(scene),1)
+    for (const other of shuffled) {
+      if (other.country !== country) continue
+      const km = geo.geoDistance(other.focus,scene.focus) * EARTH_RADIUS_KM
+      nearest.set(other,Math.min(nearest.get(other) ?? Infinity,km))
+    }
     played.set(country,fewest+1)
     return scene
   })
@@ -361,6 +373,9 @@ async function showScene() {
   $('#viewTools').inert = $('#openGlobe').inert = $('#look').inert = false
   $('#openGlobe span').textContent = round.review ? 'Back to map' : round.pin ? 'View pin' : 'Place a pin'
   if (!round.review) {
+    // A team handoff or a trip back from the map still counts as one view.
+    recentScenes.add(scene.id)
+    if (recentScenes.size > 10) recentScenes.delete(recentScenes.values().next().value)
     started = round.ready = true
     syncPanoramaClock()
   }
@@ -587,7 +602,8 @@ function initPanorama() {
     const site = scene.source.includes('polyhaven.com') ? 'Poly Haven' :
       scene.source.includes('://panoramax.') ? 'Panoramax' : 'Wikimedia Commons'
     const license = {'CC BY 4.0':'licenses/by/4.0/', 'CC BY-SA 4.0':'licenses/by-sa/4.0/', CC0:'publicdomain/zero/1.0/',
-      'CC BY 2.0':'licenses/by/2.0/', 'CC BY-SA 3.0':'licenses/by-sa/3.0/', 'CC BY-SA 3.0 au':'licenses/by-sa/3.0/au/'}
+      'CC BY 2.0':'licenses/by/2.0/', 'CC BY-SA 2.0':'licenses/by-sa/2.0/',
+      'CC BY-SA 3.0':'licenses/by-sa/3.0/', 'CC BY-SA 3.0 au':'licenses/by-sa/3.0/au/'}
     $('#sceneSource').replaceChildren(scene.author + ' · ', linkTo(site,scene.source),' · ',
       license[scene.license] ? linkTo(scene.license,'https://creativecommons.org/'+license[scene.license]) : scene.license)
     $('#sourceNote').textContent = 'Converted to a WebP cube map for this viewer. The photograph retains its original license.'

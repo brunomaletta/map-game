@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm')
 
 const files = ['assets/world','assets/regions','assets/capitals','assets/scenes','assets/geo','map','game','physical','result','typing','panorama']
 const api = runInNewContext(files.map(name=>readFileSync(join(__dirname,'../'+name+'.js'),'utf8')).join('\n;') +
-  '\n;({world,regionalMaps,capitals,capitalLocations,geo,typingView,acceptsName,scenes,PanoramaMatch,panoramaQuiz,panoramaPoints,visibleSceneFaces,encodePanorama,decodePanorama,Round,TeamMatch,encodeResult,decodeResult})',
+  '\n;({world,regionalMaps,capitals,capitalLocations,geo,typingView,acceptsName,scenes,PanoramaMatch,panoramaQuiz,panoramaDeck,panoramaPoints,visibleSceneFaces,encodePanorama,decodePanorama,Round,TeamMatch,encodeResult,decodeResult})',
   {atob,btoa,TextEncoder,TextDecoder})
 const {world,regionalMaps,acceptsName,scenes,PanoramaMatch,panoramaQuiz,panoramaPoints} = api
 const boards = {world,...regionalMaps}
@@ -75,8 +75,10 @@ test('reverse rounds preserve the board, direction and scores for solo and teams
 })
 
 test('every 360 scene has a local photo, credit and coordinate', () => {
-  assert.equal(scenes.length,78)
+  assert.equal(scenes.length,238)
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
+  assert.equal(new Set(scenes.map(s=>s.source)).size,scenes.length)
+  assert.equal(new Set(scenes.map(s=>s.focus.join(','))).size,scenes.length)
   for (const scene of scenes) {
     assert.ok(scene.fact && scene.name && scene.country && scene.author && scene.license && scene.source.startsWith('https:'))
     assert.ok(Math.abs(scene.focus[0])<=180 && Math.abs(scene.focus[1])<=90)
@@ -114,7 +116,8 @@ test('regional trips fit the available scenes, preserve links and balance countr
     for (const difficulty of [0,1,2,3]) {
       const mode = panoramaQuiz(difficulty,10,0,[key])
       assert.equal(mode.data,data)
-      assert.equal(mode.count,difficulty ? 3 : 10)
+      assert.equal(mode.countries.length,[50,17,17,16][difficulty])
+      assert.equal(mode.count,10)
       const game = new PanoramaMatch(mode,['A','B'])
       assert.equal(new Set(game.deck).size,mode.count)
       for (const scene of game.deck) {
@@ -150,6 +153,18 @@ test('regional trips fit the available scenes, preserve links and balance countr
   assert.equal(api.decodePanorama(link).mode.id,'where-china-brazil')
   const invalid = areas => '#p1.'+btoa(JSON.stringify([0,1,0,['You'],[['01',null]],areas]))
   for (const areas of [['china','china'],['unknown'],['brazil'],'china']) assert.throws(()=>api.decodePanorama(invalid(areas)))
+})
+
+test('rematches favor unseen photos and spread out nearby choices', () => {
+  for (const area of Object.keys(regionalMaps)) {
+    const {countries} = panoramaQuiz(0,10,0,[area])
+    const last = api.panoramaDeck(countries,10,()=>.5)
+    const recent = new Set(last.map(s=>s.id))
+    const next = api.panoramaDeck(countries,10,()=>.5,recent)
+    assert.ok(next.every(s=>!recent.has(s.id)))
+  }
+  const nearby = [0,.01,2].map((x,id)=>({id,country:'Example',difficulty:1,focus:[x,0]}))
+  assert.deepEqual(Array.from(api.panoramaDeck(nearby,3,()=>.5),s=>s.id),[0,2,1])
 })
 
 test('teams reveal together, keep pending pins private and restore shared matches',async () => {
