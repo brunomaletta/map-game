@@ -2,7 +2,23 @@
 
 [Play solo](https://brunomaletta.github.io/map-game/) · [World Features](https://brunomaletta.github.io/map-game/#features) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
 
-Find countries, states, provinces and territories on five maps with hidden borders, or explore 160 geographic features. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+Find countries, states, provinces and territories on five maps with hidden borders, explore 160 geographic features or place a pin from a 360° photo. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+
+## Where am I?
+
+[Start a five-round game](https://brunomaletta.github.io/map-game/#where). Drag to look around from a fixed viewpoint. Pinch or scroll to zoom. Select **Place a pin** and tap anywhere on the globe. Move the pin or return to **Scene** as often as you like before you **Lock in**. On a keyboard, use the arrows, plus, minus and Home. With the globe focused, Enter places a pin at its center.
+
+- Choose 1, 3, 5 or 10 scenes. Each difficulty has 15 scenes. Mixed games cycle through difficulties in random order and favor new countries. Scenes never repeat within a game.
+- Earn 1,000 points within 25 km. Each 1,500 km beyond that halves the score. The gold dot shows the location. Tap a guess in the reveal to see it on the globe. Select **View scene** to look back at the clues.
+- The optional timer allows 30, 60 or 120 seconds per guess. It pauses during handoffs, dialogs and hidden tabs. Time running out locks the current pin. A turn without a pin scores zero.
+- In a match, 2–12 teams take turns on the same scene. Look away while another team places its pin. The game clears the previous pin and resets the view between teams. Points and pins appear together after the last team submits. Highest total wins.
+- Shared links contain only completed rounds, including team names and submitted coordinates. Open a result and select a scene to review its pins.
+
+## Type the name
+
+[Name countries](https://brunomaletta.github.io/map-game/#type-world) or [type capitals](https://brunomaletta.github.io/map-game/#type-capitals). Choose **Type the name** in the map menu for any of the five political maps. The globe centers on the highlighted area. For capitals, a ring marks the city's location. Tap the target beside the answer field to recenter.
+
+A correct answer earns 1,000 points. Punctuation, capitalization and accents are optional. The game accepts common aliases and small typos, including swapped letters. A close spelling must identify the target more closely than another valid name. Type **Shaanxi** or **Shǎnxī** for 陕西 and **Shanxi** or **Shānxī** for 山西. The China map also accepts the displayed Chinese characters.
 
 ## World Features
 
@@ -106,7 +122,7 @@ Choose **Share** at the top of a finished solo round or team match. **Copy link*
 
 The game encodes the result after the `#` in the URL. Solo links keep the time and each country’s outcome and points. Team links also include names, assignments and displayed distances. Anyone with the link can read these details. Opening a shared result never sets a personal record. Even the offline copy creates links to the public GitHub Pages game.
 
-Links use a compact binary format without a shortening service or results server. World results with capital bonuses include each hit's bonus in solo games and distance in team matches, which can lengthen the link. Older links retain their original scores. To shorten an older JSON link, open it and choose **Share** → **Copy link**.
+Links use a compact binary format for map quizzes and a list of scene IDs and pins for Where am I? No shortening service or results server is required. World results with capital bonuses include each hit's bonus in solo games and distance in team matches, which can lengthen the link. Older links retain their original scores. To shorten an older JSON link, open it and choose **Share** → **Copy link**.
 
 ## Play on one screen with teams
 
@@ -123,6 +139,14 @@ Choose **Teams**. Give each team a name and its own number of turns. Teams can h
 In team mode, the game divides the area ranking into as many bands as each team has guesses. It samples once per band and assigns distinct countries across all teams. Teams with equal counts get neighboring ranks and share the same shuffle of their size bands. Smaller and larger teams both get a spread of country sizes.
 
 ## Map and assets
+
+The [panorama catalogue](assets/scenes.js) credits the photographer, original file and license for each scene from [Poly Haven](https://polyhaven.com/license) and [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:360%C2%B0_panoramas_by_country). The viewer includes **Photo credits** after each reveal. The picker thumbnail comes from Greg Zaal’s [Shanghai Bund](https://polyhaven.com/a/shanghai_bund). The photos were reprojected and compressed as WebP cube maps. Each conversion retains the source license, including [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/) and public domain. Santiago and Buenos Aires use approximate landmark positions. The other coordinates come from the photo records.
+
+For a new scene, assign a new two-digit ID in the catalogue and keep existing IDs stable for shared links. To convert an equirectangular source into the viewer's front, right, back, left, up and down face layout, use the following command with the new ID.
+
+```sh
+ffmpeg -i panorama.jpg -vf 'v360=input=e:output=c3x2:out_forder=frblud:w=3456:h=2304:interp=cubic' -c:v libwebp -quality 82 assets/scenes/46.webp
+```
 
 [Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) supply island coastlines, marine areas, deserts, lakes and river routes. The [feature catalogue](scripts/features.json) lists the article used for each feature, including its island reference point or summit location where applicable. The [builder](scripts/build_features.py) includes supplemental gameplay outlines for passages such as Hormuz and approximate routes where the source omits a canal or river mouth.
 
@@ -158,6 +182,7 @@ Run the game logic and dataset checks with Node.js 22 or later.
 ```sh
 node tests/game.test.js
 node tests/features.test.js
+node tests/modes.test.js
 ```
 
 The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 196 target positions and touch controls.
@@ -169,6 +194,7 @@ node tests/teams.cjs
 node tests/sharing.cjs
 node tests/maps.cjs
 node tests/features.cjs
+node tests/modes.cjs
 ```
 
 To generate and test a self-contained offline copy, run the following from the repository root.

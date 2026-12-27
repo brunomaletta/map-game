@@ -8,6 +8,7 @@
   <title>Borderless · Map game</title>
   <link rel="icon" href="assets/globe.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="panorama.css">
   <script defer src="assets/flags.js"></script>
   <script defer src="assets/geo.js"></script>
   <script defer src="assets/world.js"></script>
@@ -15,12 +16,15 @@
   <script defer src="assets/capitals.js"></script>
   <script defer src="assets/features.js"></script>
   <script defer src="assets/water.js"></script>
+  <script defer src="assets/scenes.js"></script>
   <script defer src="game.js"></script>
   <script defer src="map.js"></script>
   <script defer src="physical.js"></script>
   <script defer src="teams.js"></script>
   <script defer src="result.js"></script>
   <script defer src="share.js"></script>
+  <script defer src="panorama.js"></script>
+  <script defer src="typing.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -55,6 +59,11 @@
       </div>
     </section>
     <section id="teamScores" aria-label="Team averages" hidden></section>
+    <section id="tripStats" aria-label="Scene progress" hidden>
+      <div><span class="label">Round</span><strong id="sceneNumber"></strong></div>
+      <div><span class="label" id="scenePlayer">Score</span><strong id="sceneScore"></strong></div>
+      <div><span class="label" id="sceneTimeLabel">Difficulty</span><strong id="sceneTime"></strong></div>
+    </section>
     <nav aria-label="Game controls">
       <button id="settings" class="icon" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="preferences">
         <svg viewBox="0 0 24 24"><path d="m9.8 2-.6 2.4-1.8 1-2.4-.7-2.2 3.8 1.8 1.8v3.4l-1.8 1.8L5 19.3l2.4-.7 1.8 1 .6 2.4h4.4l.6-2.4 1.8-1 2.4.7 2.2-3.8-1.8-1.8v-3.4l1.8-1.8L19 4.7l-2.4.7-1.8-1-.6-2.4z"/><circle cx="12" cy="12" r="3.5"/></svg>
@@ -74,6 +83,28 @@
     <div id="sky" aria-hidden="true"></div>
     <canvas id="map" role="application" aria-label="Rotating globe. Click the requested country. Use plus and minus to zoom, arrow keys to rotate, or Home to reset the view." tabindex="0"></canvas>
     <div id="grain"></div>
+    <section id="panorama" hidden aria-label="360° photograph">
+      <div id="look" tabindex="0" role="application" aria-label="Drag or use arrow keys to look around. Zoom with plus and minus. Home resets the scene.">
+        <div id="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="viewTools">
+        <button class="icon" id="lookIn" title="Zoom in" aria-label="Zoom into scene">+</button>
+        <button class="icon" id="lookOut" title="Zoom out" aria-label="Zoom out of scene">−</button>
+        <button class="icon" id="lookReset" title="Reset view" aria-label="Reset scene"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+      </div>
+      <div id="lookHint">
+        <svg viewBox="0 0 40 32" aria-hidden="true"><path d="M9 23C-3 21-1 10 20 10s24 12 1 14m5-5-5 5 5 5"/><text x="20" y="16">360°</text></svg>
+        <span>Drag to look around<small id="lookZoom">Scroll to zoom</small></span>
+      </div>
+      <button id="openGlobe" class="primary"><canvas width="320" height="182" aria-hidden="true"></canvas><span>Place a pin</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+      <div id="sceneCover" role="status">
+        <div class="label gold" id="coverLabel"></div>
+        <h2 id="coverTitle">Loading scene…</h2>
+        <button class="primary" id="sceneReady" hidden>Ready</button>
+      </div>
+    </section>
     <button id="chooseMap" aria-haspopup="dialog" aria-controls="mapPicker" title="Choose map and clues">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>
       <span id="mapName">World</span><span class="gold" id="capitalBadge" hidden>Capitals</span>
@@ -95,6 +126,38 @@
     </aside>
 
     <div class="dock">
+      <form id="typePrompt" hidden autocomplete="off">
+        <div id="typeFields">
+          <label for="typedName" class="label gold" id="typeLabel"></label>
+          <button type="button" class="gold" id="typeSkip">Skip ↠</button>
+          <div class="type-input">
+            <button id="recenter" type="button" class="icon" title="Center the highlighted place" aria-label="Center the highlighted place">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+            </button>
+            <input id="typedName" type="text" maxlength="80" enterkeyhint="go" autocorrect="off" autocapitalize="words" spellcheck="false" required>
+          </div>
+          <button class="primary" id="typeSubmit">Check</button>
+        </div>
+        <div id="typeFeedback" hidden aria-live="polite">
+          <div><span id="typeOutcome"></span><strong id="typeAnswer"></strong></div>
+          <button class="primary" id="typeNext" type="button">Next</button>
+        </div>
+      </form>
+      <section id="pinControls" hidden>
+        <button class="secondary" id="backToScene"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 3 2 4-6 5 6"/></svg>Scene</button>
+        <strong id="pinHint" aria-live="polite">Tap to place your pin</strong>
+        <button class="primary" id="lockPin" disabled>Lock in</button>
+      </section>
+      <section id="pinReveal" hidden aria-live="polite">
+        <div class="pin-title"><span id="answerCountry" class="label gold"></span><h2 id="answerPlace"></h2></div>
+        <div id="pinRows"></div>
+        <p id="sceneFact"></p>
+        <footer>
+          <button id="seeAgain" class="secondary">View scene</button>
+          <button id="sceneCredits">Photo credits</button>
+          <button id="sceneNext" class="primary">Next</button>
+        </footer>
+      </section>
       <div class="legend">
         <span><i class="perfect-swatch"></i><span id="perfectLabel">Perfect region</span></span>
         <span><i class="found-swatch"></i>Found</span>
@@ -194,6 +257,10 @@
             <input type="radio" name="board" value="features">
             <span><img id="featuresPreview" alt=""><strong>World Features</strong><small>160 places · Photos</small></span>
           </label>
+          <label class="where-choice">
+            <input type="radio" name="board" value="where">
+            <span><i aria-hidden="true"></i><strong>Where am I?</strong><small>Explore 360° scenes and drop a pin</small></span>
+          </label>
           <label>
             <input type="radio" name="board" value="china">
             <span><canvas id="chinaPreview" width="148" height="124" aria-hidden="true"></canvas>
@@ -220,8 +287,15 @@
           </label>
         </div>
       </fieldset>
+      <fieldset id="directionOptions" class="turn-order">
+        <legend class="label">How to answer</legend>
+        <div>
+          <label><input type="radio" name="direction" value="click" checked><span>Click the map</span></label>
+          <label><input type="radio" name="direction" value="type"><span>Type the name</span></label>
+        </div>
+      </fieldset>
       <fieldset id="clueOptions" class="turn-order">
-        <legend class="label">Clue</legend>
+        <legend class="label" id="clueLabel">Clue</legend>
         <div>
           <label><input type="radio" name="clue" value="name" checked><span id="nameOption">Country name</span></label>
           <label><input type="radio" name="clue" value="capital"><span>Capital city</span></label>
@@ -242,6 +316,35 @@
           <div id="featureGroups"></div>
         </fieldset>
       </div>
+      <div id="whereOptions" hidden>
+        <fieldset class="turn-order">
+          <legend class="label">Difficulty</legend>
+          <div>
+            <label><input type="radio" name="level" value="0" checked><span>Mixed</span></label>
+            <label><input type="radio" name="level" value="1"><span>Easy</span></label>
+            <label><input type="radio" name="level" value="2"><span>Medium</span></label>
+            <label><input type="radio" name="level" value="3"><span>Hard</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="turn-order">
+          <legend class="label">Rounds</legend>
+          <div>
+            <label><input type="radio" name="rounds" value="1"><span>1</span></label>
+            <label><input type="radio" name="rounds" value="3"><span>3</span></label>
+            <label><input type="radio" name="rounds" value="5" checked><span>5</span></label>
+            <label><input type="radio" name="rounds" value="10"><span>10</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="turn-order">
+          <legend class="label">Timer per guess</legend>
+          <div>
+            <label><input type="radio" name="timer" value="0" checked><span>Off</span></label>
+            <label><input type="radio" name="timer" value="30"><span>30s</span></label>
+            <label><input type="radio" name="timer" value="60"><span>1 min</span></label>
+            <label><input type="radio" name="timer" value="120"><span>2 min</span></label>
+          </div>
+        </fieldset>
+      </div>
       <p id="clueExample" aria-live="polite"></p>
       <p id="replaceGame" class="gold" hidden>Starting a new game ends your current round.</p>
       <div class="actions">
@@ -249,6 +352,26 @@
         <button type="button" class="secondary" id="playTeams">Set up teams</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="tripResults" class="team-dialog" aria-labelledby="tripTitle">
+    <button class="share-open" id="shareTrip" aria-haspopup="dialog" aria-label="Share results" hidden></button>
+    <button class="icon dismiss" aria-label="Close" data-close>×</button>
+    <div class="label gold">Where am I?</div>
+    <h2 id="tripTitle"></h2>
+    <div id="tripRanking"></div>
+    <p id="tripDetail"></p>
+    <div id="sceneList"></div>
+    <div class="actions">
+      <button class="primary" id="tripRestart">Play again</button>
+      <button class="secondary" id="tripSetup">Game setup</button>
+    </div>
+  </dialog>
+  <dialog id="creditDialog" class="team-dialog" aria-labelledby="creditTitle">
+    <button class="icon dismiss" aria-label="Close" data-close>×</button>
+    <div class="label gold">360° photograph</div>
+    <h2 id="creditTitle"></h2>
+    <p id="sceneSource"></p>
+    <p id="sourceNote"></p>
   </dialog>
   <dialog id="setup" class="team-dialog" aria-labelledby="setupTitle">
     <form id="teamForm" novalidate>
@@ -282,7 +405,7 @@
           </label>
         </div>
       </fieldset>
-      <p class="scoring"><strong>Highest average wins.</strong> <span id="teamScoring"></span> <span id="missScoring">Misses earn up to 800 points, halving every 1,000 km.</span></p>
+      <p class="scoring"><strong id="rankingRule">Highest average wins.</strong> <span id="teamScoring"></span> <span id="missScoring">Misses earn up to 800 points, halving every 1,000 km.</span></p>
       <p id="replaceSolo" hidden>Starting a match ends your current solo game.</p>
       <button class="primary" id="startMatch">Start match</button>
     </form>
@@ -370,6 +493,9 @@
   </dialog>
   <dialog id="how" aria-labelledby="howTitle">
     <h2 id="howTitle">How to play</h2>
+    <p>Choose <b class="gold">Type the name</b> for the world or a regional map. Name the gold area or its capital. Small spelling mistakes are fine. Accents are optional. Tap the target icon to find the highlight again.</p>
+    <p>In <b class="gold">Where am I?</b>, drag the 360° photo to look around. Choose Place a pin, tap the globe and lock in your guess. Go back to Scene as often as you like. Earn 1,000 points within 25 km. The score halves every 1,500 km beyond that.</p>
+    <p>Teams see the same scene. Look away while another team places its pin. Guesses and points appear together after the last turn. An optional timer locks your current pin when time runs out. No pin earns zero.</p>
     <p>Choose <b class="gold">World Features</b> to find rivers, straits, peaks and more. Zoom in for smaller lakes and waterways. Guess on land or water. A direct hit earns 1,000 points anywhere inside an outline, within 2 km of a river or canal, or within 5 km of a summit.</p>
     <p>Distance to the nearest part of the feature earns 900 points at 10 km, 800 at 50 km, 700 at 100 km, 400 at 500 km and 200 at 1,000 km. The clock pauses while you read. Tap a picture for a larger view and credits.</p>
     <p>Use the map menu to choose the world, China, Brazil, Canada or Australia. Drag to move the map. Click the named country, province, state or territory. Water and previously colored areas don’t count.</p>

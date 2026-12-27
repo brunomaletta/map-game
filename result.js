@@ -5,7 +5,11 @@
 // Version 4 is for World country names with variable capital bonuses.
 const quizIds = ['world', 'capitals', 'china', 'china-capitals', 'brazil', 'brazil-capitals',
   'canada', 'canada-capitals', 'australia', 'australia-capitals', 'features']
-const resultPrefix = /^#(?:rz?1\.|r[234]\.)/
+// Version 5 uses the same board IDs for typed answers, without miss distances.
+const resultPrefix = /^#(?:rz?1\.|r[2345]\.)/
+function validQuizId(id) {
+  return quizIds.includes(id) || (id.startsWith('type-') && id !== 'type-features' && quizIds.includes(id.slice(5)))
+}
 const resultModes = ['solo', 'practice', 'sample', 'alternate', 'grouped']
 
 function checkResult(valid) {
@@ -44,10 +48,11 @@ async function encodeResult(game, time, countries) {
   const ids = countries.map(c => c.id).sort()
   const teams = game instanceof TeamMatch
   const mode = teams ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
-  const quiz = quizIds.indexOf(game.quizId ?? 'world')
+  const typing = game.quizId?.startsWith('type-')
+  const quiz = quizIds.indexOf(typing ? game.quizId.slice(5) : game.quizId ?? 'world')
   const capitals = game.capitalScoring
   checkResult(!capitals || (quiz === 0 && !game.sample))
-  if (quiz) put(quiz, 4)
+  if (quiz || typing) put(quiz, 4)
   if (game.quizId === 'features') put(game.filter, 10)
   put(resultModes.indexOf(mode), 3)
   put(Math.min(time, 65535), 16)
@@ -68,6 +73,7 @@ async function encodeResult(game, time, countries) {
       const answer = game.answers[i]
       if (!answer) continue
       put(+answer.correct, 1)
+      if (typing) continue
       if (answer.correct) {
         if (capitals) put(answer.km, 15)
         continue
@@ -119,7 +125,7 @@ async function encodeResult(game, time, countries) {
   }
   const sum = checksum(bytes)
   bytes.push(sum >> 8, sum & 255)
-  return (capitals ? '#r4.' : quiz ? '#r3.' : '#r2.') + resultBase64(bytes)
+  return (typing ? '#r5.' : capitals ? '#r4.' : quiz ? '#r3.' : '#r2.') + resultBase64(bytes)
 }
 
 function unpackResult(bytes, countries, maps, version) {
@@ -134,9 +140,11 @@ function unpackResult(bytes, countries, maps, version) {
     }
     return value
   }
-  const quiz = version === 3 ? read(4) : 0
+  const typing = version === 5
+  const quiz = version === 3 || typing ? read(4) : 0
   const capitals = version === 4
   checkResult(quiz < quizIds.length)
+  checkResult(!typing || quizIds[quiz] !== 'features')
   let filter
   if (quizIds[quiz] === 'features') {
     filter = read(10)
@@ -178,12 +186,13 @@ function unpackResult(bytes, countries, maps, version) {
         }
         return [id, null, team]
       }
+      if (typing) return [id, undefined, team]
       let km = read(15)
       if (km === 32767) km = new DataView(Uint8Array.from({length: 8}, () => read()).buffer).getFloat64(0)
       checkResult(km >= 0)
       return [id, km, team]
     })
-    game = restoreTurns(mode, names, turns, countries, capitalDistances)
+    game = restoreTurns(mode, names, turns, countries, capitalDistances, typing)
   } else {
     function subset(items) {
       const count = read()
@@ -215,7 +224,7 @@ function unpackResult(bytes, countries, maps, version) {
     for (const country of played) {
       if (misses.has(country)) {
         const points = misses.get(country)
-        checkResult(points <= (filter ? featurePoints(0) : distancePoints(0)))
+        checkResult(points <= (typing ? 0 : filter ? featurePoints(0) : distancePoints(0)))
         game.record({country, correct: false, points, km: null})
       } else if (capitals) {
         const bonus = full ? MAX_POINTS - COUNTRY_POINTS : read(7)
@@ -226,7 +235,7 @@ function unpackResult(bytes, countries, maps, version) {
   }
   const padding = data.length * 8 - offset
   checkResult(padding < 8 && read(padding) === 0)
-  game.quizId = quizIds[quiz]
+  game.quizId = (typing ? 'type-' : '') + quizIds[quiz]
   game.filter = filter
   return {game, time}
 }
@@ -237,7 +246,7 @@ async function decodeResult(hash, countries, maps) {
   checkResult(/^[A-Za-z0-9_-]+$/.test(encoded))
   const raw = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'))
   let bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
-  if (/^#r[234]\./.test(hash)) {
+  if (/^#r[2345]\./.test(hash)) {
     checkResult(resultBase64(bytes) === encoded)
     return unpackResult(bytes, countries, maps, Number(hash[2]))
   }
@@ -264,7 +273,7 @@ async function decodeResult(hash, countries, maps) {
 }
 
 // A hit is null, a miss has a distance (even zero) and -1 means unplayed.
-function restoreTurns(mode, names, data, countries, capitalDistances) {
+function restoreTurns(mode, names, data, countries, capitalDistances, typing = false) {
   const check = checkResult
   const teams = mode === 'alternate' || mode === 'grouped'
   check(Array.isArray(data) && data.length && data.length <= countries.length)
@@ -287,7 +296,7 @@ function restoreTurns(mode, names, data, countries, capitalDistances) {
     check(country)
     remaining.delete(id)
     if (km === -1) unplayed = true
-    else check(!unplayed && (km === null || (Number.isFinite(km) && km >= 0 && km <= 20016)))
+    else check(!unplayed && (km === null || (typing && km === undefined) || (Number.isFinite(km) && km >= 0 && km <= 20016)))
     if (teams) {
       check(Number.isInteger(team) && team >= 0 && team < roster.length)
       roster[team].count++

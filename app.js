@@ -16,6 +16,10 @@ const boards = {
 
 function quizFor(id, filter) {
   if (id === 'features') return featureQuiz(filter)
+  if (id.startsWith('type-')) {
+    const mode = quizFor(id.slice(5))
+    return {...mode,id,typing:true,label:mode.name+' · Type '+(mode.capital ? 'capitals' : 'place names')}
+  }
   const key = id === 'capitals' ? 'world' : id.split('-')[0]
   const board = boards[key]
   const data = key === 'world' ? world : regionalMaps[key]
@@ -42,17 +46,29 @@ function initMapPicker() {
   const form = $('#mapForm')
   const {board, clue} = form.elements
   const choice = () => {
+    if (board.value === 'where') {
+      const {level,rounds,timer} = form.elements
+      return panoramaQuiz(+level.value,+rounds.value,+timer.value)
+    }
     if (board.value === 'features') return featureQuiz(readFeatureFilter())
-    if (clue.value === 'name') return quizFor(board.value)
-    return quizFor(board.value === 'world' ? 'capitals' : board.value + '-capitals')
+    const prefix = form.elements.direction.value === 'type' ? 'type-' : ''
+    if (clue.value === 'name') return quizFor(prefix + board.value)
+    return quizFor(prefix + (board.value === 'world' ? 'capitals' : board.value + '-capitals'))
   }
   function update() {
     const mode = choice()
     const example = $('#clueExample')
-    $('#clueOptions').hidden = !!mode.data.physical
+    $('#clueOptions').hidden = !!mode.data.physical || !!mode.panorama
+    $('#directionOptions').hidden = $('#clueOptions').hidden
+    $('#clueLabel').textContent = mode.typing ? 'Answer' : 'Clue'
+    $('#whereOptions').hidden = !mode.panorama
     $('#featureOptions').hidden = !mode.data.physical
     $('#playSolo').disabled = !mode.countries.length
     $('#playTeams').disabled = mode.countries.length < 2
+    if (mode.panorama) {
+      example.textContent = 'Explore ' + mode.countries.length + ' possible scenes. Aim within 25 km for 1,000 points. Teams share each scene.'
+      return
+    }
     if (mode.data.physical) {
       const n = mode.countries.length
       example.textContent = n ? n + (n === 1 ? ' feature · Solo only.' : ' features.') +
@@ -61,7 +77,9 @@ function initMapPicker() {
     }
     const [city, place] = mode.example
     $('#nameOption').textContent = mode.singular[0].toUpperCase() + mode.singular.slice(1) + ' name'
-    if (mode.id === 'world') {
+    if (mode.typing) {
+      example.textContent = 'If '+place+' is highlighted, type “'+(mode.capital ? city : place)+'”. Accents are optional and small typos count.'
+    } else if (mode.id === 'world') {
       example.textContent = 'Find the country for 900 points. Aim near its capital for up to 100 more.'
     } else if (mode.capital) {
       example.textContent = 'See “' + city + '” and click anywhere in ' + place + '.' + (mode.key === 'world' ? ' Flags are hidden.' : '')
@@ -72,6 +90,12 @@ function initMapPicker() {
   let previewsReady = false
   $('#chooseMap').onclick = () => {
     board.value = quiz.key
+    form.elements.direction.value = quiz.typing ? 'type' : 'click'
+    if (quiz.panorama) {
+      form.elements.level.value = quiz.difficulty
+      form.elements.rounds.value = quiz.count
+      form.elements.timer.value = quiz.timer
+    }
     setFeatureFilter(quiz.filter)
     $('#featuresPreview').src = photoURL(features.find(c => c.name === 'Denali'))
     clue.value = quiz.capital ? 'capital' : 'name'
@@ -98,7 +122,7 @@ function initMapPicker() {
   form.onsubmit = e => {
     e.preventDefault()
     const mode = choice()
-    begin(new Round(mode.countries), undefined, mode)
+    begin(mode.panorama ? new PanoramaMatch(mode) : new Round(mode.countries), undefined, mode)
   }
   $('#playTeams').onclick = () => openTeamSetup(choice())
 }
@@ -114,7 +138,8 @@ function seconds() {
 }
 
 function syncClock() {
-  const shouldRun = started && !ended && round instanceof Round && round.target && $('#featureCard').hidden &&
+  if (quiz.panorama) return syncPanoramaClock()
+  const shouldRun = started && !ended && round instanceof Round && round.target && !round.typedAnswer && $('#featureCard').hidden &&
     !document.hidden && !$('dialog[open]')
   if (shouldRun && runningSince === null) runningSince = performance.now()
   if (!shouldRun && runningSince !== null) {
@@ -125,6 +150,7 @@ function syncClock() {
 }
 
 setInterval(() => {
+  if (quiz.panorama) return syncPanoramaClock()
   if (runningSince !== null) $('#time').textContent = formatTime(seconds())
 }, 250)
 document.addEventListener('visibilitychange', syncClock)
@@ -158,6 +184,7 @@ function updateStats() {
 }
 
 function distanceLabel(answer) {
+  if (quiz.typing) return answer.correct ? 'Correct' : 'Missed'
   if (answer.bonus != null) return pointsFormat.format(answer.km) + ' km'
   if (answer.correct) return 'Direct hit'
   return (answer.km < 1 ? '<1' : pointsFormat.format(Math.round(answer.km))) + ' km away'
@@ -308,6 +335,11 @@ function next() {
   promptCard.className = 'prompt'
   if (!round.target) return finish()
   $('#turnPoints').hidden = true
+  if (quiz.typing) {
+    typingClue()
+    syncClock()
+    return
+  }
   const instruction = quiz.data.physical ? round.target.region + ' · ' + difficulties[round.target.difficulty] :
     round.capitalScoring ? 'Aim for the capital' : quiz.capital ? quiz.question :
     quiz.data.home ? 'Find on the map' : 'Find on the globe'
@@ -353,6 +385,9 @@ function start(countries, practice = false) {
 }
 
 function begin(game, sharedTime, mode = quiz) {
+  if (quiz.panorama) closePanorama()
+  map.highlight = null
+  map.drawOverlay = null
   const shared = sharedTime !== undefined
   quiz = mode
   game.quizId = mode.id
@@ -370,10 +405,15 @@ function begin(game, sharedTime, mode = quiz) {
   $('#featureCard').hidden = true
   $('#perfectLabel').textContent = quiz.data.physical ? 'Perfect category' : 'Perfect region'
   document.body.classList.toggle('feature-mode', !!quiz.data.physical)
+  document.body.classList.toggle('where-mode', !!quiz.panorama)
+  $('#typePrompt').hidden = !quiz.typing
+  $('#tripStats').hidden = !quiz.panorama
   $('#teams').disabled = mode.countries.length < 2
   $('#capitalBadge').hidden = !quiz.capital
   $('#chooseMap').setAttribute('aria-label', 'Choose map and clues · ' + quiz.label)
+  if (quiz.typing) $('#mapName').textContent += ' · Type'
   $('#map').setAttribute('aria-label', quiz.label + '. Click the matching area. Use plus and minus to zoom, arrow keys to move, or Home to reset the view.')
+  if (quiz.typing) $('#map').setAttribute('aria-label',quiz.label+'. The current area is highlighted in gold.')
   document.title = 'Borderless · ' + quiz.label
   map.clearFeedback()
   if (map.data !== quiz.data) {
@@ -392,11 +432,11 @@ function begin(game, sharedTime, mode = quiz) {
   const teams = round instanceof TeamMatch
   document.body.classList.toggle('team-mode', teams)
   document.body.classList.toggle('regional-mode', !!quiz.data.home)
-  $('.stats').hidden = teams
+  $('.stats').hidden = teams || !!quiz.panorama
   $('#teamScores').hidden = !teams
   $('#turnHint').hidden = !teams
   $('#teams span').textContent = teams ? 'Scores' : 'Teams'
-  map.answers = round.answers
+  map.answers = round.answers || []
   map.reset()
   endButton.querySelector('span').textContent = endButton.title = 'End game'
   $('#showFlags').closest('label').hidden = quiz.id !== 'world'
@@ -406,6 +446,7 @@ function begin(game, sharedTime, mode = quiz) {
     $('#flag').alt = ''
   }
   setAction('Skip', 'Move this clue to the end (S)')
+  if (quiz.panorama) return beginPanorama()
   syncClock()
   if (!teams) updateStats()
   if (shared) {
@@ -417,6 +458,8 @@ function begin(game, sharedTime, mode = quiz) {
 }
 
 function guess(point) {
+  if (quiz.panorama) return placePin(point)
+  if (quiz.typing) return
   if (feedbackTimer || round.result || ended || !$('#featureCard').hidden || $('dialog[open]') || !map.canGuess(point)) return
   const country = round.target
   const hit = !quiz.data.physical && map.hit(country, point)
@@ -479,6 +522,10 @@ function saveBest(key, score, time) {
 }
 
 function finish() {
+  if (quiz.panorama) return finishPanorama()
+  map.highlight = null
+  map.drawOverlay = null
+  $('#typePrompt').hidden = true
   $('#featureCard').hidden = true
   clearTimeout(feedbackTimer)
   feedbackTimer = null
@@ -513,7 +560,7 @@ function finish() {
     const close = round.answers.filter(a => a.points === MAX_POINTS).length
     $('#capitalSummary').textContent = '★ ' + pointsFormat.format(bonus) + ' capital bonus pts · ' + close + ' within ' + CAPITAL_RADIUS + ' km'
   }
-  $('#detail').textContent = (quiz.capital ? 'Capital clues · ' : '') + missed.length + ' missed · ' +
+  $('#detail').textContent = (quiz.typing ? quiz.label+' · ' : quiz.capital ? 'Capital clues · ' : '') + missed.length + ' missed · ' +
     (remaining ? remaining + ' unplayed · ' : '') + duration
   $('#best').hidden = true
   $('#best').open = false
@@ -563,6 +610,11 @@ $('#finish').onclick = finish
 $('#settings').onclick = () => openDialog($('#preferences'))
 $('#help').onclick = () => openDialog($('#how'))
 endButton.onclick = () => {
+  if (quiz.panorama) {
+    if (ended || round.history.length === round.total) return finishPanorama()
+    $('#remaining').textContent = 'End this game? Only completed rounds will be scored.'
+    return openDialog($('#confirm'))
+  }
   if (ended) {
     if (round instanceof TeamMatch) return showStandings()
     return $('#results').open ? $('#results').close() : $('#results').show()
@@ -600,7 +652,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#results').open && !$('dialog:modal')) $('#results').close()
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || ended || $('dialog[open]')) return
   if (e.key === 'Enter' && !$('#featureCard').hidden && !e.target.closest('a,button')) advanceFeature()
-  if (e.key.toLowerCase() === 's') skip()
+  if (e.key.toLowerCase() === 's' && !quiz.panorama && !quiz.typing) skip()
 })
 // A shareable example of a scored globe. Practice rounds cannot set records.
 function previewResults() {
@@ -624,6 +676,19 @@ function previewResults() {
 
 async function loadGame() {
   const hash = location.hash
+  if (hash === '#where') {
+    const mode = panoramaQuiz()
+    return begin(new PanoramaMatch(mode),undefined,mode)
+  }
+  if (hash.startsWith('#p1.')) {
+    let game
+    try { game = decodePanorama(hash) }
+    catch {
+      begin(new Round(world.countries),undefined,quizFor('world'))
+      return openDialog($('#badResult'))
+    }
+    return begin(game,0,game.mode)
+  }
   if (hash === '#preview') return previewResults()
   if (/^#features-\d{1,4}$/.test(hash)) {
     const filter = Number(hash.slice(10))
@@ -631,7 +696,7 @@ async function loadGame() {
     if (mode.countries.length) return begin(new Round(mode.countries), undefined, mode)
   }
   if (!resultPrefix.test(hash)) {
-    const mode = quizFor(quizIds.includes(hash.slice(1)) ? hash.slice(1) : 'world')
+    const mode = quizFor(validQuizId(hash.slice(1)) ? hash.slice(1) : 'world')
     return begin(new Round(mode.countries), undefined, mode)
   }
   document.body.inert = true
@@ -660,10 +725,13 @@ async function loadGame() {
 }
 
 if (matchMedia('(pointer: coarse)').matches) $('#zoomTip').textContent = 'Pinch to zoom'
+initPanorama()
+initTyping()
 loadGame()
 initTeams()
 initSharing()
 initMapPicker()
 window.addEventListener('hashchange', () => {
-  if (resultPrefix.test(location.hash) || location.hash.startsWith('#features-') || quizIds.includes(location.hash.slice(1))) loadGame()
+  if (location.hash === '#where' || location.hash.startsWith('#p1.') || (quiz.panorama && !location.hash)) return loadGame()
+  if (resultPrefix.test(location.hash) || location.hash.startsWith('#features-') || validQuizId(location.hash.slice(1))) loadGame()
 })

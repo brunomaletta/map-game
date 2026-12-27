@@ -21,7 +21,9 @@ function initSharing() {
     const game = round, time = seconds()
     const id = ++request
     const title = quiz.id === 'world' ? 'Borderless' : 'Borderless · ' + quiz.label
-    const summary = game instanceof TeamMatch ? title + ' · ' + matchTitle() + ' · ' + game.answers.length + '/' + game.total + ' turns' :
+    const trip = game instanceof PanoramaMatch
+    const summary = trip ? title + ' · ' + game.summary() :
+      game instanceof TeamMatch ? title + ' · ' + matchTitle() + ' · ' + game.answers.length + '/' + game.total + ' turns' :
       title + ' · ' + game.found + '/' + game.total + ' ' + quiz.plural + ' · ' + pointsFormat.format(game.points) + ' points'
     function ready() {
       if (!picture || !field.value) return
@@ -41,12 +43,13 @@ function initSharing() {
     $('#copyLink').disabled = $('#savePicture').disabled = true
     $('#sendBoth').disabled = true
     $('#sendLink').hidden = $('#sendPicture').hidden = $('#copyPicture').hidden = true
-    message(game instanceof TeamMatch ? 'The link includes team names, standings and guesses.' :
+    message(game instanceof TeamMatch || trip && game.multi ? 'The link includes team names, standings and guesses.' :
       'The link opens the interactive map and results. Your personal bests stay private.')
     openDialog(dialog)
 
     // Keep link sharing independent of image export or clipboard support.
-    encodeResult(game, time, quiz.countries).then(hash => {
+    const link = trip ? encodePanorama(game) : encodeResult(game, time, quiz.countries)
+    link.then(hash => {
       if (id !== request) return
       field.value = gameURL + hash
       $('#copyLink').disabled = false
@@ -117,10 +120,11 @@ function initSharing() {
 
 // Draw at a fixed size independent of the viewport and the player's zoom.
 function resultPicture(game, time) {
-  const mode = quizFor(game.quizId || 'world', game.filter)
+  const trip = game instanceof PanoramaMatch
+  const mode = trip ? game.mode : quizFor(game.quizId || 'world', game.filter)
   const teams = game instanceof TeamMatch
   const countries = teams ? game.turns.map(t => t.country) : game.countries
-  const groups = regionStats(mode.countries, game.answers, countries)
+  const groups = trip ? [] : regionStats(mode.countries, game.answers, countries)
   const perfect = new Set(groups.filter(g => g.perfect).map(g => g.name))
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1440
@@ -165,7 +169,7 @@ function resultPicture(game, time) {
   globe.origin = [globe.w / 2, 315]
   globe.base = mode.data.home ? globe.h * mode.data.fit[1] : 298
   globe.zoom = 1
-  globe.answers = game.answers
+  globe.answers = game.answers || []
   globe.review = true
   globe.perfect = perfect
   let seed = 42
@@ -200,6 +204,7 @@ function resultPicture(game, time) {
     globe.center = center
     globe.orient()
     globe.paint()
+    if (trip) for (const result of game.history) paintPins(globe,result)
     ctx.drawImage(globe.canvas, x - 315, 301)
   }
 
@@ -209,7 +214,7 @@ function resultPicture(game, time) {
   const showLogo = !logo.src.startsWith('file:')
   if (showLogo) ctx.drawImage(logo, 65, 37, 70, 70)
   text('Borderless', showLogo ? 148 : 70, 73, 48, 800, white)
-  const category = teams ? 'TEAM MATCH' : game.sample ? 'SAMPLE ROUND' : game.practice ? 'PRACTICE' : 'SOLO ROUND'
+  const category = teams || trip && game.multi ? 'TEAM MATCH' : game.sample ? 'SAMPLE ROUND' : game.practice ? 'PRACTICE' : 'SOLO ROUND'
   ctx.letterSpacing = '3px'
   text(mode.id === 'world' ? category : mode.label.toUpperCase() + ' · ' + category, 1370, 75, 25, 700, gold, 'right', 840)
   ctx.letterSpacing = '0px'
@@ -219,6 +224,20 @@ function resultPicture(game, time) {
     ctx.letterSpacing = '2px'
     text(label, x, 251, 23, 650, pale, 'center', width)
     ctx.letterSpacing = '0px'
+  }
+  if (trip) {
+    text(game.summary(),720,215,57,750,gold,'center',1250)
+    const rows = game.multi ? game.standings().map(team=>[team.name,format(team.points)+' pts',teamColors[team.index%teamColors.length]])
+      : game.history.map(({scene,guesses:[guess]})=>[scene.name,pinDistance(guess)+'   ·   '+format(guess.points)+' pts',white])
+    const gap = Math.min(68,375/rows.length)
+    rows.forEach(([name,value,color],i)=>{
+      const y = 1154+(i-(rows.length-1)/2)*gap
+      text(name,130,y,Math.min(36,gap*.8),650,color,'left',640)
+      text(value,1310,y,Math.min(36,gap*.8),700,white,'right',480)
+    })
+    rule(90,951,1260)
+    text(gameURL.slice(8,-1)+'#where',720,1390,26,550,pale,'center')
+    return new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   }
   const ranking = teams ? game.standings() : null
   if (teams) {

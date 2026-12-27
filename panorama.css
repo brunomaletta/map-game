@@ -1,0 +1,119 @@
+/* Where am I? */
+#mapPicker .maps .where-choice { grid-column: span 2; }
+.where-choice i {
+  background: linear-gradient(135deg,#24376622,#442e2a11),url(assets/scene-preview.webp) center/cover;
+  grid-row: 1/3; width:100%; aspect-ratio:1.6; border-radius:7px;
+}
+#whereOptions { display:grid; grid-template-columns:1fr 1.25fr; gap:0 10px; }
+#whereOptions .turn-order:first-child { grid-column:span 2; }
+#whereOptions .turn-order { margin-top:12px; }
+#whereOptions .turn-order span { min-height:32px; white-space:nowrap; padding-inline:2px; font-size:13px; }
+.common-scene :is(.team-row .stepper,.turn-order,#quotaLabel),
+.where-mode :is(.prompt,.tips,.compass) { display:none; }
+.where-mode .playfield:has(#panorama:not([hidden])) :is(aside,#map,#grain,#sky) { visibility:hidden; }
+#tripStats { display:flex; font-variant-numeric:tabular-nums; min-width:0; }
+#tripStats > div { padding:0 clamp(10px,2.2vw,40px); min-width:0; }
+#tripStats > div + div { border-left:1px solid var(--line); }
+#tripStats .label { color:#b7cbd4; font-size:11px; margin-bottom:3px; }
+#tripStats strong { display:block; font-size:21px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+#sceneScore { color:var(--gold); }
+#panorama,#look,#sceneCover { position:absolute; inset:0; overflow:hidden; background:var(--navy); }
+#look { touch-action:none; cursor:grab; outline-offset:-3px; }
+#look:active { cursor:grabbing; }
+#cube { position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; }
+#cube i {
+  position:absolute; width:1152px; height:1152px; left:-576px; top:-576px;
+  background-image:var(--scene); background-size:300% 200%; background-repeat:no-repeat;
+  /* A one-pixel overlap covers subpixel gaps along the joins. */
+  transform:var(--camera) var(--face) translateZ(-575px);
+}
+#cube i:nth-child(1) { --face:rotateY(0deg); background-position:0 0; }
+#cube i:nth-child(2) { --face:rotateY(-90deg); background-position:50% 0; }
+#cube i:nth-child(3) { --face:rotateY(-180deg); background-position:100% 0; }
+#cube i:nth-child(4) { --face:rotateY(90deg); background-position:0 100%; }
+#cube i:nth-child(5) { --face:rotateX(-90deg); background-position:50% 100%; }
+#cube i:nth-child(6) { --face:rotateX(90deg); background-position:100% 100%; }
+#look::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(#061a2c40,transparent 20%,transparent 65%,#041323ab); }
+#viewTools { position:absolute; right:var(--edge); top:var(--edge); display:grid; border-radius:14px; background:#102737f0; border:1px solid #fff5; box-shadow:var(--shadow); }
+#viewTools button { font-size:25px; border-radius:12px; }
+#viewTools button + button { border-top:1px solid var(--line); }
+#lookHint { position:absolute; bottom:var(--edge); left:var(--edge); display:flex; align-items:center; gap:12px; text-shadow:1px 1px 4px #001c28; font-weight:700; font-size:18px; pointer-events:none; }
+#lookHint svg { width:56px; height:50px; color:var(--gold); filter:drop-shadow(0 2px 3px #001827); }
+#lookHint svg text { text-anchor:middle; font:bold 11px Outfit; fill:var(--paper); stroke:var(--navy); stroke-width:4; paint-order:stroke; }
+#lookHint small { display:block; margin-top:3px; font-size:14px; font-weight:500; }
+#openGlobe { position:absolute; bottom:max(22px,env(safe-area-inset-bottom)); right:var(--edge); min-width:184px; min-height:50px; font-size:18px; }
+#openGlobe canvas { position:absolute; width:100%; bottom:calc(100% - 2px); background:radial-gradient(circle at 40% 90%,#255e80,#102737e8); border:1px solid #fff6; border-bottom:0; border-radius:17px 17px 0 0; box-shadow:var(--shadow); z-index:-1; }
+#openGlobe { isolation:isolate; border-radius:0 0 14px 14px; }
+#sceneCover { display:flex; flex-direction:column; gap:16px; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,#1a4862,#091b30); }
+#coverTitle { font-size:clamp(25px,5vw,48px); max-width:90%; overflow-wrap:anywhere; text-align:center; }
+.where-mode .dock { width:min(620px,calc(100% - 180px)); }
+#pinControls,#pinReveal { pointer-events:auto; background:var(--navy); border-radius:18px; border:1px solid #fff5; box-shadow:var(--shadow); padding:16px 20px; }
+#pinControls, #pinReveal footer,.trip-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#pinHint { text-align:center; font-size:18px; }
+#pinReveal { display:grid; gap:10px 20px; grid-template-columns:1fr 1fr; }
+.pin-title { align-self:center; }
+#answerPlace { margin:3px 0 0; font-size:23px; line-height:1.12; }
+#pinRows { max-height:112px; overflow-y:auto; align-self:center; scrollbar-width:thin; }
+.guess-row { display:grid; width:100%; grid-template-columns:auto 1fr auto auto; font-size:14px; padding:7px 4px; white-space:nowrap; border-radius:7px; }
+.guess-row strong { text-overflow:ellipsis; overflow:hidden; text-align:left; color:var(--team); }
+.pin-number { background:var(--team); color:var(--navy); font-weight:800; width:20px; height:20px; border-radius:50%; }
+#sceneFact,#pinReveal footer { grid-column:1/-1; }
+#sceneFact { color:#cee0e9; font-size:15px; }
+#pinReveal footer button { font-size:14px; min-height:36px; padding:0 12px; }
+#sceneCredits { color:#bcd3df; text-decoration:underline; }
+#sceneNext { margin-left:auto; }
+#tripResults .dismiss,#creditDialog .dismiss { font-size:28px; }
+#tripResults .share-open { position:absolute; top:16px; right:60px; }
+#tripTitle { margin:18px 0; font-size:25px; }
+#tripResults .actions { margin-top:16px; }
+.trip-row { padding:10px 3px; width:100%; font-size:15px; border-bottom:1px solid var(--line); text-align:left; }
+.trip-row span:first-child { margin-right:auto; overflow-wrap:anywhere; }
+.trip-row strong, .trip-row span:nth-child(2) { flex:none; }
+button.trip-row:hover,.guess-row:hover { background:#ffffff12; }
+#sceneSource a { color:var(--gold); }
+@media(max-width:920px) {
+  .where-mode .dock { width:min(640px,calc(100% - 22px)); }
+  .where-mode aside { top:10px; bottom:auto; right:10px; }
+  #tripStats strong { font-size:17px; }
+  #tripStats .label { font-size:10px; letter-spacing:1px; }
+}
+@media(max-width:780px) and (min-height:511px), (max-width:559px) {
+  #tripStats { order:1; width:100%; margin-top:9px; justify-content:space-around; }
+  #tripStats > div { text-align:center; padding:0 6px; flex:auto; }
+  #tripStats > div:nth-child(2) { max-width:42%; }
+}
+@media(max-width:560px) {
+  #viewTools { top:10px; right:10px; }
+  #viewTools button { width:36px; height:36px; }
+  #lookHint { bottom:20px; left:15px; font-size:14px; flex-direction:column; align-items:start; gap:3px; }
+  #lookHint svg { width:46px; height:38px; }
+  #lookHint small { font-size:13px; }
+  #openGlobe { min-width:138px; min-height:43px; font-size:16px; padding:0 12px; right:14px; }
+  #pinControls,#pinReveal { padding:12px; gap:7px; }
+  #pinControls button, #pinReveal footer button { padding:0 9px; font-size:14px; gap:4px; }
+  #pinReveal footer { gap:3px; }
+  #pinHint,#sceneFact { font-size:14px; }
+  #pinReveal { grid-template-columns:1fr; max-height:48dvh; overflow:auto; }
+  #pinRows { max-height:85px; }
+  #answerPlace { font-size:21px; }
+  .guess-row { padding:4px; }
+  #whereOptions { grid-template-columns:1fr; gap:0; }
+  #whereOptions .turn-order:first-child { grid-column:span 1; }
+  #whereOptions .turn-order { margin-top:7px; }
+  #whereOptions .turn-order legend { margin-bottom:4px; }
+  #mapPicker:has(#whereOptions:not([hidden])) .maps span { padding:4px; grid-template-columns:32px 1fr; }
+}
+@media(max-height:540px) {
+  #tripStats strong { font-size:14px; }
+  #tripStats > div { padding-inline:6px; max-width:100px; }
+  #openGlobe canvas { display:none; }
+  #openGlobe { border-radius:12px; min-height:38px; bottom:12px; }
+  #viewTools { top:10px; }
+  #viewTools button { width:34px; height:34px; }
+  #pinReveal { max-height:44dvh; overflow:auto; font-size:13px; padding:8px 12px; gap:4px; }
+  #answerPlace { font-size:17px; }
+  #sceneFact { font-size:13px; }
+  #pinRows { max-height:70px; }
+  .guess-row { padding:1px 3px; font-size:13px; }
+  #pinControls { padding:7px; }
+}

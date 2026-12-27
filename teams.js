@@ -4,23 +4,28 @@ const teamColors = ['#61e0ae', '#8ccaff', '#fca2b4', '#ffce58', '#c7a9ff', '#ffa
 let setupQuiz
 
 function configureRoster(mode) {
-  const changed = setupQuiz?.data !== mode.data
+  const changed = setupQuiz?.data !== mode.data || setupQuiz?.panorama !== mode.panorama
   setupQuiz = mode
   $('#teamMap').textContent = mode.label + ' · Take turns on one screen.'
-  $('#missScoring').hidden = !!mode.data.physical
-  $('#teamScoring').textContent = mode.data.physical
+  $('#setup').classList.toggle('common-scene', !!mode.panorama)
+  $('#rankingRule').textContent = mode.panorama ? 'Highest total wins.' : 'Highest average wins.'
+  $('#missScoring').hidden = !!mode.data.physical || !!mode.panorama || !!mode.typing
+  $('#teamScoring').textContent = mode.panorama
+    ? 'Everyone plays each scene. Look away while another team places its pin. Scores appear after everyone locks in.'
+    : mode.typing ? 'Name the highlighted place' + (mode.capital ? '’s capital' : '') + ' for 1,000 points. Small typos count.'
+    : mode.data.physical
     ? 'Teams draw similar difficulty levels. A direct hit earns 1,000 points. At 100 km away you earn 700 points.'
     : mode.id === 'world'
     ? 'Get 900 for the right country and up to 100 more for proximity to its capital. Aim within 25 km for full points.'
     : 'A direct hit earns 1,000 points.'
   $('#quotaLabel').textContent = mode.plural
   const count = $('#teamCount')
-  count.max = mode.countries.length
-  if (count.valueAsNumber > mode.countries.length) count.value = mode.countries.length
+  count.max = mode.panorama ? 12 : mode.countries.length
+  if (count.valueAsNumber > +count.max) count.value = count.max
   resizeRoster()
-  if (changed) {
+  if (changed || mode.panorama) {
     const perTeam = Math.min(5, Math.floor(mode.countries.length / count.valueAsNumber))
-    for (const input of document.querySelectorAll('#roster .quota')) input.value = perTeam
+    for (const input of document.querySelectorAll('#roster .quota')) input.value = mode.panorama ? mode.count : perTeam
   }
 }
 
@@ -62,14 +67,17 @@ function resizeRoster() {
 function validateMatch() {
   const teams = teamNames()
   const total = teams.reduce((n, t) => n + t.count, 0)
-  const max = setupQuiz.countries.length
+  const max = +$('#teamCount').max
+  const common = setupQuiz.panorama
   const names = new Set(teams.map(t => t.name.toLowerCase()))
   let error = ''
   if (!$('#teamCount').validity.valid) error = 'Choose between 2 and ' + max + ' teams.'
   else if (!$('#teamForm').checkValidity()) error = 'Choose between 1 and ' + (max - 1) + ' ' + setupQuiz.plural + ' per team.'
-  else if (total > max) error = 'Choose ' + (total - max) + ' fewer ' + setupQuiz.plural + '. The limit is ' + max + '.'
+  else if (!common && total > max) error = 'Choose ' + (total - max) + ' fewer ' + setupQuiz.plural + '. The limit is ' + max + '.'
   else if (names.size < teams.length) error = 'Give each team a different name.'
-  $('#matchSize').textContent = error || total + ' of ' + max + ' ' + setupQuiz.plural + ' · No repeats'
+  $('#matchSize').textContent = error || (common ? setupQuiz.count + ' shared round' + (setupQuiz.count === 1 ? '' : 's') +
+    ' · ' + difficulties[setupQuiz.difficulty] + ' · ' + (setupQuiz.timer ? setupQuiz.timer + 's per guess' : 'No timer')
+    : total + ' of ' + max + ' ' + setupQuiz.plural + ' · No repeats')
   $('#matchSize').classList.toggle('red', !!error)
   $('#startMatch').disabled = !!error
   for (const field of document.querySelectorAll('.stepper input')) {
@@ -91,7 +99,10 @@ function openTeamSetup(mode = quiz) {
 function initTeams() {
   new ResizeObserver(centerActiveTeam).observe($('#teamScores'))
   $('#teamCount').max = quiz.countries.length
-  $('#teams').onclick = () => round instanceof TeamMatch ? showStandings() : openTeamSetup()
+  $('#teams').onclick = () => {
+    if (quiz.panorama && round.multi) return showTripScores()
+    return round instanceof TeamMatch ? showStandings() : openTeamSetup()
+  }
   $('#editTeams').onclick = () => openTeamSetup()
   $('#rematch').onclick = () => begin(new TeamMatch(quiz.countries, round.teams, { turnOrder: round.turnOrder }))
   $('#solo').onclick = () => start(quiz.countries)
@@ -111,7 +122,10 @@ function initTeams() {
   $('#teamForm').onsubmit = e => {
     e.preventDefault()
     const turnOrder = e.currentTarget.elements.turnOrder.value
-    if (validateMatch()) begin(new TeamMatch(setupQuiz.countries, teamNames(), { turnOrder }), undefined, setupQuiz)
+    if (!validateMatch()) return
+    const match = setupQuiz.panorama ? new PanoramaMatch(setupQuiz,teamNames().map(t=>t.name)) :
+      new TeamMatch(setupQuiz.countries, teamNames(), { turnOrder })
+    begin(match, undefined, setupQuiz)
   }
   if (location.hash === '#teams') openTeamSetup()
 }

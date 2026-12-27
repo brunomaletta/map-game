@@ -218,7 +218,7 @@ class Globe {
     // The photo replaces the prompt without resizing the canvas. Keep
     // the globe centered in the remaining space, including after rotation.
     new ResizeObserver(() => {
-      if (this.data.physical) this.resize()
+      if (this.data.physical || this.drawOverlay) this.resize()
     }).observe(document.querySelector('.dock'))
     this.resize()
   }
@@ -488,6 +488,7 @@ class Globe {
     this.reviewShapes = null
     if (this.review && !moving) this.drawNames()
     if (this.feedback) this.drawFeedback()
+    this.drawOverlay?.()
     this.canvas.parentElement.classList.toggle('zoomed', this.zoom > 1)
     document.querySelector('#plus').disabled = this.zoom >= MAX_ZOOM
     document.querySelector('#minus').disabled = this.zoom <= 1
@@ -536,6 +537,12 @@ class Globe {
 
     this.played = new Map()
     if (!this.data.physical) this.paintCountries(ctx, moving)
+    // A country can span several drawing tiles. Filling without a stroke
+    // hides internal tile edges and keeps the water layer above the clue.
+    if (this.highlight) {
+      ctx.fillStyle = '#ffb732'
+      ctx.fill(this.path(this.level.countries.get(this.highlight.id)), 'evenodd')
+    }
     this.paintWater(ctx, ocean, extent, moving)
     if (this.data.physical) paintFeatures(this, ctx, moving)
 
@@ -902,6 +909,7 @@ class Globe {
       this.move(p, p, Math.exp(-clamp(delta * .0025, -.6, .6)))
     }, { passive: false })
     document.addEventListener('keydown', e => {
+      if (e.target.closest('input,textarea,select') || (this.drawOverlay && !document.querySelector('#panorama').hidden)) return
       if (document.querySelector('dialog:modal') || e.metaKey || e.ctrlKey || e.altKey) return
       const arrows = { ArrowUp: [0, 65], ArrowDown: [0, -65], ArrowLeft: [65, 0], ArrowRight: [-65, 0] }
       if (e.key === '+' || e.key === '=') zoom(1.7)
