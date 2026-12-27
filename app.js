@@ -45,10 +45,25 @@ function initMapPicker() {
   const dialog = $('#mapPicker')
   const form = $('#mapForm')
   const {board, clue} = form.elements
+  const areaButtons = [...form.querySelectorAll('#whereAreas button')]
+  const areas = () => areaButtons.filter(b => b.value !== 'world' && b.getAttribute('aria-pressed') === 'true').map(b => b.value)
+  function selectAreas(selected) {
+    for (const button of areaButtons) {
+      button.setAttribute('aria-pressed',button.value === 'world' ? !selected.length : selected.includes(button.value))
+    }
+  }
+  for (const button of areaButtons) {
+    button.onclick = () => {
+      const selected = areas()
+      const key = button.value
+      selectAreas(key === 'world' ? [] : selected.includes(key) ? selected.filter(a => a !== key) : [...selected,key])
+      update()
+    }
+  }
   const choice = () => {
     if (board.value === 'where') {
       const {level,rounds,timer} = form.elements
-      return panoramaQuiz(+level.value,+rounds.value,+timer.value)
+      return panoramaQuiz(+level.value,+rounds.value,+timer.value,areas())
     }
     if (board.value === 'features') return featureQuiz(readFeatureFilter())
     const prefix = form.elements.direction.value === 'type' ? 'type-' : ''
@@ -66,7 +81,9 @@ function initMapPicker() {
     $('#playSolo').disabled = !mode.countries.length
     $('#playTeams').disabled = mode.countries.length < 2
     if (mode.panorama) {
-      example.textContent = 'Explore ' + mode.countries.length + ' possible scenes. Aim within 25 km for 1,000 points. Teams share each scene.'
+      for (const option of form.elements.rounds) option.disabled = +option.value > mode.countries.length
+      form.elements.rounds.value = mode.count
+      example.textContent = mode.countries.length + ' scenes available. Aim within 25 km for 1,000 points. Teams share each scene.'
       return
     }
     if (mode.data.physical) {
@@ -92,6 +109,7 @@ function initMapPicker() {
     board.value = quiz.key
     form.elements.direction.value = quiz.typing ? 'type' : 'click'
     if (quiz.panorama) {
+      selectAreas(quiz.areas)
       form.elements.level.value = quiz.difficulty
       form.elements.rounds.value = quiz.count
       form.elements.timer.value = quiz.timer
@@ -676,8 +694,9 @@ function previewResults() {
 
 async function loadGame() {
   const hash = location.hash
-  if (hash === '#where') {
-    const mode = panoramaQuiz()
+  if (hash === '#where' || hash.startsWith('#where-')) {
+    const areas = hash.split('-').slice(1)
+    const mode = panoramaQuiz(0,5,0,validSceneAreas(areas) ? areas : [])
     return begin(new PanoramaMatch(mode),undefined,mode)
   }
   if (hash.startsWith('#p1.')) {
@@ -732,6 +751,6 @@ initTeams()
 initSharing()
 initMapPicker()
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#where' || location.hash.startsWith('#p1.') || (quiz.panorama && !location.hash)) return loadGame()
+  if (location.hash === '#where' || location.hash.startsWith('#where-') || location.hash.startsWith('#p1.') || (quiz.panorama && !location.hash)) return loadGame()
   if (resultPrefix.test(location.hash) || location.hash.startsWith('#features-') || validQuizId(location.hash.slice(1))) loadGame()
 })

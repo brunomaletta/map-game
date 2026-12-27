@@ -1,24 +1,43 @@
 // Everyone plays the same scene. Keep the pending pins out of standings,
 // history and shared results until the last team has submitted.
-function panoramaQuiz(difficulty = 0, count = 5, timer = 0) {
-  const countries = scenes.filter(s => !difficulty || s.difficulty === difficulty)
-  return {id:'where', key:'where', label:'Where am I?', name:'Where am I?', data:world,
-    panorama:true, difficulty, count, timer, countries, plural:'scenes'}
+const sceneAreas = ['brazil','china','canada','australia']
+const sceneCounts = [1,3,5,10]
+
+function validSceneAreas(areas) {
+  return Array.isArray(areas) && areas.every(a => sceneAreas.includes(a)) && new Set(areas).size === areas.length
+}
+
+function panoramaQuiz(difficulty = 0, count = 5, timer = 0, areas = []) {
+  const countries = scenes.filter(s => (!difficulty || s.difficulty === difficulty) &&
+    (!areas.length || areas.includes(s.country.toLowerCase())))
+  const available = sceneCounts.filter(n => n <= countries.length)
+  const names = areas.map(a => a[0].toUpperCase()+a.slice(1))
+  const name = !areas.length ? 'Where am I?' : '360° · ' + (areas.length === 1 ? names[0] : areas.length + ' countries')
+  const label = ['Where am I?', ...names].join(' · ')
+  return {id:['where',...areas].join('-'), key:'where', label, name, areas,
+    data:areas.length === 1 ? regionalMaps[areas[0]] : world,
+    panorama:true, difficulty, count:Math.min(count,available.at(-1)), timer, countries, plural:'scenes'}
 }
 
 function panoramaDeck(pool, count, random) {
-  // Shuffle each difficulty, then cycle through nonempty levels. Prefer
-  // new countries so even short rounds cover a range of places.
+  // Draw countries first so adding a large local pack doesn't overwhelm
+  // World. Prefer the least played country at each difficulty.
   const shuffled = pool.map(scene => ({scene, key:random()}))
     .sort((a,b) => a.key-b.key).map(entry => entry.scene)
   const levels = [...new Set(shuffled.map(s => s.difficulty))]
-  const seen = new Set()
+  const played = new Map()
   return Array.from({length:count}, (_,i) => {
     const level = levels[i % levels.length]
-    let pos = shuffled.findIndex(s => s.difficulty === level && !seen.has(s.country))
-    if (pos < 0) pos = shuffled.findIndex(s => s.difficulty === level)
-    const [scene] = shuffled.splice(pos < 0 ? 0 : pos,1)
-    seen.add(scene.country)
+    const candidates = shuffled.filter(s => s.difficulty === level)
+    const options = candidates.length ? candidates : shuffled
+    const places = [...new Set(options.map(s => s.country))]
+    const times = country => played.get(country) || 0
+    const fewest = Math.min(...places.map(times))
+    const eligible = places.filter(country => times(country) === fewest)
+    const country = eligible[Math.floor(random()*eligible.length)]
+    const scene = options.find(s => s.country === country)
+    shuffled.splice(shuffled.indexOf(scene),1)
+    played.set(country,fewest+1)
     return scene
   })
 }
@@ -72,6 +91,7 @@ async function encodePanorama(game) {
   const rows = game.history.map(({scene,guesses}) => [scene.id,...guesses.map(g =>
     g.location && g.location.map(n => Math.round(n*10000)))])
   const data = [difficulty,count,timer,game.teams.map(t=>t.name),rows]
+  if (game.mode.areas.length) data.push(game.mode.areas)
   const bytes = new TextEncoder().encode(JSON.stringify(data))
   return '#p1.' + btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 }
@@ -79,13 +99,14 @@ async function encodePanorama(game) {
 function decodePanorama(hash) {
   checkResult(hash.length < 20000)
   const binary = atob(hash.slice(4).replaceAll('-','+').replaceAll('_','/'))
-  const [level,count,timer,names,rows] = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary,ch=>ch.charCodeAt(0))))
-  checkResult([0,1,2,3].includes(level) && [1,3,5,10].includes(count) && [0,30,60,120].includes(timer))
+  const [level,count,timer,names,rows,areas=[]] = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary,ch=>ch.charCodeAt(0))))
+  checkResult([0,1,2,3].includes(level) && sceneCounts.includes(count) && [0,30,60,120].includes(timer) && validSceneAreas(areas))
   checkResult(Array.isArray(names) && names.length >= 1 && names.length <= 12 &&
     names.every(n => typeof n === 'string' && n.trim() && n.length <= 18 && !/[\x00-\x1f]/.test(n)) &&
     new Set(names.map(n => n.toLowerCase())).size === names.length)
   checkResult(Array.isArray(rows) && rows.length > 0 && rows.length <= count)
-  const mode = panoramaQuiz(level,count,timer)
+  const mode = panoramaQuiz(level,count,timer,areas)
+  checkResult(mode.count === count)
   const game = new PanoramaMatch(mode,names)
   game.deck = rows.map(([id]) => mode.countries.find(s => s.id === id))
   checkResult(game.deck.every(Boolean) && new Set(game.deck).size === rows.length)
@@ -103,16 +124,76 @@ function decodePanorama(hash) {
 // Each WebP holds six square faces in front, right, back, left, up, down
 // order. The camera sits at the center, so panning only changes transforms.
 const sceneURL = id => 'assets/scenes/' + id + '.webp'
+// Sample rays through the viewport. The largest axis tells us which cube
+// face is under the ray. Request the central face first, including at a pole.
+function visibleSceneFaces(yaw, pitch, halfWidth, halfHeight) {
+  const sy = Math.sin(yaw*DEG), cy = Math.cos(yaw*DEG)
+  const sp = Math.sin(pitch*DEG), cp = Math.cos(pitch*DEG)
+  const faces = new Set()
+  for (const v of [0,-1,1,-.5,.5]) {
+    const y = v * halfHeight
+    const forward = cp - y*sp
+    const up = sp + y*cp
+    for (const u of [0,-1,1,-.5,.5]) {
+      const x = u * halfWidth
+      const front = forward*cy - x*sy
+      const right = forward*sy + x*cy
+      const axes = [front,right,-front,-right,up,-up]
+      faces.add(axes.indexOf(Math.max(...axes)))
+    }
+  }
+  return faces
+}
+
 let view360
 function panoramaViewer() {
   const view = $('#look'), cube = $('#cube')
   let yaw, pitch, zoom, focal, scene, frame
   const fingers = new Map()
+  const quality = $('#lookHD')
+  const loaded = new Map()
+  quality.hidden = typeof embeddedScenes !== 'undefined'
+  let hd = !navigator.connection?.saveData
+  try {
+    const pref = localStorage.getItem('panoramaHD')
+    if (pref !== null) hd = pref === 'true'
+  } catch {}
+  function clearFaces() {
+    loaded.clear()
+    for (const face of cube.children) {
+      face.style.removeProperty('background-image')
+      face.classList.remove('hd')
+    }
+  }
+  function loadFace(index) {
+    if (loaded.has(index)) return
+    const image = new Image()
+    loaded.set(index,image)
+    image.src = 'assets/scenes/hd/'+scene.id+'-'+index+'.webp'
+    image.decode().then(() => {
+      // A new scene or a switch to standard quality invalidates pending work.
+      if (loaded.get(index) !== image) return
+      const face = cube.children[index]
+      face.style.backgroundImage = 'url("'+image.src+'")'
+      face.classList.add('hd')
+    }).catch(() => {}) // Keep the atlas visible if the HD request fails.
+  }
+  quality.setAttribute('aria-pressed',hd)
+  quality.onclick = () => {
+    hd = !hd
+    quality.setAttribute('aria-pressed',hd)
+    try { localStorage.setItem('panoramaHD',hd) } catch {}
+    if (!hd) clearFaces()
+    draw()
+  }
   function draw() {
     frame = null
-    if (!scene) return
+    if (!scene || !view.clientWidth || !view.clientHeight) return
     const w = view.clientWidth, h = view.clientHeight
     focal = Math.max(w*.46,h*.68) * zoom
+    if (hd && !quality.hidden) {
+      for (const index of visibleSceneFaces(yaw,pitch,w/(2*focal),h/(2*focal))) loadFace(index)
+    }
     // Shift the center of the cube from the screen to the CSS eye point.
     cube.style.setProperty('--camera', 'perspective('+focal+'px) translateZ('+focal+'px) rotateX('+pitch+'deg) rotateY('+yaw+'deg)')
     $('#lookIn').disabled = zoom >= 4
@@ -170,12 +251,14 @@ function panoramaViewer() {
   return {
     show(next, url) {
       if (scene === next) return draw()
+      clearFaces()
       scene = next
       cube.style.setProperty('--scene','url("' + url + '")')
       reset()
     },
     clear() {
       fingers.clear()
+      clearFaces()
       scene = null
       cube.style.removeProperty('--scene')
     }, reset
@@ -192,13 +275,15 @@ function closePanorama() {
 
 function beginPanorama() {
   map.drawOverlay = drawPanoramaPins
-  $('#map').setAttribute('aria-label','Drag the globe and click to place a pin. Use arrows to move and Enter to pin the center.')
+  $('#map').setAttribute('aria-label','Drag the map and click to place a pin. Use arrows to move and Enter to pin the center.')
   $('#teams span').textContent = round.multi ? 'Scores' : 'Teams'
   $('#lookZoom').textContent = $('#zoomTip').textContent
   // A static, neutral globe so the preview can't give away a previous pin.
   const canvas = $('#openGlobe canvas')
-  const thumbnail = new Globe(canvas,world)
-  Object.assign(thumbnail,{w:320,h:182,base:122,origin:[160,146],center:HOME,zoom:1})
+  const thumbnail = new Globe(canvas,quiz.data)
+  const fit = quiz.data.fit
+  const base = fit ? Math.min(320*fit[0],182*fit[1]) : 122
+  Object.assign(thumbnail,{w:320,h:182,base,origin:[160,fit ? 91 : 146],center:quiz.data.home || HOME,zoom:1})
   thumbnail.orient()
   thumbnail.paint(true)
   if (round.shared) return finishPanorama()
@@ -320,7 +405,8 @@ function frameGuesses(result, guesses = result.guesses) {
   const far = pins.sort((a,b)=>geo.geoDistance(target,b)-geo.geoDistance(target,a))[0]
   const center = far ? geo.geoInterpolate(target,far)(.5) : target
   const radius = Math.max(...[target,...pins].map(p=>geo.geoDistance(center,p)))
-  const padding = clamp(1-44/map.base,.5,.77)
+  const room = Math.min(...map.origin)
+  const padding = clamp(1-44/room,.5,.77) * room / map.base
   map.flyTo(radius > Math.PI/2 ? target : center,clamp(padding / Math.sin(Math.min(Math.PI/2,radius)),1,14))
 }
 
@@ -418,7 +504,7 @@ function revealScene(result) {
     colorTeam(line,team.index)
     line.append(element('span','pin-number',team.index+1),element('strong','',team.name),
       element('span','',pinDistance(guess)),element('b','gold','+'+pointsFormat.format(points)+' pts'))
-    line.title = 'Show this guess on the globe'
+    line.title = 'Show this guess on the map'
     line.onclick = () => frameGuesses(result,[guess])
     rows.append(line)
   }
@@ -497,8 +583,10 @@ function initPanorama() {
   $('#sceneCredits').onclick = () => {
     const scene = round.review.scene
     $('#creditTitle').textContent = scene.name
-    const site = scene.source.includes('polyhaven.com') ? 'Poly Haven' : 'Wikimedia Commons'
-    const license = {'CC BY 4.0':'licenses/by/4.0/', 'CC BY-SA 4.0':'licenses/by-sa/4.0/', CC0:'publicdomain/zero/1.0/'}
+    const site = scene.source.includes('polyhaven.com') ? 'Poly Haven' :
+      scene.source.includes('://panoramax.') ? 'Panoramax' : 'Wikimedia Commons'
+    const license = {'CC BY 4.0':'licenses/by/4.0/', 'CC BY-SA 4.0':'licenses/by-sa/4.0/', CC0:'publicdomain/zero/1.0/',
+      'CC BY 2.0':'licenses/by/2.0/', 'CC BY-SA 3.0':'licenses/by-sa/3.0/', 'CC BY-SA 3.0 au':'licenses/by-sa/3.0/au/'}
     $('#sceneSource').replaceChildren(scene.author + ' · ', linkTo(site,scene.source),' · ',
       license[scene.license] ? linkTo(scene.license,'https://creativecommons.org/'+license[scene.license]) : scene.license)
     $('#sourceNote').textContent = 'Converted to a WebP cube map for this viewer. The photograph retains its original license.'

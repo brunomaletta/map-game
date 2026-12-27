@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm')
 
 const files = ['assets/world','assets/regions','assets/capitals','assets/scenes','assets/geo','map','game','physical','result','typing','panorama']
 const api = runInNewContext(files.map(name=>readFileSync(join(__dirname,'../'+name+'.js'),'utf8')).join('\n;') +
-  '\n;({world,regionalMaps,capitals,capitalLocations,geo,typingView,acceptsName,scenes,PanoramaMatch,panoramaQuiz,panoramaPoints,encodePanorama,decodePanorama,Round,TeamMatch,encodeResult,decodeResult})',
+  '\n;({world,regionalMaps,capitals,capitalLocations,geo,typingView,acceptsName,scenes,PanoramaMatch,panoramaQuiz,panoramaPoints,visibleSceneFaces,encodePanorama,decodePanorama,Round,TeamMatch,encodeResult,decodeResult})',
   {atob,btoa,TextEncoder,TextDecoder})
 const {world,regionalMaps,acceptsName,scenes,PanoramaMatch,panoramaQuiz,panoramaPoints} = api
 const boards = {world,...regionalMaps}
@@ -75,19 +75,68 @@ test('reverse rounds preserve the board, direction and scores for solo and teams
 })
 
 test('every 360 scene has a local photo, credit and coordinate', () => {
-  assert.equal(scenes.length,45)
-  assert.equal(new Set(scenes.map(s=>s.id)).size,45)
+  assert.equal(scenes.length,78)
+  assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
   for (const scene of scenes) {
     assert.ok(scene.fact && scene.name && scene.country && scene.author && scene.license && scene.source.startsWith('https:'))
     assert.ok(Math.abs(scene.focus[0])<=180 && Math.abs(scene.focus[1])<=90)
     const image = readFileSync(join(__dirname,'../assets/scenes/'+scene.id+'.webp'))
     assert.equal(image.toString('ascii',8,12),'WEBP')
+    for (let i=0; i<6; ++i) {
+      const face = readFileSync(join(__dirname,'../assets/scenes/hd/'+scene.id+'-'+i+'.webp'))
+      assert.equal(face.toString('ascii',8,12),'WEBP')
+      assert.equal(face.toString('ascii',12,16),'VP8 ')
+      assert.equal(face.readUInt16LE(26),2048)
+      assert.equal(face.readUInt16LE(28),2048)
+    }
   }
   for (const level of [0,1,2,3]) {
     const match = new PanoramaMatch(panoramaQuiz(level,10))
     assert.equal(new Set(match.deck).size,10)
     assert.equal(new Set(match.deck.map(s=>s.difficulty)).size,level ? 1 : 3)
   }
+})
+
+test('HD requests follow the view, including the seam and poles', () => {
+  const faces = (yaw,pitch=0) => [...api.visibleSceneFaces(yaw,pitch,.25,.25)]
+  assert.deepEqual(faces(0),[0])
+  assert.deepEqual(faces(90),[1])
+  assert.deepEqual(faces(180),[2])
+  assert.deepEqual(faces(-90),[3])
+  assert.deepEqual(faces(42),[0,1])
+  assert.deepEqual(faces(-43),[0,3])
+  assert.deepEqual(faces(180,85),[4])
+  assert.deepEqual(faces(180,-85),[5])
+})
+
+test('regional trips fit the available scenes, preserve links and balance countries', async () => {
+  for (const [key,data] of Object.entries(regionalMaps)) {
+    for (const difficulty of [0,1,2,3]) {
+      const mode = panoramaQuiz(difficulty,10,0,[key])
+      assert.equal(mode.data,data)
+      assert.equal(mode.count,difficulty ? 3 : 10)
+      const game = new PanoramaMatch(mode,['A','B'])
+      assert.equal(new Set(game.deck).size,mode.count)
+      for (const scene of game.deck) {
+        assert.equal(scene.country.toLowerCase(),key)
+        if (difficulty) assert.equal(scene.difficulty,difficulty)
+        game.lock(scene.focus)
+        game.lock(null)
+      }
+      const link = await api.encodePanorama(game)
+      const copy = api.decodePanorama(link)
+      assert.equal(copy.mode.id,'where-'+key)
+      assert.equal(await api.encodePanorama(copy),link)
+    }
+  }
+  const game = new PanoramaMatch(panoramaQuiz(0,10,0,['china','brazil']))
+  assert.equal(game.mode.data,world)
+  for (const name of ['Brazil','China']) assert.equal(game.deck.filter(s=>s.country===name).length,5)
+  game.lock(null)
+  const link = await api.encodePanorama(game)
+  assert.equal(api.decodePanorama(link).mode.id,'where-china-brazil')
+  const invalid = areas => '#p1.'+btoa(JSON.stringify([0,1,0,['You'],[['01',null]],areas]))
+  for (const areas of [['china','china'],['unknown'],['brazil'],'china']) assert.throws(()=>api.decodePanorama(invalid(areas)))
 })
 
 test('teams reveal together, keep pending pins private and restore shared matches',async () => {

@@ -56,6 +56,7 @@ function resizeRoster() {
   }
   for (const [i, row] of [...roster.children].entries()) {
     const count = row.querySelector('.quota')
+    count.disabled = !!setupQuiz.panorama
     const name = 'Team ' + (i + 1)
     count.max = setupQuiz.countries.length - 1
     count.setAttribute('aria-label', name + ' ' + setupQuiz.plural)

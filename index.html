@@ -91,6 +91,7 @@
         <button class="icon" id="lookIn" title="Zoom in" aria-label="Zoom into scene">+</button>
         <button class="icon" id="lookOut" title="Zoom out" aria-label="Zoom out of scene">−</button>
         <button class="icon" id="lookReset" title="Reset view" aria-label="Reset scene"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+        <button class="icon" id="lookHD" title="High resolution · turn off to save data" aria-label="High resolution" aria-pressed="true">HD</button>
       </div>
       <div id="lookHint">
         <svg viewBox="0 0 40 32" aria-hidden="true"><path d="M9 23C-3 21-1 10 20 10s24 12 1 14m5-5-5 5 5 5"/><text x="20" y="16">360°</text></svg>
@@ -317,6 +318,16 @@
         </fieldset>
       </div>
       <div id="whereOptions" hidden>
+        <fieldset class="turn-order" id="whereAreas">
+          <legend class="label">Locations · choose one or more</legend>
+          <div>
+            <button type="button" value="world" aria-pressed="true">World</button>
+            <button type="button" value="brazil" aria-pressed="false">Brazil</button>
+            <button type="button" value="china" aria-pressed="false">China</button>
+            <button type="button" value="canada" aria-pressed="false">Canada</button>
+            <button type="button" value="australia" aria-pressed="false">Australia</button>
+          </div>
+        </fieldset>
         <fieldset class="turn-order">
           <legend class="label">Difficulty</legend>
           <div>
@@ -494,7 +505,8 @@
   <dialog id="how" aria-labelledby="howTitle">
     <h2 id="howTitle">How to play</h2>
     <p>Choose <b class="gold">Type the name</b> for the world or a regional map. Name the gold area or its capital. Small spelling mistakes are fine. Accents are optional. Tap the target icon to find the highlight again.</p>
-    <p>In <b class="gold">Where am I?</b>, drag the 360° photo to look around. Choose Place a pin, tap the globe and lock in your guess. Go back to Scene as often as you like. Earn 1,000 points within 25 km. The score halves every 1,500 km beyond that.</p>
+    <p>In <b class="gold">Where am I?</b>, pick World or combine any of the four countries. Choose one country to get its own map. Drag the 360° photo to look around. Turn off HD to save data.</p>
+    <p>Choose Place a pin, tap the map and lock in your guess. Go back to Scene as often as you like. Earn 1,000 points within 25 km. The score halves every 1,500 km beyond that.</p>
     <p>Teams see the same scene. Look away while another team places its pin. Guesses and points appear together after the last turn. An optional timer locks your current pin when time runs out. No pin earns zero.</p>
     <p>Choose <b class="gold">World Features</b> to find rivers, straits, peaks and more. Zoom in for smaller lakes and waterways. Guess on land or water. A direct hit earns 1,000 points anywhere inside an outline, within 2 km of a river or canal, or within 5 km of a summit.</p>
     <p>Distance to the nearest part of the feature earns 900 points at 10 km, 800 at 50 km, 700 at 100 km, 400 at 500 km and 200 at 1,000 km. The clock pauses while you read. Tap a picture for a larger view and credits.</p>

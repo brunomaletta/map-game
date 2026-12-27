@@ -188,6 +188,7 @@ function resultPicture(game, time) {
     globe.center = mode.data.home
     globe.orient()
     globe.paint()
+    if (trip) for (const result of game.history) paintPins(globe,result)
     ctx.save()
     ctx.beginPath()
     ctx.roundRect(144, 301, globe.w, globe.h, 38)
@@ -236,7 +237,7 @@ function resultPicture(game, time) {
       text(value,1310,y,Math.min(36,gap*.8),700,white,'right',480)
     })
     rule(90,951,1260)
-    text(gameURL.slice(8,-1)+'#where',720,1390,26,550,pale,'center')
+    text(gameURL.slice(8,-1)+'#'+mode.id,720,1390,26,550,pale,'center')
     return new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   }
   const ranking = teams ? game.standings() : null
