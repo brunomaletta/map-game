@@ -21,19 +21,20 @@ function panoramaQuiz(difficulty = 0, count = 5, timer = 0, areas = []) {
 
 function panoramaDeck(pool, count, random) {
   // Draw countries first so adding a large local pack doesn't overwhelm
-  // World. Prefer the least played country at each difficulty.
+  // World. Keep country counts even, then cycle through difficulties.
   const shuffled = pool.map(scene => ({scene, key:random()}))
     .sort((a,b) => a.key-b.key).map(entry => entry.scene)
   const levels = [...new Set(shuffled.map(s => s.difficulty))]
   const played = new Map()
   return Array.from({length:count}, (_,i) => {
     const level = levels[i % levels.length]
-    const candidates = shuffled.filter(s => s.difficulty === level)
-    const options = candidates.length ? candidates : shuffled
-    const places = [...new Set(options.map(s => s.country))]
     const times = country => played.get(country) || 0
-    const fewest = Math.min(...places.map(times))
-    const eligible = places.filter(country => times(country) === fewest)
+    const fewest = Math.min(...shuffled.map(s => times(s.country)))
+    const remaining = shuffled.filter(s => times(s.country) === fewest)
+    // A country may have run out of this difficulty before its final turn.
+    const preferred = remaining.filter(s => s.difficulty === level)
+    const options = preferred.length ? preferred : remaining
+    const eligible = [...new Set(options.map(s => s.country))]
     const country = eligible[Math.floor(random()*eligible.length)]
     const scene = options.find(s => s.country === country)
     shuffled.splice(shuffled.indexOf(scene),1)

@@ -129,6 +129,19 @@ test('regional trips fit the available scenes, preserve links and balance countr
       assert.equal(await api.encodePanorama(copy),link)
     }
   }
+  // Exercise different difficulty orders, including exhausting all three
+  // scenes of a level in one country while it still needs another turn.
+  let seed = 42
+  const random = () => (seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 2**32
+  for (const areas of [['china','brazil'],['canada','brazil','australia'],Object.keys(regionalMaps)]) {
+    const mode = panoramaQuiz(0,10,0,areas)
+    for (let i=0; i<100; ++i) {
+      const {deck} = new PanoramaMatch(mode,[],random)
+      const counts = areas.map(a=>deck.filter(s=>s.country.toLowerCase()===a).length)
+      assert.ok(Math.max(...counts)-Math.min(...counts)<=1)
+      assert.equal(new Set(deck).size,10)
+    }
+  }
   const game = new PanoramaMatch(panoramaQuiz(0,10,0,['china','brazil']))
   assert.equal(game.mode.data,world)
   for (const name of ['Brazil','China']) assert.equal(game.deck.filter(s=>s.country===name).length,5)
