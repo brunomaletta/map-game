@@ -80,6 +80,13 @@ async function check(browser, touch) {
   assert.equal(await guest.textContent('#marker .review-capital'), 'Paris')
   assert.ok(await guest.isVisible('#capitalPin'))
   await europe.click()
+  const americas = guest.locator('#regionResults [aria-expanded]').filter({hasText:'Americas'})
+  assert.match(await americas.innerText(), /31 \/ 35/)
+  await americas.click()
+  assert.deepEqual(await rows.locator('.region-name').evaluateAll(names => names.map(n => n.firstChild.textContent)),
+    ['North America', 'Central America', 'Caribbean', 'South America'])
+  await americas.click()
+  assert.equal(await rows.count(), 0)
   await guest.click('#restart')
   assert.ok(await guest.isHidden('#capitalPin'))
   assert.equal(await guest.textContent('#points'), '0')

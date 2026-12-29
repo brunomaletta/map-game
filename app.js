@@ -248,7 +248,7 @@ const regionViews = {
   'East China': [[118, 29], 2], 'Central China': [[112, 30], 2.9],
   'South China': [[111, 22], 2.8], 'Southwest China': [[94, 30], 1.7],
   'Northwest China': [[92, 39], 1.65],
-  Africa: [[18, 3], 1], Asia: [[90, 28], 1], Europe: [[17, 52], 1.45],
+  Africa: [[18, 3], 1], Asia: [[90, 28], 1], Europe: [[17, 52], 1.45], Americas: [[-87, 12], 1],
   'North Africa': [[10, 25], 1.6], 'West Africa': [[-4, 12], 2.25],
   'Central Africa': [[19, 1], 2.15], 'East Africa': [[43, -7], 1.7], 'Southern Africa': [[23, -25], 3.4],
   'West Asia': [[44, 28], 2.25], 'Central Asia': [[67, 44], 2.5], 'East Asia': [[110, 37], 1.6],
@@ -322,10 +322,13 @@ function showRegions(container, selected, answers, label = 'Regions') {
     }
     return row
   }
-  const continents = ['Africa', 'Asia', 'Europe']
-  for (const continent of continents) {
-    const children = groups.filter(g => g.name.endsWith(' ' + continent))
+  const remaining = new Map(groups.map(g => [g.name, g]))
+  for (const continent of ['Africa', 'Asia', 'Europe', 'Americas']) {
+    const children = continent === 'Americas'
+      ? ['North America', 'Central America', 'Caribbean', 'South America'].map(name => remaining.get(name)).filter(Boolean)
+      : groups.filter(g => g.name.endsWith(' ' + continent))
     if (!children.length) continue
+    for (const child of children) remaining.delete(child.name)
     if (children.length === 1) {
       container.append(regionRow(children[0]))
       continue
@@ -340,9 +343,7 @@ function showRegions(container, selected, answers, label = 'Regions') {
       accuracy: played ? points / (played * MAX_POINTS) : null
     }, children), section)
   }
-  for (const group of groups) {
-    if (!continents.some(continent => group.name.endsWith(' ' + continent))) container.append(regionRow(group))
-  }
+  for (const group of remaining.values()) container.append(regionRow(group))
   return perfect
 }
 

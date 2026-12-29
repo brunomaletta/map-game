@@ -103,7 +103,7 @@ Finish a full map to record personal bests for places found and points scored in
 
 Find every place in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared map. Regional maps have their own scoring groups. There are seven in China, five in Brazil, four in Canada and two in Australia.
 
-The 197 world prompts form 19 scoring regions. Expand Africa, Asia or Europe in the results to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
+The 197 world prompts form 19 scoring regions. Expand Africa, Asia, Europe or the Americas in the results to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
 
 | Group | Regions and prompt counts |
 | --- | --- |
