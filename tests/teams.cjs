@@ -38,7 +38,7 @@ async function check(browser, mobile) {
   assert.equal(await page.locator('.team-row').count(), 3)
   await click('[aria-label="Remove a team"]')
   const quota = page.locator('.quota')
-  await quota.first().fill('195')
+  await quota.first().fill('196')
   assert.ok(await page.isDisabled('#startMatch'))
   await quota.first().fill('1')
   await quota.last().fill('2')

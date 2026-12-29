@@ -4,6 +4,7 @@ const placeAliases = {
   US:['USA','US','United States of America'], GB:['UK','United Kingdom of Great Britain and Northern Ireland','Great Britain','Britain'],
   AE:['UAE'], BA:['Bosnia'], CF:['CAR'], CD:['DRC','DR Congo','Congo Kinshasa','Democratic Republic of Congo'],
   CG:['Congo','Congo Brazzaville','Republic of Congo'], CI:['Ivory Coast'], CV:['Cape Verde'], CZ:['Czech Republic'],
+  EH:['Sahrawi Arab Democratic Republic','SADR'],
   FM:['Federated States of Micronesia'], KR:['Republic of Korea'], KP:['DPRK'], MM:['Burma'],
   SZ:['Swaziland'], TL:['East Timor'], TR:['Türkiye'], VA:['Vatican','Holy See'], RU:['Russian Federation'],
   'CA-BC':['BC'],'CA-PE':['PEI'],'CA-NT':['NWT'],'AU-ACT':['ACT'],'AU-NSW':['NSW'],
@@ -13,6 +14,7 @@ const cityAliases = {
   US:['Washington'], UA:['Kiev'], CN:['Peking'], TL:['Díli'], KR:['Seoul'], BO:['La Paz'],
   ZA:['Cape Town','Bloemfontein'], LK:['Sri Jayawardenepura','Kotte'], MX:['Ciudad de México'],
   MN:['Ulan Bator'], CZ:['Praha'], IT:['Roma'], AT:['Wien'], PL:['Warszawa'],
+  EH:['El Aaiún','Bir Lehlou','Bir Lahlou'],
   'CA-QC':['Québec','Ville de Québec'],'CN-MO':['Macau'],'CN-XJ':['Urumchi']
 }
 function simplifyName(value) {

@@ -11,7 +11,7 @@ from build_map import ROOT
 # and one consistent clue for countries with multiple seats of government.
 CLUES = {
     "AD": "Andorra la Vella", "BI": "Gitega", "BJ": "Porto-Novo", "BO": "Sucre",
-    "CI": "Yamoussoukro", "CO": "Bogotá", "DK": "Copenhagen", "GQ": "Ciudad de la Paz",
+    "CI": "Yamoussoukro", "CO": "Bogotá", "DK": "Copenhagen", "EH": "Laâyoune", "GQ": "Ciudad de la Paz",
     "KI": "South Tarawa", "KZ": "Astana", "LK": "Sri Jayawardenepura Kotte",
     "NR": "Yaren", "PS": "East Jerusalem", "PW": "Ngerulmud", "SS": "Juba",
     "TT": "Port of Spain", "TZ": "Dodoma", "US": "Washington, D.C.", "XK": "Pristina",
@@ -35,6 +35,8 @@ REGIONAL_NAMES = {
 def main(archive):
     places = gpd.read_file(archive)
     places.loc[places.NAME == "Pristina", "ISO_A2"] = "XK"
+    # Natural Earth lists Laâyoune as an alternate seat under MA.
+    places.loc[places.NAME == "Laayoune", ["ISO_A2", "NAME"]] = ["EH", CLUES["EH"]]
     cities = places.groupby("ISO_A2")
     world = (ROOT / "assets/world.js").read_text().split("const world = ")[1].strip().removesuffix(";")
     capitals = {}
@@ -53,7 +55,7 @@ def main(archive):
         city, = choice.itertuples()
         capitals[key] = CLUES.get(key, city.NAME)
         locations[key] = [round(city.LONGITUDE, 5), round(city.LATITUDE, 5)]
-    assert len(set(capitals.values())) == len(capitals) == 196
+    assert len(set(capitals.values())) == len(capitals) == 197
     # Restrict matches to administrative seats. Brazil has other towns
     # with the same names as Palmas and Natal.
     seats = places[places.FEATURECLA.str.endswith("capital")]

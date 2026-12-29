@@ -198,8 +198,8 @@ async function check(browser) {
     }
     return world.countries.length
   })
-  assert.equal(loaded, 196)
-  console.log('Decoded all 196 flag images')
+  assert.equal(loaded, 197)
+  console.log('Decoded all 197 flag images')
   const showFlags = page.getByRole('switch', { name: 'Show country flags' })
   const flag = page.locator('#flag')
   const toggleFlags = async enabled => {
@@ -346,8 +346,8 @@ async function check(browser) {
   await toggleFlags(false)
   await page.click('#end')
   await page.click('#finish')
-  assert.equal(await page.textContent('#score'), '7 / 196')
-  assert.equal(await page.textContent('#finalPoints'), await page.textContent('#points') + ' / 196,000')
+  assert.equal(await page.textContent('#score'), '7 / 197')
+  assert.equal(await page.textContent('#finalPoints'), await page.textContent('#points') + ' / 197,000')
   assert.equal(await page.textContent('#finalAccuracy'), await page.textContent('#accuracy'))
   assert.ok(await page.isHidden('#best'))
   await page.click('#practice')
@@ -362,15 +362,38 @@ async function check(browser) {
   await toggleFlags(true)
   console.log('Passed island groupings, area selection and missed-country replay')
 
-  // The inland side of Western Sahara used to stay blank after Morocco.
+  // Western Sahara includes both sides of the berm, independently of Morocco.
   const strip = [-12.59, 24.2]
-  await view(strip, 18)
+  const city = [-13.2, 27.15]
+  const morocco = [-8, 31]
   await prompt('MA')
+  await view(morocco, 8)
+  await click(morocco)
+  await ready()
+  await prompt('EH')
+  assert.equal(await page.textContent('#country'), 'Western Sahara')
+  assert.ok(await page.evaluate(() => $('#flag').src === flags.EH))
+  for (const coords of [city, strip, [-15, 23.5]]) {
+    for (const zoom of [1, 5, 18]) {
+      await view(coords, zoom)
+      assert.ok(await page.evaluate(() => map.canGuess(map.origin) && !!map.hit(round.target, map.origin)), coords + ' at ' + zoom)
+    }
+  }
+  await view(strip, 18)
   await click(strip)
   await ready()
   assert.ok(await page.evaluate(() => round.answers.at(-1)?.correct && !map.canGuess(map.origin)))
-  await view([-13.2, 27.1], 3)
+  await view(city, 3)
   assert.ok(await page.evaluate(() => !map.canGuess(map.origin)))
+  await page.evaluate(() => start(world.countries))
+  await prompt('EH')
+  await view(city, 10)
+  await click(city)
+  await ready()
+  assert.equal(await page.textContent('#points'), '1,000')
+  await view(morocco, 5)
+  assert.ok(await page.evaluate(() => map.canGuess(map.origin)))
+  console.log('Passed independent Western Sahara and Morocco targets and Laâyoune bonus')
   await page.evaluate(() => start(world.countries))
   await ready()
 
@@ -386,11 +409,11 @@ async function check(browser) {
   assert.ok(nearby.points <= 800 && nearby.points > 780)
   console.log('Passed close miss across a border while zoomed out')
 
-  // A legacy country record survives a higher-scoring round with fewer hits.
+  // The 196-place record stays separate. A current record survives fewer hits.
   const records = await page.evaluate(() => {
-    if (localStorage.getItem('borderless.best.points.world-capital-bonus')) throw new Error('Saved a partial round')
-    localStorage.setItem('borderless.best.points.196', JSON.stringify({score: 196000, time: 330}))
-    localStorage.setItem('borderless.best.196', JSON.stringify({score: 110, time: 320}))
+    if (localStorage.getItem('borderless.best.points.world-capital-bonus-197')) throw new Error('Saved a partial round')
+    localStorage.setItem('borderless.best.points.world-capital-bonus', JSON.stringify({score: 196000, time: 330}))
+    localStorage.setItem('borderless.best.197', JSON.stringify({score: 110, time: 320}))
     function complete(hits, km, time) {
       start(world.countries)
       elapsed = time * 1000
@@ -402,9 +425,9 @@ async function check(browser) {
     return [complete(100, .1, 330), complete(115, 15000, 350), complete(115, 15000, 340)]
   })
   assert.deepEqual(records, [
-    ['110 / 196 in 05:20', '176,800 in 05:30'],
-    ['115 / 196 in 05:50', '176,800 in 05:30'],
-    ['115 / 196 in 05:40', '176,800 in 05:30']
+    ['110 / 197 in 05:20', '177,600 in 05:30'],
+    ['115 / 197 in 05:50', '177,600 in 05:30'],
+    ['115 / 197 in 05:40', '177,600 in 05:30']
   ])
   await page.click('#restart')
   await ready()
@@ -446,12 +469,12 @@ async function check(browser) {
     return { failures, score: $('#score').textContent, history: $('#best').textContent }
   })
   assert.deepEqual(result.failures, [])
-  assert.equal(result.score, '196 / 196')
-  assert.equal(await page.textContent('#finalPoints'), '196,000 / 196,000')
-  assert.match(await page.textContent('#capitalSummary'), /19,600 capital bonus pts · 196 within 25 km/)
+  assert.equal(result.score, '197 / 197')
+  assert.equal(await page.textContent('#finalPoints'), '197,000 / 197,000')
+  assert.match(await page.textContent('#capitalSummary'), /19,700 capital bonus pts · 197 within 25 km/)
   assert.equal(await page.textContent('#finalAccuracy'), '100.0%')
-  assert.match(result.history, /196 \/ 196/)
-  assert.match(result.history, /196,000/)
+  assert.match(result.history, /197 \/ 197/)
+  assert.match(result.history, /197,000/)
   assert.equal(await page.locator('#regionResults .perfect').count(), 19)
   assert.equal(await page.evaluate(() => map.perfect.size), 19)
   await page.locator('#regionResults [aria-expanded]').first().click()
@@ -476,8 +499,8 @@ async function check(browser) {
   await page.click('#skip')
   await ready()
   assert.ok(await page.evaluate(() => !map.review && !map.labels.length && !map.perfect.size && map.marker.hidden))
-  assert.equal(await page.evaluate(() => round.queue.length), 196)
-  console.log('Passed all 196 country positions, full round, best score and restart')
+  assert.equal(await page.evaluate(() => round.queue.length), 197)
+  console.log('Passed all 197 country positions, full round, best score and restart')
 
   await checkRegionAward(page, false)
   await checkIslands(page, false)

@@ -187,7 +187,7 @@ async function play(browser, mobile) {
   await idle()
   await clickOn([-30,0])
   assert.equal(await page.evaluate(() => round.answers.length),0)
-  assert.equal(await page.textContent('#total'),'196')
+  assert.equal(await page.textContent('#total'),'197')
   const titicaca = [-69.36,-15.84]
   await clickOn(titicaca,18)
   assert.equal(await page.evaluate(() => round.answers.length),0)

@@ -23,7 +23,7 @@ test('world and China capital clues cover each target exactly once', () => {
   assert.ok(Math.abs(capitalLocations.ZA[1] + 25.70) < .05)
   assert.ok(Math.abs(capitalLocations['BR-TO'][1] + 10.24) < .05)
   assert.ok(Math.abs(capitalLocations['CN-SN'][0] - 108.89) < .05)
-  assert.equal(new Set(Object.values(capitals)).size, 196)
+  assert.equal(new Set(Object.values(capitals)).size, 197)
   assert.equal(capitals.CA, 'Ottawa')
   assert.equal(capitals.GQ, 'Ciudad de la Paz')
   assert.equal(capitals.KZ, 'Astana')
@@ -68,8 +68,8 @@ test('China clues include a tone for every character and distinguish the two Sha
 })
 
 test('every country has a unique code, geometry, area, focus and flag', () => {
-  assert.equal(countries.length, 196)
-  assert.equal(new Set(ids(countries)).size, 196)
+  assert.equal(countries.length, 197)
+  assert.equal(new Set(ids(countries)).size, 197)
   const flags = runInNewContext(asset('flags.js') + '\nflags')
   assert.deepEqual(Object.keys(flags).sort(), ids(countries).sort())
   for (const country of countries) {
@@ -147,10 +147,27 @@ test('area determines the order when the random offsets are equal', () => {
   assert.equal(reversed[0].id, 'VA')
 })
 
+test('Western Sahara is a separate North Africa target with its own capital and area', () => {
+  const sahara = countries.find(c => c.id === 'EH')
+  const morocco = countries.find(c => c.id === 'MA')
+  assert.equal(sahara.name, 'Western Sahara')
+  assert.equal(sahara.region, 'North Africa')
+  assert.equal(capitals.EH, 'Laâyoune')
+  assert.equal(capitals.MA, 'Rabat')
+  assert.ok(sahara.area > 260000 && sahara.area < 270000)
+  assert.ok(Math.abs(sahara.area + morocco.area - 682240.11) < .1)
+  const answers = countries.filter(c => c.region === 'North Africa' && c.id !== 'EH')
+    .map(country => ({country, correct:true, points:1000}))
+  const perfect = () => regionStats(countries, answers).find(g => g.name === 'North Africa').perfect
+  assert.equal(perfect(), false)
+  answers.push({country:sahara, correct:true, points:1000})
+  assert.equal(perfect(), true)
+})
+
 test('all prompts belong to one of nineteen regions', () => {
   const groups = regionStats(countries, [])
   assert.deepEqual(Object.fromEntries(groups.map(g => [g.name, g.total])), {
-    'North Africa': 6, 'West Africa': 16, 'Central Africa': 9, 'East Africa': 18, 'Southern Africa': 5,
+    'North Africa': 7, 'West Africa': 16, 'Central Africa': 9, 'East Africa': 18, 'Southern Africa': 5,
     'West Asia': 19, 'Central Asia': 5, 'East Asia': 5, 'South Asia': 8, 'Southeast Asia': 11,
     'Northern Europe': 10, 'Western Europe': 9, 'Eastern Europe': 10, 'Southern Europe': 16,
     Caribbean: 13, 'Central America': 7,
@@ -197,7 +214,7 @@ test('deals vary, contain no repeats, and favor larger countries early', () => {
     const order = deal(countries, random)
     assert.deepEqual(ids(order).sort(), ids(countries).sort())
     first.add(order[0].id)
-    for (const [j, pos] of [0, 98, 195].entries()) averages[j] += ranks.get(order[pos].id) / 200
+    for (const [j, pos] of [0, 98, 196].entries()) averages[j] += ranks.get(order[pos].id) / 200
   }
   assert.ok(first.size > 10)
   assert.ok(averages[0] < 20 && averages[2] > 176)
@@ -254,12 +271,12 @@ test('teams receive unique, size-matched selections at all deck sizes', () => {
     for (const {index} of match.teams) {
       const picks = match.turns.filter(t => t.team === index)
       const ranks = picks.map(t => countries.indexOf(t.country)).sort((a, b) => a-b)
-      ranks.forEach((rank, k) => assert.ok(Math.abs(rank - (k + .5) * 196 / 8) < 15))
+      ranks.forEach((rank, k) => assert.ok(Math.abs(rank - (k + .5) * 197 / 8) < 15))
     }
   }
   assert.ok(starts.size > 10)
-  const full = new TeamMatch(countries, roster(70, 34, 92), { random })
-  assert.equal(new Set(full.turns.map(t => t.country.id)).size, 196)
+  const full = new TeamMatch(countries, roster(70, 34, 93), { random })
+  assert.equal(new Set(full.turns.map(t => t.country.id)).size, 197)
   for (const {index,count} of full.teams) assert.equal(full.turns.filter(t => t.team === index).length, count)
   for (const counts of [[1], [197, 1], [0, 2], [2, 1.5]]) {
     assert.throws(() => new TeamMatch(countries, roster(...counts)), RangeError)
@@ -368,7 +385,7 @@ test('capital bonus links retain exact solo points, practice, team distances and
       if (game instanceof TeamMatch) game.advance()
     }
     const link = await encodeResult(game, 60, countries)
-    assert.match(link, /^#r4\./)
+    assert.match(link, /^#r6\./)
     const restored = (await decodeResult(link, countries)).game
     assert.equal(restored.capitalScoring, true)
     assert.equal(restored.quizId, 'world')
@@ -413,6 +430,28 @@ test('previous sample links reopen and re-share in the compact format', async ()
   await assert.rejects(decodeResult(damaged, countries))
 })
 
+test('196-place links keep country indices, scores and links across world modes', async () => {
+  // Generated using the previous release, with answers on both sides of EH.
+  for (const [hash, mode, score] of [
+    ['#r2.kAEwuAHgar0MMFStRQ','world',5673],
+    ['#r3.ARkAgxsArtbLAEMF1J8','capitals',5673],
+    ['#r4.kAEwuAHgar0MMFQymUwmAxu9','world',5423],
+    ['#r5.ABkAgxsArtbLAAEAJz0','type-world',5000],
+    ['#r5.ARkAgxsArtbLAAEAzJw','type-capitals',5000]
+  ]) {
+    const {game, time} = await decodeResult(hash, countries)
+    assert.equal(game.total, 196)
+    assert.equal(game.quizId, mode)
+    assert.equal(game.points, score)
+    assert.deepEqual(ids(game.answers.map(a => a.country)), ['EG','ER','ES','MA','SD','ZW'])
+    assert.equal(await encodeResult(game, time, countries), hash)
+  }
+  const team = '#r4.kwEQAAABgTX1ATQDAACIzg'
+  const {game, time} = await decodeResult(team, countries)
+  assert.deepEqual(ids(game.turns.map(t => t.country)), ['MA','ER'])
+  assert.equal(await encodeResult(game, time, countries), team)
+})
+
 test('shared results preserve map and clue type for solo, retries and teams', async () => {
   for (const id of ['world','capitals', ...Object.keys(maps).flatMap(k => [k, k + '-capitals'])]) {
     const deck = maps[id.split('-')[0]]?.countries || countries
@@ -425,7 +464,7 @@ test('shared results preserve map and clue type for solo, retries and teams', as
         if (game instanceof TeamMatch) game.advance()
       }
       const hash = await encodeResult(game, 321, deck)
-      assert.ok(hash.startsWith(id === 'world' ? '#r2.' : '#r3.'))
+      assert.ok(hash.startsWith(deck === countries ? '#r6.' : '#r3.'))
       const restored = await decodeResult(hash, countries, maps)
       assert.equal(restored.game.quizId, id)
       assert.equal(restored.game.total, game.total)
@@ -437,8 +476,8 @@ test('shared results preserve map and clue type for solo, retries and teams', as
 })
 
 test('compact links preserve empty, perfect, sparse and dense rounds and partial retries', async () => {
-  for (const [size, played, hits] of [[196,0,0], [196,196,196], [196,196,0], [196,196,98],
-    [196,1,1], [196,195,194], [7,5,1], [119,30,15], [1,1,0]]) {
+  for (const [size, played, hits] of [[197,0,0], [197,197,197], [197,197,0], [197,197,98],
+    [197,1,1], [197,196,195], [7,5,1], [119,30,15], [1,1,0]]) {
     const round = new Round(countries.slice(-size), () => .5)
     round.practice = size !== countries.length
     for (let i = 0; i < played; i++) round.answer(i < hits, i * 102.2)

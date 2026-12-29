@@ -115,7 +115,7 @@ class Round {
 // Each team samples one country from each of its own equal-sized area-rank
 // bands. Sharing the offset within a band keeps equally sized teams close.
 // Reserve one rank per slot, then distribute unused ranks by percentile.
-// This keeps every country unique even when all 196 slots are requested.
+// This keeps every country unique even when the full deck is requested.
 function teamDeal(countries, teams, turnOrder, random) {
   const sorted = ranked(countries, random)
   const remaining = sorted.length - teams.reduce((n, t) => n + t.count, 0)

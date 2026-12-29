@@ -272,7 +272,7 @@ function checkPerfect(country) {
 
 function showRegions(container, selected, answers, label = 'Regions') {
   if (quiz.data.physical && label === 'Regions') label = 'Categories'
-  const groups = regionStats(quiz.countries, answers, selected)
+  const groups = regionStats(round.legacyCountries || quiz.countries, answers, selected)
   const perfect = groups.filter(g => g.perfect)
   const heading = element('div', 'region-heading', label)
   if (perfect.length) heading.append(element('span', 'perfect-count', '★ ' + perfect.length + ' perfect'))
@@ -449,8 +449,9 @@ function begin(game, sharedTime, mode = quiz) {
   if (quiz.typing) $('#map').setAttribute('aria-label',quiz.label+'. The current area is highlighted in gold.')
   document.title = 'Borderless · ' + quiz.label
   map.clearFeedback()
-  if (map.data !== quiz.data) {
-    map.setData(quiz.data)
+  const board = resultMap(quiz.data, game)
+  if (map.data !== board) {
+    map.setData(board)
     map.resize()
   }
   $('#award').hidden = true
@@ -599,9 +600,10 @@ function finish() {
   $('#best').open = false
   if (!remaining && !round.practice && !round.shared && !round.sample) {
     try {
-      const key = quiz.data.physical ? 'features-' + quiz.filter : quiz.id === 'world' ? round.total : quiz.id
+      const key = quiz.data.physical ? 'features-' + quiz.filter : quiz.id === 'world' ? round.total :
+        quiz.key === 'world' ? quiz.id + '-' + round.total : quiz.id
       const found = saveBest('borderless.best.' + key, round.found, seconds())
-      const pointsKey = round.capitalScoring ? 'world-capital-bonus' : key
+      const pointsKey = round.capitalScoring ? 'world-capital-bonus-' + round.total : key
       const points = saveBest('borderless.best.points.' + pointsKey, round.points, seconds())
       $('#bestFound').textContent = found.score + ' / ' + round.total + ' in ' + formatTime(found.time)
       $('#bestPoints').textContent = pointsFormat.format(points.score) + ' in ' + formatTime(points.time)

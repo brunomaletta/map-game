@@ -56,7 +56,7 @@ Open the map menu in the upper left, choose a map and a clue type, then select *
 
 | Place names | Capital clues | Targets |
 | --- | --- | --- |
-| [World](https://brunomaletta.github.io/map-game/) | [World capitals](https://brunomaletta.github.io/map-game/#capitals) | 196 countries |
+| [World](https://brunomaletta.github.io/map-game/) | [World capitals](https://brunomaletta.github.io/map-game/#capitals) | 197 countries and territories |
 | [China](https://brunomaletta.github.io/map-game/#china) | [China capitals](https://brunomaletta.github.io/map-game/#china-capitals) | 34 province-level areas, including Taiwan, Hong Kong and Macao |
 | [Brazil](https://brunomaletta.github.io/map-game/#brazil) | [Brazil capitals](https://brunomaletta.github.io/map-game/#brazil-capitals) | 26 states and the Federal District |
 | [Canada](https://brunomaletta.github.io/map-game/#canada) | [Canada capitals](https://brunomaletta.github.io/map-game/#canada-capitals) | 10 provinces and 3 territories |
@@ -97,17 +97,17 @@ On country and regional maps, a miss earns up to 800 points based on the shortes
 
 In solo mode, **Found** counts direct hits. **Accuracy** is the percentage of the available points earned on guesses so far. For example, a direct hit and a miss worth 400 points give you 1,400 of 2,000 possible points and 70% accuracy. Skips and unplayed countries have no effect on accuracy.
 
-Finish a full map to record personal bests for places found and points scored in this browser. Each map and clue type has separate records. World country-name rounds keep the existing country-count record and track a separate points record for the new scoring rules. Faster times break ties. Ending early and retrying misses leave both records unchanged.
+Finish a full map to record personal bests for places found and points scored in this browser. Each map and clue type has separate records. World rounds with 197 prompts have separate records from earlier 196-prompt rounds. Faster times break ties. Ending early and retrying misses leave both records unchanged.
 
 ## Perfect regions and map review
 
 Find every place in a region to earn a star and turn that region striped lime green. The award is visual and keeps your points unchanged. In a match, all teams contribute to the shared map. Regional maps have their own scoring groups. There are seven in China, five in Brazil, four in Canada and two in Australia.
 
-The 196 countries form 19 scoring regions. Expand Africa, Asia or Europe in the results to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
+The 197 world prompts form 19 scoring regions. Expand Africa, Asia or Europe in the results to see their individual regions. Each prompt belongs to one region, including all of its linked territories.
 
-| Group | Regions and country counts |
+| Group | Regions and prompt counts |
 | --- | --- |
-| Africa (54) | North Africa (6), West Africa (16), Central Africa (9), East Africa (18), Southern Africa (5) |
+| Africa (55) | North Africa (7), West Africa (16), Central Africa (9), East Africa (18), Southern Africa (5) |
 | Asia (48) | West Asia (19), Central Asia (5), East Asia (5), South Asia (8), Southeast Asia (11) |
 | Americas (35) | North America (3), Central America (7), Caribbean (13), South America (12) |
 | Europe (45) | Northern Europe (10), Western Europe (9), Eastern Europe (10), Southern Europe (16) |
@@ -125,7 +125,7 @@ Choose **Share** at the top of a finished solo round or team match. **Copy link*
 
 The game encodes the result after the `#` in the URL. Solo links keep the time and each country’s outcome and points. Team links also include names, assignments and displayed distances. Anyone with the link can read these details. Opening a shared result never sets a personal record. Even the offline copy creates links to the public GitHub Pages game.
 
-Links use a compact binary format for map quizzes and a list of scene IDs and pins for Where am I? No shortening service or results server is required. World results with capital bonuses include each hit's bonus in solo games and distance in team matches, which can lengthen the link. Older links retain their original scores. To shorten an older JSON link, open it and choose **Share** → **Copy link**.
+Links use a compact binary format for map quizzes and a list of scene IDs and pins for Where am I? No shortening service or results server is required. World results with capital bonuses include each hit's bonus in solo games and distance in team matches, which can lengthen the link. Earlier World links retain their original 196-place map, scores and regional awards. Starting a new game uses the current map. To shorten an older JSON link, open it and choose **Share** → **Copy link**.
 
 ## Play on one screen with teams
 
@@ -157,9 +157,11 @@ Building the features also [generates inland water tiles](scripts/build_water.py
 
 Each [picture](assets/photos) is a locally stored Wikimedia Commons thumbnail. Each retains its original license. The catalogue includes the author, file page and license for every picture. Open a picture in the game to view its credits and follow the links. The map picker uses the public-domain Denali image from Denali National Park and Preserve.
 
-The 196 prompts cover 193 UN members, Palestine, Vatican City and Kosovo. The game groups Taiwan with China and Greenland with Denmark. It also groups territories with an existing prompt when Natural Earth links them to a single country. For example, Puerto Rico counts for the United States, New Caledonia for France and Bermuda for the United Kingdom. Clicking any part of a group answers the same prompt and colors the whole group. The shuffle uses its combined area.
+The 197 prompts cover 193 UN members, Palestine, Vatican City, Kosovo and Western Sahara. The game groups Taiwan with China and Greenland with Denmark. It also groups territories with an existing prompt when Natural Earth links them to a single country. For example, Puerto Rico counts for the United States, New Caledonia for France and Bermuda for the United Kingdom. Clicking any part of a group answers the same prompt and colors the whole group. The shuffle uses its combined area.
 
-Western Sahara is disputed. For gameplay, the Morocco prompt covers both sides of the berm so the whole territory fills in together. This grouping makes no claim about sovereignty.
+Western Sahara has its own North Africa prompt. Its outline combines both sides of the berm using [Natural Earth’s disputed areas layer](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-breakaway-disputed-areas/). The game uses [Laâyoune](https://portal.africa-union.org/DVD/Documents/DOC-AU-WD/EX%20CL%20782%20%28XXII%29%20_E.pdf#page=25) for capital clues and the distance bonus. Typing mode also accepts El Aaiún and Bir Lehlou. These choices make no claim about sovereignty.
+
+[Bir Tawil](https://assets.publishing.service.gov.uk/media/69285cc0ce50d215cae96149/Egypt_Toponymic_Factfile.pdf#page=6) has no prompt. Neither Egypt nor Sudan claims it, so the area stays uncolored after both are answered.
 
 [Natural Earth Admin 0, 1:10m, with lakes removed](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) supplies the [public-domain geography](https://www.naturalearthdata.com/about/terms-of-use/). The shapes are simplified for play. Areas without a match, such as Antarctica, remain unassigned.
 
@@ -172,7 +174,7 @@ The renderer skips offscreen tiles at every zoom level. It projects cached unit 
 - D3 Geo, D3 Array, InternMap and TopoJSON Client are bundled locally in [geo.js](assets/geo.js) with [licenses](assets/geo-LICENSE.txt).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) from `@fontsource-variable/outfit` 5.3.1, [SIL Open Font License](assets/outfit-LICENSE.txt).
 - A [Noto Sans CJK SC Bold](https://github.com/notofonts/noto-cjk) subset supplies the Chinese characters and pinyin for offline play, [SIL Open Font License](assets/mandarin-LICENSE.txt).
-- [Flagpedia](https://flagpedia.net/download) supplies the [public-domain flags](assets/flags-LICENSE.txt). The game bundles the 196 national flags at their original proportions in [flags.js](assets/flags.js).
+- [Flagpedia](https://flagpedia.net/download) supplies the [public-domain flags](assets/flags-LICENSE.txt). The game bundles all 197 flags at their original proportions in [flags.js](assets/flags.js).
 
 ## Deployment
 
@@ -188,7 +190,7 @@ node tests/features.test.js
 node tests/modes.test.js
 ```
 
-The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 196 target positions and touch controls.
+The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 197 target positions and touch controls.
 
 ```sh
 npm install --no-save --no-package-lock playwright-core@1.66.0
@@ -213,7 +215,8 @@ The prebuilt [world map](assets/world.js), [regional maps](assets/regions.js) an
 ```sh
 npm install --no-save --no-package-lock topojson-server@3.0.1 topojson-client@3.1.0
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries_lakes.zip -o /tmp/countries.zip
-python3 scripts/build_map.py /tmp/countries.zip
+curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_disputed_areas.zip -o /tmp/disputed.zip
+python3 scripts/build_map.py /tmp/countries.zip /tmp/disputed.zip
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces_lakes.zip -o /tmp/provinces.zip
 python3 scripts/build_regions.py /tmp/provinces.zip
 curl -fL https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places.zip -o /tmp/places.zip

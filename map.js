@@ -15,6 +15,23 @@ const extraIslands = {
   KI: {focus: [173.160243, 1.365425], islandRadius: .00886}
 }
 
+// Links made with the original world deck scored Western Sahara with
+// Morocco. Combine only the affected tiles for review and PNG export.
+function resultMap(data, game) {
+  if (!game.legacyCountries) return data
+  const levels = data.levels.map(tiles => tiles.map(tile => {
+    const {center, topology} = tile
+    const {regions} = topology.objects
+    if (!regions.geometries.some(g => g.id === 'EH')) return tile
+    const combined = regions.geometries.filter(g => g.id === 'MA' || g.id === 'EH')
+    const geometries = regions.geometries.filter(g => !combined.includes(g))
+    geometries.push({type: 'MultiPolygon', id: 'MA', arcs: combined.flatMap(g => g.arcs)})
+    const objects = {...topology.objects, regions: {...regions, geometries}}
+    return {center, topology: {...topology, objects}}
+  }))
+  return {...data, levels, countries: game.legacyCountries}
+}
+
 function geography(topology) {
   const { land, regions } = topology.objects
   const features = geo.feature(topology, regions).features

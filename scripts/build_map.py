@@ -11,15 +11,12 @@ from shapely.geometry import mapping
 from pyproj import Geod
 
 ROOT = Path(__file__).resolve().parents[1]
-# 193 UN members, the two observer states and Kosovo.
-EXTRA = "CHN ISR PSX FRA KOS FIN DNK NLD GBR USA VAT AUS NZL".split()
+# Include the two observer states, Kosovo and Western Sahara in the world deck.
+EXTRA = "CHN ISR PSX FRA KOS FIN DNK NLD GBR USA VAT AUS NZL SAH".split()
 # Explicit game groupings take precedence over Natural Earth's links.
 GROUPS = {
     "SOM": ["SOL"], "CYP": ["CYN", "CNM", "ESB", "WSB"], "CHN": ["HKG", "MAC", "TWN"], "DNK": ["GRL"],
     "FIN": ["ALD"], "KAZ": ["KAB"], "CUB": ["USG"],
-    # For gameplay, keep both sides of disputed Western Sahara together.
-    # Natural Earth already includes the coastal side in the Morocco shape.
-    "MAR": ["SAH"],
 }
 NAMES = {
     "CN": "China", "CZ": "Czechia", "US": "United States", "FM": "Micronesia",
@@ -87,9 +84,16 @@ def tile_shapes(regions):
     return cells
 
 
-def main(archive):
+def main(archive, disputed):
     source = gpd.read_file(archive).set_index("ADM0_A3")
     shapes = source.geometry.make_valid()
+    # Admin 0 puts the coastal portion of Western Sahara inside MAR. Move
+    # that exact polygon to SAH before measuring area or simplifying borders.
+    claims = gpd.read_file(disputed)
+    coast = claims.loc[claims.BRK_A3 == "B19", "geometry"].item()
+    assert shapes["MAR"].covers(coast)
+    shapes["MAR"] = shapes["MAR"].difference(coast)
+    shapes["SAH"] = geo.coverage_union(shapes["SAH"], coast)
     assert geo.coverage_is_valid(shapes.values)
     land = geo.coverage_union_all(shapes.values)
     islands = geo.STRtree(geo.get_parts(land))
@@ -120,7 +124,7 @@ def main(archive):
             if islands.geometries[index].equals(main_part):
                 country["islandRadius"] = round(circle.length, 5)
         countries.append(country)
-    assert len(countries) == len(groups) == 196
+    assert len(countries) == len(groups) == 197
     countries.sort(key=lambda c: -c["area"])
     # Keep non-playable areas on the globe, including Antarctica.
     grouped = {code for codes in groups.values() for code in codes}
@@ -154,4 +158,4 @@ def main(archive):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

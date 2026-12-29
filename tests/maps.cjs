@@ -49,7 +49,7 @@ async function check(browser, mobile) {
   for (const [key, count, city, name] of [
     ['china',34,'Chengdu','Sichuan'], ['brazil',27,'Salvador','Bahia'],
     ['canada',13,'Toronto','Ontario'], ['australia',8,'Brisbane','Queensland'],
-    ['world',196,'Ottawa','Canada']
+    ['world',197,'Ottawa','Canada']
   ]) {
     await select(key, false)
     assert.equal(await page.textContent('#total'), String(count))
@@ -120,7 +120,7 @@ async function check(browser, mobile) {
     assert.equal(await page.textContent('#finalAccuracy'), '100.0%')
     assert.ok(await page.evaluate(() => map.perfect.size === new Set(quiz.countries.map(c => c.region)).size))
     assert.ok(await page.evaluate(() => localStorage.getItem('borderless.best.' + quiz.id)))
-    assert.equal(await page.evaluate(() => localStorage.getItem('borderless.best.196')), null)
+    assert.equal(await page.evaluate(() => localStorage.getItem('borderless.best.197')), null)
     const guest = await open(await share(false))
     await guest.waitForSelector('#results[open]')
     assert.equal(await guest.evaluate(() => quiz.id), key + '-capitals')

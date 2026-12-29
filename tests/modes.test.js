@@ -51,6 +51,9 @@ test('typing allows typos, swaps, punctuation, accent differences and aliases, b
   }
   for (const pair of [['Guinea','Guyana'],['Niger','Nigeria'],['Austria','Australia'],['Iran','Iraq'],['Chad','ch'],['India','Spain']]) assert.ok(!matches(...pair))
   assert.ok(matches('Quebec','quebec','canada',true))
+  assert.ok(matches('Western Sahara','SADR'))
+  assert.ok(!matches('Western Sahara','Morocco'))
+  for (const name of ['Laayoune', 'El Aaiún', 'Bir Lehlou']) assert.ok(matches('Western Sahara', name, 'world', true))
   assert.ok(matches('Goiás','goiania','brazil',true))
   assert.ok(matches('Shaanxi','shǎnxī','china'))
   assert.ok(!matches('Shaanxi','Shanxi','china'))

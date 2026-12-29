@@ -6,7 +6,12 @@
 const quizIds = ['world', 'capitals', 'china', 'china-capitals', 'brazil', 'brazil-capitals',
   'canada', 'canada-capitals', 'australia', 'australia-capitals', 'features']
 // Version 5 uses the same board IDs for typed answers, without miss distances.
-const resultPrefix = /^#(?:rz?1\.|r[2345]\.)/
+// Version 6 wraps a world format (2–5) with the 197-place roster. Inserting
+// EH into the old sorted list would shift every country index after Egypt.
+const resultPrefix = /^#(?:rz?1\.|r[2-6]\.)/
+function originalWorld(countries) {
+  return countries.filter(c => c.id !== 'EH')
+}
 function validQuizId(id) {
   return quizIds.includes(id) || (id.startsWith('type-') && id !== 'type-features' && quizIds.includes(id.slice(5)))
 }
@@ -45,13 +50,16 @@ async function encodeResult(game, time, countries) {
       bytes[offset >> 3] |= ((value >> i) & 1) << (offset % 8)
     }
   }
-  const ids = countries.map(c => c.id).sort()
+  const ids = (game.legacyCountries || countries).map(c => c.id).sort()
   const teams = game instanceof TeamMatch
   const mode = teams ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
   const typing = game.quizId?.startsWith('type-')
   const quiz = quizIds.indexOf(typing ? game.quizId.slice(5) : game.quizId ?? 'world')
   const capitals = game.capitalScoring
   checkResult(!capitals || (quiz === 0 && !game.sample))
+  const format = typing ? 5 : capitals ? 4 : quiz ? 3 : 2
+  const expanded = quiz <= 1 && ids.includes('EH')
+  if (expanded) put(format, 3)
   if (quiz || typing) put(quiz, 4)
   if (game.quizId === 'features') put(game.filter, 10)
   put(resultModes.indexOf(mode), 3)
@@ -125,7 +133,7 @@ async function encodeResult(game, time, countries) {
   }
   const sum = checksum(bytes)
   bytes.push(sum >> 8, sum & 255)
-  return (typing ? '#r5.' : capitals ? '#r4.' : quiz ? '#r3.' : '#r2.') + resultBase64(bytes)
+  return '#r' + (expanded ? 6 : format) + '.' + resultBase64(bytes)
 }
 
 function unpackResult(bytes, countries, maps, version) {
@@ -140,10 +148,16 @@ function unpackResult(bytes, countries, maps, version) {
     }
     return value
   }
+  const expanded = version === 6
+  if (expanded) {
+    version = read(3)
+    checkResult(version >= 2 && version <= 5)
+  }
   const typing = version === 5
   const quiz = version === 3 || typing ? read(4) : 0
   const capitals = version === 4
   checkResult(quiz < quizIds.length)
+  checkResult(!expanded || quiz <= 1)
   checkResult(!typing || quizIds[quiz] !== 'features')
   let filter
   if (quizIds[quiz] === 'features') {
@@ -154,7 +168,7 @@ function unpackResult(bytes, countries, maps, version) {
     const key = quizIds[quiz].split('-')[0]
     checkResult(maps?.[key]?.countries)
     countries = maps[key].countries
-  }
+  } else if (!expanded) countries = originalWorld(countries)
   const mode = resultModes[read(3)]
   checkResult(version !== 3 || quiz)
   checkResult(version === 2 || mode !== 'sample')
@@ -236,6 +250,7 @@ function unpackResult(bytes, countries, maps, version) {
   const padding = data.length * 8 - offset
   checkResult(padding < 8 && read(padding) === 0)
   game.quizId = (typing ? 'type-' : '') + quizIds[quiz]
+  if (!expanded && quiz <= 1) game.legacyCountries = countries
   game.filter = filter
   return {game, time}
 }
@@ -246,7 +261,7 @@ async function decodeResult(hash, countries, maps) {
   checkResult(/^[A-Za-z0-9_-]+$/.test(encoded))
   const raw = atob(encoded.replaceAll('-', '+').replaceAll('_', '/'))
   let bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
-  if (/^#r[2345]\./.test(hash)) {
+  if (/^#r[2-6]\./.test(hash)) {
     checkResult(resultBase64(bytes) === encoded)
     return unpackResult(bytes, countries, maps, Number(hash[2]))
   }
@@ -269,7 +284,10 @@ async function decodeResult(hash, countries, maps) {
   const [mode, time, names, data] = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes))
   checkResult(resultModes.includes(mode))
   checkResult(Number.isInteger(time) && time >= 0 && time <= 31536000)
-  return {game: restoreTurns(mode, names, data, countries), time}
+  const legacy = originalWorld(countries)
+  const game = restoreTurns(mode, names, data, legacy)
+  game.legacyCountries = legacy
+  return {game, time}
 }
 
 // A hit is null, a miss has a distance (even zero) and -1 means unplayed.

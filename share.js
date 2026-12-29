@@ -124,7 +124,7 @@ function resultPicture(game, time) {
   const mode = trip ? game.mode : quizFor(game.quizId || 'world', game.filter)
   const teams = game instanceof TeamMatch
   const countries = teams ? game.turns.map(t => t.country) : game.countries
-  const groups = trip ? [] : regionStats(mode.countries, game.answers, countries)
+  const groups = trip ? [] : regionStats(game.legacyCountries || mode.countries, game.answers, countries)
   const perfect = new Set(groups.filter(g => g.perfect).map(g => g.name))
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1440
@@ -161,7 +161,7 @@ function resultPicture(game, time) {
   ctx.fillRect(0, 0, 1440, 1440)
 
   // The same shading and hand-drawn texture as the playable globe.
-  const globe = new Globe(document.createElement('canvas'), mode.data)
+  const globe = new Globe(document.createElement('canvas'), resultMap(mode.data, game))
   globe.w = globe.canvas.width = mode.data.home ? 1152 : 630
   globe.h = globe.canvas.height = 630
   globe.buffer.canvas.width = globe.w * 2
