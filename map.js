@@ -231,6 +231,9 @@ class Globe {
     this.reset()
     addPaperTexture()
     this.bindControls()
+    for (const layer of [canvas, this.buffer.canvas]) {
+      layer.addEventListener('contextrestored', () => this.update())
+    }
     new ResizeObserver(() => this.resize()).observe(canvas)
     // The photo replaces the prompt without resizing the canvas. Keep
     // the globe centered in the remaining space, including after rotation.
@@ -250,8 +253,10 @@ class Globe {
   }
 
   resize() {
-    this.w = this.canvas.clientWidth
-    this.h = this.canvas.clientHeight
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight
+    if (!w || !h) return
+    this.w = w
+    this.h = h
     const dock = document.querySelector('.dock')
     const room = this.h - dock.offsetHeight - parseFloat(getComputedStyle(dock).bottom)
     this.origin = [this.w / 2, room / 2]
@@ -262,12 +267,17 @@ class Globe {
     sky.style.setProperty('--radius', this.base + 'px')
     // Supersample on standard displays and keep a bounded scratch surface
     // even on large, high-density screens.
-    const dpr = Math.min(devicePixelRatio, 3)
-    const extra = clamp(Math.sqrt(12000000 / (this.w * this.h)) / dpr, 1, 2)
-    for (const [layer, ratio] of [[this.canvas, dpr], [this.buffer.canvas, dpr * extra]]) {
-      layer.width = Math.round(this.w * ratio)
-      layer.height = Math.round(this.h * ratio)
-    }
+    const limit = Math.sqrt(12000000 / (w * h))
+    const dpr = Math.min(devicePixelRatio, 3, limit)
+    const detail = Math.min(dpr * 2, limit)
+    // Setting either canvas dimension clears it, even for the same size.
+    // Defer resizing the visible canvas until its replacement frame is ready.
+    this.displayWidth = Math.round(w * dpr)
+    this.displayHeight = Math.round(h * dpr)
+    const layer = this.buffer.canvas
+    const width = Math.round(w * detail), height = Math.round(h * detail)
+    if (layer.width !== width) layer.width = width
+    if (layer.height !== height) layer.height = height
     this.update()
   }
 
@@ -355,6 +365,7 @@ class Globe {
   }
 
   update() {
+    if (!this.origin) return
     this.orient()
     if (this.request) return
     this.request = requestAnimationFrame(now => {
@@ -488,19 +499,27 @@ class Globe {
     }
     if (!this.openDots.size || (!this.data.home && !this.played.size)) return
     ctx.save()
+    ctx.fillStyle = '#fff1cf'
+    const dots = new Path2D()
+    for (const dot of this.openDots.values()) dots.addPath(dot)
     // Macao and Hong Kong are on a narrow coast. Keep the entire small
     // marker visible and playable even at whole-pixel touch coordinates.
-    if (!this.data.home) ctx.clip(this.land, 'evenodd')
-    ctx.fillStyle = '#fff1cf'
-    for (const dot of this.openDots.values()) ctx.fill(dot)
+    if (this.data.home) ctx.fill(dots)
+    else {
+      // Mask only the marker areas instead of clipping the entire globe.
+      ctx.clip(dots)
+      ctx.fill(this.land, 'evenodd')
+    }
     ctx.restore()
   }
 
   draw() {
-    const moving = Boolean(this.settle || this.flight)
+    // A pause between pointer events can outlast the wheel/drag timer.
+    // Keep the same render mode until the player releases the globe.
+    const moving = Boolean(this.settle || this.flight || this.canvas.classList.contains('dragging'))
     if (this.review) this.hideInspection()
     this.canvas.classList.toggle('moving', moving)
-    this.paint(moving)
+    if (!this.paint(moving)) return
     this.labels = []
     this.reviewShapes = null
     if (this.review && !moving) this.drawNames()
@@ -512,6 +531,44 @@ class Globe {
   }
 
   paint(moving = false) {
+    // The static picker thumbnails draw once at their native size. During
+    // interaction, build the entire globe offscreen at display resolution.
+    // Reuse the upper left of the supersampling buffer to avoid allocating
+    // or downsampling a second full-size image on every pointer move.
+    const dst = this.ctx
+    const ctx = moving && !this.onGuess ? dst : this.buffer
+    if (dst.isContextLost?.() || ctx.isContextLost?.()) return false
+    const width = this.displayWidth ?? this.canvas.width
+    const height = this.displayHeight ?? this.canvas.height
+    const sw = moving ? width : ctx.canvas.width
+    const sh = moving ? height : ctx.canvas.height
+    ctx.setTransform(sw / this.w, 0, 0, sh / this.h, 0, 0)
+    ctx.save()
+    try {
+      if (sw < ctx.canvas.width || sh < ctx.canvas.height) {
+        ctx.beginPath()
+        ctx.rect(0, 0, this.w, this.h)
+        ctx.clip()
+      }
+      this.paintGlobe(ctx, moving)
+    } finally {
+      ctx.restore()
+    }
+    if (ctx === dst) return true
+    if (ctx.isContextLost?.() || dst.isContextLost?.()) return false
+    if (this.canvas.width !== width) this.canvas.width = width
+    if (this.canvas.height !== height) this.canvas.height = height
+    dst.resetTransform()
+    dst.globalCompositeOperation = 'copy'
+    dst.imageSmoothingEnabled = !moving
+    dst.imageSmoothingQuality = 'high'
+    dst.drawImage(ctx.canvas, 0, 0, sw, sh, 0, 0, width, height)
+    dst.globalCompositeOperation = 'source-over'
+    dst.setTransform(width / this.w, 0, 0, height / this.h, 0, 0)
+    return true
+  }
+
+  paintGlobe(ctx, moving) {
     const extent = Math.asin(Math.min(1, Math.hypot(this.w / 2, this.h - this.origin[1]) / this.radius))
     this.projection.precision(moving ? .5 : .2).clipAngle(Math.min(90, extent / DEG + 1))
     // Once the whole viewport is inside the rim, no disc clipping is needed.
@@ -520,15 +577,11 @@ class Globe {
     if (moving && (this.radius < 1150 || extent >= 1.2)) index = 0
     if (extent < 1 && this.radius > (moving ? 3900 : 1700)) index = 2
     this.level = visibleGeography(this.data.levels[index], this, extent)
-    const ctx = moving ? this.ctx : this.buffer
     const [cx, cy] = this.origin
     const r = this.radius
-    const ratio = ctx.canvas.width / this.w
-    ctx.setTransform(ratio, 0, 0, ctx.canvas.height / this.h, 0, 0)
     if (!coversView) ctx.clearRect(0, 0, this.w, this.h)
     const disc = new Path2D()
     disc.arc(cx, cy, r, 0, 2 * Math.PI)
-    ctx.save()
     const ocean = ctx.createRadialGradient(cx - r*.28, cy - r*.34, 0, cx, cy, r)
     ocean.addColorStop(0, '#36a6bb')
     ocean.addColorStop(.65, '#1a809d')
@@ -580,16 +633,6 @@ class Globe {
       rim.addColorStop(1, '#adf5ffbd')
       ctx.fillStyle = rim
       ctx.fill(disc)
-    }
-    ctx.restore()
-    if (!moving) {
-      const dst = this.ctx
-      dst.resetTransform()
-      dst.globalCompositeOperation = 'copy'
-      dst.imageSmoothingQuality = 'high'
-      dst.drawImage(ctx.canvas, 0, 0, this.canvas.width, this.canvas.height)
-      dst.globalCompositeOperation = 'source-over'
-      dst.setTransform(this.canvas.width / this.w, 0, 0, this.canvas.height / this.h, 0, 0)
     }
   }
 
@@ -970,7 +1013,10 @@ class Globe {
     }
     canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = e => {
       if (!pointers.delete(e.pointerId)) return
-      if (!pointers.size) canvas.classList.remove('dragging')
+      if (!pointers.size && canvas.classList.contains('dragging')) {
+        canvas.classList.remove('dragging')
+        if (!this.settle) this.update()
+      }
       if (tap && e.type === 'pointerup') {
         if (this.review) this.inspect(position(e))
         else this.onGuess(position(e))

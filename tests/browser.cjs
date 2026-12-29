@@ -164,6 +164,61 @@ async function checkRegionAward(page, touch) {
   console.log('Passed visible earlier and later hits and misses after a North America award on ' + (touch ? 'touch' : 'desktop'))
 }
 
+// Inspect the visible canvas between requesting a frame and presenting it.
+// Waiting for the last draw alone would miss a one-frame flash.
+async function checkPanFrames(page) {
+  const samples = await page.evaluate(async () => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    const pixels = []
+    const sample = () => {
+      const x = Math.floor(map.canvas.width / 2)
+      const y = Math.floor(map.origin[1] * map.canvas.height / map.h)
+      pixels.push(Array.from(map.ctx.getImageData(x, y, 1, 1).data))
+    }
+    // The previous check completed North America. Stay over the US.
+    map.center = [-99, 38]
+    map.zoom = 4
+    map.update()
+    await frame()
+    sample()
+    for (const dx of [6, -4, -3, 2]) {
+      map.move(map.origin, [map.origin[0] + dx, map.origin[1]])
+      await frame()
+      sample()
+      map.resize()
+      sample()
+    }
+    map.canvas.style.width = 'calc(100% - 2px)'
+    map.resize()
+    sample()
+    await frame()
+    sample()
+    map.canvas.style.removeProperty('width')
+    map.resize()
+    await frame()
+    // The scratch surface can be lost independently of the display.
+    const isLost = map.buffer.isContextLost
+    map.buffer.isContextLost = () => true
+    map.move(map.origin, [map.origin[0] - 4, map.origin[1]])
+    await frame()
+    sample()
+    map.buffer.isContextLost = isLost
+    map.buffer.canvas.dispatchEvent(new Event('contextrestored'))
+    if (!map.request) throw new Error('Restored buffer did not request a repaint')
+    await frame()
+    map.ctx.clearRect(0, 0, map.w, map.h)
+    map.canvas.dispatchEvent(new Event('contextrestored'))
+    await frame()
+    sample()
+    return pixels
+  })
+  for (const [r,g,b,a] of samples) {
+    assert.ok(a === 255 && g > r && r > b + 35, 'Missing completed region while panning: ' + [r,g,b,a])
+  }
+  await page.waitForFunction(() => !map.settle && !map.request)
+  console.log('Passed panning, resize and canvas restoration checks')
+}
+
 async function check(browser) {
   const page = await openGame(browser, { viewport: {width: 1280, height: 720} })
   const click = async coords => {
@@ -241,8 +296,11 @@ async function check(browser) {
   await page.mouse.move(640, 325)
   await page.mouse.down()
   await page.mouse.move(760, 355, {steps: 6})
+  await ready()
+  assert.ok(await page.evaluate(() => map.canvas.matches('.dragging.moving')))
   await page.mouse.up()
   await ready()
+  assert.ok(await page.evaluate(() => !map.canvas.matches('.dragging, .moving')))
   assert.ok(await page.evaluate(() => map.center[0] < 0 && !round.answers.length))
   await page.click('#plus')
   await ready()
@@ -509,6 +567,7 @@ async function check(browser) {
   console.log('Passed all 197 country positions, full round, best score and restart')
 
   await checkRegionAward(page, false)
+  await checkPanFrames(page)
   await checkIslands(page, false)
   await checkEnclaves(page, false)
   const phone = await openGame(browser, {
@@ -536,6 +595,7 @@ async function check(browser) {
   await phone.tap('#fit')
   assert.equal(await phone.evaluate(() => map.zoom), 1)
   await checkRegionAward(phone, true)
+  await checkPanFrames(phone)
   await checkIslands(phone, true)
   await checkEnclaves(phone, true)
   await phone.tap('#end')
