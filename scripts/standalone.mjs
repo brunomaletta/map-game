@@ -1,6 +1,6 @@
 // Embed all assets for a single portable file. No build step is needed to
 // play from the source tree.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 
 const read = (file, encoding = 'utf8') => readFileSync(new URL('../' + file, import.meta.url), encoding)
 const data = (file, mime) => 'data:' + mime + ';base64,' + read(file, 'base64')
@@ -18,6 +18,13 @@ let html = read('index.html')
       const images = Object.fromEntries(scenes.map(({id}) => [id,data('assets/scenes/'+id+'.webp','image/webp')]))
       script = script.replace("'assets/scenes/' + id + '.webp'",'embeddedScenes[id]')
       script = 'const embeddedScenes = ' + JSON.stringify(images) + '\n' + script
+    }
+    if (file === 'trivia.js') {
+      const names = readdirSync(new URL('../assets/trivia/', import.meta.url))
+      const images = Object.fromEntries(names.map(name => [name, data('assets/trivia/' + name,
+        'image/' + name.split('.').pop().replace('jpg', 'jpeg'))]))
+      script = script.replace("'assets/trivia/' + photo", 'embeddedTrivia[photo]')
+      script = 'const embeddedTrivia = ' + JSON.stringify(images) + '\n' + script
     }
     if (file === 'physical.js') {
       const cards = JSON.parse(read('scripts/features.json'))

@@ -1,8 +1,21 @@
 # Borderless
 
-[Play solo](https://brunomaletta.github.io/map-game/) · [World Features](https://brunomaletta.github.io/map-game/#features) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
+[Play solo](https://brunomaletta.github.io/map-game/) · [Country Trivia](https://brunomaletta.github.io/map-game/#trivia) · [World Features](https://brunomaletta.github.io/map-game/#features) · [Set up a team match](https://brunomaletta.github.io/map-game/#teams) · [Explore sample results](https://brunomaletta.github.io/map-game/#preview)
 
 Find countries, states, provinces and territories on five maps with hidden borders, explore 160 geographic features or place a pin from a 360° photo. Open [index.html](index.html) from a local checkout in a modern browser. There is no build step, server, account or network connection required.
+
+## Country Trivia
+
+Explore 591 facts across all 197 countries and territories on the world map. Each answer reveals a picture, another detail and a link to learn more. Tap the picture for a larger view and credits. The timer pauses while you read.
+
+- [Guess the country](https://brunomaletta.github.io/map-game/#trivia) gives you a fact. Click the matching place for 1,000 points. Near misses earn up to 800. **Reveal answer** records a miss worth zero.
+- [Guess the fact](https://brunomaletta.github.io/map-game/#trivia-fact) highlights a place in gold. Pick one of four facts for 1,000 points. If you miss, the game also tells you which place your choice describes.
+- Choose **5**, **10**, **20** or **All** in the map menu. Solo play favors unseen places and brings back mistakes. Each place appears at most once in a game. **Retry missed** keeps the original facts, including on shared results.
+- [Daily country](https://brunomaletta.github.io/map-game/#trivia-daily) and [Daily fact](https://brunomaletta.github.io/map-game/#trivia-fact-daily) each save one personal round per local calendar day. Reopen the same mode to resume. Each aims for five new questions and five reviews, filling unused slots from the other group.
+- **Learning globe** shows your latest solo answers, shared between the two directions. Ivory means unseen, orange needs review, green means one or two facts correct, and gold means all three. Rotate the globe or open the list below it to review facts. Progress lives in this browser on this device.
+- For shared-screen play, choose a regular round and **Set up teams**. Teams choose their own counts and turn order. The highest average wins. Team play and viewing shared results leave personal progress unchanged.
+
+[Trivia data and credits](assets/trivia.js) pair each original clue with a reading reference, a Wikimedia Commons filename, an author and license information. [Local images](assets/trivia/) include photos, maps, flags and illustrations. Some depict a related place or subject. To update a question, retain its two-letter place ID and fact number so saved progress and shared scores stay aligned.
 
 ## Where am I?
 
@@ -188,6 +201,7 @@ Run the game logic and dataset checks with Node.js 22 or later.
 node tests/game.test.js
 node tests/features.test.js
 node tests/modes.test.js
+node tests/trivia.test.js
 ```
 
 The optional browser checks use a local installation of Google Chrome. They exercise input, scoring, retries, the timer, all 197 target positions and touch controls.
@@ -200,6 +214,7 @@ node tests/sharing.cjs
 node tests/maps.cjs
 node tests/features.cjs
 node tests/modes.cjs
+node tests/trivia.cjs
 ```
 
 To generate and test a self-contained offline copy, run the following from the repository root.

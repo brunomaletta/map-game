@@ -9,9 +9,10 @@ function configureRoster(mode) {
   $('#teamMap').textContent = mode.label + ' · Take turns on one screen.'
   $('#setup').classList.toggle('common-scene', !!mode.panorama)
   $('#rankingRule').textContent = mode.panorama ? 'Highest total wins.' : 'Highest average wins.'
-  $('#missScoring').hidden = !!mode.data.physical || !!mode.panorama || !!mode.typing
+  $('#missScoring').hidden = !!mode.data.physical || !!mode.panorama || !!mode.typing || !!mode.choose
   $('#teamScoring').textContent = mode.panorama
     ? 'Everyone plays each scene. Look away while another team places its pin. Scores appear after everyone locks in.'
+    : mode.trivia ? (mode.choose ? 'Pick the correct fact' : 'Find the country from its fact') + ' for 1,000 points. Team answers leave your learning globe unchanged.'
     : mode.typing ? 'Name the highlighted place' + (mode.capital ? '’s capital' : '') + ' for 1,000 points. Small typos count.'
     : mode.data.physical
     ? 'Teams draw similar difficulty levels. A direct hit earns 1,000 points. At 100 km away you earn 700 points.'

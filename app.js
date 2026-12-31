@@ -15,6 +15,7 @@ const boards = {
 }
 
 function quizFor(id, filter) {
+  if (id.startsWith('trivia')) return triviaQuiz(id)
   if (id === 'features') return featureQuiz(filter)
   if (id.startsWith('type-')) {
     const mode = quizFor(id.slice(5))
@@ -70,6 +71,11 @@ function initMapPicker() {
     }
   }
   const choice = () => {
+    if (board.value === 'trivia') {
+      const {triviaMode, triviaCount} = form.elements
+      const daily = triviaCount.value === 'daily'
+      return triviaQuiz(triviaMode.value + (daily ? '-daily' : ''),+triviaCount.value)
+    }
     if (board.value === 'where') {
       const {level,rounds,timer} = form.elements
       return panoramaQuiz(+level.value,+rounds.value,+timer.value,areas())
@@ -82,13 +88,21 @@ function initMapPicker() {
   function update() {
     const mode = choice()
     const example = $('#clueExample')
-    $('#clueOptions').hidden = !!mode.data.physical || !!mode.panorama
+    $('#clueOptions').hidden = !!mode.trivia || !!mode.data.physical || !!mode.panorama
     $('#directionOptions').hidden = $('#clueOptions').hidden
     $('#clueLabel').textContent = mode.typing ? 'Answer' : 'Clue'
+    $('#triviaOptions').hidden = !mode.trivia
     $('#whereOptions').hidden = !mode.panorama
     $('#featureOptions').hidden = !mode.data.physical
     $('#playSolo').disabled = !mode.countries.length
     $('#playTeams').disabled = mode.countries.length < 2
+    if (mode.trivia) {
+      updateLearningLinks()
+      $('#playTeams').disabled = !!mode.daily
+      example.textContent = (mode.choose ? 'Pick the true fact about the highlighted country.' : 'Read a fact and find its country on the globe.') +
+        (mode.daily ? ' Daily solo · 5 new and 5 reviews when available. Resumes today’s game.' : ' Three facts per place. Teams choose their own counts.')
+      return
+    }
     if (mode.panorama) {
       for (const option of form.elements.rounds) option.disabled = +option.value > mode.countries.length
       form.elements.rounds.value = mode.count
@@ -118,6 +132,11 @@ function initMapPicker() {
   let previewsReady = false
   $('#chooseMap').onclick = () => {
     board.value = quiz.key
+    $('#triviaPreview').src = triviaPhotoURL(triviaFacts.JO0.photo)
+    if (quiz.trivia) {
+      form.elements.triviaMode.value = quiz.choose ? 'trivia-fact' : 'trivia'
+      form.elements.triviaCount.value = quiz.daily ? 'daily' : quiz.count
+    }
     form.elements.direction.value = quiz.typing ? 'type' : 'click'
     if (quiz.panorama) {
       mix.checked = quiz.areas.length > 1
@@ -172,7 +191,7 @@ function seconds() {
 
 function syncClock() {
   if (quiz.panorama) return syncPanoramaClock()
-  const shouldRun = started && !ended && round instanceof Round && round.target && !round.typedAnswer && $('#featureCard').hidden &&
+  const shouldRun = started && !ended && round instanceof Round && round.target && !round.typedAnswer && !round.triviaAnswer && $('#featureCard').hidden &&
     !document.hidden && !$('dialog[open]')
   if (shouldRun && runningSince === null) runningSince = performance.now()
   if (!shouldRun && runningSince !== null) {
@@ -217,7 +236,8 @@ function updateStats() {
 }
 
 function distanceLabel(answer) {
-  if (quiz.typing) return answer.correct ? 'Correct' : 'Missed'
+  if (quiz.trivia && !answer.correct && !Number.isFinite(answer.km) && !quiz.choose) return 'Revealed'
+  if (quiz.typing || quiz.choose) return answer.correct ? 'Correct' : 'Missed'
   if (answer.bonus != null) return pointsFormat.format(answer.km) + ' km'
   if (answer.correct) return 'Direct hit'
   return (answer.km < 1 ? '<1' : pointsFormat.format(Math.round(answer.km))) + ' km away'
@@ -369,6 +389,7 @@ function next() {
   promptCard.className = 'prompt'
   if (!round.target) return finish()
   $('#turnPoints').hidden = true
+  if (quiz.trivia) return nextTrivia()
   if (quiz.typing) {
     typingClue()
     syncClock()
@@ -415,15 +436,21 @@ function setAction(label, title, arrow = true) {
 function start(countries, practice = false) {
   const game = new Round(countries)
   game.practice = practice
-  begin(game)
+  const mode = quiz.daily && !practice ? triviaQuiz(quiz.id.replace('-daily','')) : quiz
+  begin(game,undefined,mode)
 }
 
 function begin(game, sharedTime, mode = quiz) {
+  const leavingTrivia = quiz.trivia && !mode.trivia
   if (quiz.panorama) closePanorama()
   map.highlight = null
   map.drawOverlay = null
   const shared = sharedTime !== undefined
+  if (!shared && mode.trivia) game = prepareTrivia(game,mode)
   quiz = mode
+  $('#triviaCard').hidden = true
+  $('#results [data-learning]').hidden = !mode.trivia || shared
+  document.body.classList.toggle('trivia-mode',!!mode.trivia)
   game.quizId = mode.id
   game.filter = mode.filter
   if (!shared) game.capitalScoring = mode.id === 'world' && !game.sample
@@ -442,12 +469,12 @@ function begin(game, sharedTime, mode = quiz) {
   document.body.classList.toggle('where-mode', !!quiz.panorama)
   $('#typePrompt').hidden = !quiz.typing
   $('#tripStats').hidden = !quiz.panorama
-  $('#teams').disabled = mode.countries.length < 2
+  $('#teams').disabled = !!mode.daily || mode.countries.length < 2
   $('#capitalBadge').hidden = !quiz.capital
   $('#chooseMap').setAttribute('aria-label', 'Choose map and clues · ' + quiz.label)
   if (quiz.typing) $('#mapName').textContent += ' · Type'
   $('#map').setAttribute('aria-label', quiz.label + '. Click the matching area. Use plus and minus to zoom, arrow keys to move, or Home to reset the view.')
-  if (quiz.typing) $('#map').setAttribute('aria-label',quiz.label+'. The current area is highlighted in gold.')
+  if (quiz.typing || quiz.choose) $('#map').setAttribute('aria-label',quiz.label+'. The current area is highlighted in gold.')
   document.title = 'Borderless · ' + quiz.label
   map.clearFeedback()
   const board = resultMap(quiz.data, game)
@@ -461,7 +488,7 @@ function begin(game, sharedTime, mode = quiz) {
   map.hideInspection()
   ended = started = false
   runningSince = null
-  elapsed = (sharedTime ?? 0) * 1000
+  elapsed = (sharedTime ?? game.daily?.time ?? 0) * 1000
   round = game
   round.shared = shared
   const teams = round instanceof TeamMatch
@@ -490,11 +517,12 @@ function begin(game, sharedTime, mode = quiz) {
     return
   }
   next()
+  if (leavingTrivia) map.resize()
 }
 
 function guess(point) {
   if (quiz.panorama) return placePin(point)
-  if (quiz.typing) return
+  if (quiz.typing || quiz.choose || round.triviaAnswer) return
   if (feedbackTimer || round.result || ended || !$('#featureCard').hidden || $('dialog[open]') || !map.canGuess(point)) return
   const country = round.target
   const hit = !quiz.data.physical && map.hit(country, point)
@@ -514,6 +542,7 @@ function guess(point) {
   map.reveal(answer, location, nearest)
   chime(correct ? [523, 784] : [294, 220])
   if (quiz.data.physical) return
+  if (quiz.trivia) return showTrivia(answer)
   showPoints(answer)
   if (quiz.capital && country.capital !== country.name) {
     const label = answerLabel(country, true)
@@ -532,7 +561,7 @@ function guess(point) {
 }
 
 function skip() {
-  if (skipButton.disabled || round.result || !$('#featureCard').hidden) return
+  if (quiz.trivia || skipButton.disabled || round.result || !$('#featureCard').hidden) return
   started = true
   syncClock()
   round.skip()
@@ -560,6 +589,8 @@ function finish() {
   if (quiz.panorama) return finishPanorama()
   map.highlight = null
   map.drawOverlay = null
+  $('#triviaCard').hidden = true
+  if (quiz.trivia) updateLearningLinks()
   $('#typePrompt').hidden = true
   $('#featureCard').hidden = true
   clearTimeout(feedbackTimer)
@@ -595,14 +626,14 @@ function finish() {
     const close = round.answers.filter(a => a.points === MAX_POINTS).length
     $('#capitalSummary').textContent = '★ ' + pointsFormat.format(bonus) + ' capital bonus pts · ' + close + ' within ' + CAPITAL_RADIUS + ' km'
   }
-  $('#detail').textContent = (quiz.typing ? quiz.label+' · ' : quiz.capital ? 'Capital clues · ' : '') + missed.length + ' missed · ' +
+  $('#detail').textContent = (quiz.typing || quiz.trivia ? quiz.label+' · ' : quiz.capital ? 'Capital clues · ' : '') + missed.length + ' missed · ' +
     (remaining ? remaining + ' unplayed · ' : '') + duration
   $('#best').hidden = true
   $('#best').open = false
   if (!remaining && !round.practice && !round.shared && !round.sample) {
     try {
       const key = quiz.data.physical ? 'features-' + quiz.filter : quiz.id === 'world' ? round.total :
-        quiz.key === 'world' ? quiz.id + '-' + round.total : quiz.id
+        quiz.key === 'world' || quiz.trivia ? quiz.id + '-' + round.total : quiz.id
       const found = saveBest('borderless.best.' + key, round.found, seconds())
       const pointsKey = round.capitalScoring ? 'world-capital-bonus-' + round.total : key
       const points = saveBest('borderless.best.points.' + pointsKey, round.points, seconds())
@@ -687,6 +718,10 @@ for (const dialog of document.querySelectorAll('dialog')) {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#results').open && !$('dialog:modal')) $('#results').close()
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || ended || $('dialog[open]')) return
+  if (quiz.trivia && !e.target.closest('a,button')) {
+    if (e.key === 'Enter') advanceTrivia()
+    if (/^[1-4]$/.test(e.key) && !round.triviaAnswer) $('#triviaChoices').children[+e.key-1]?.click()
+  }
   if (e.key === 'Enter' && !$('#featureCard').hidden && !e.target.closest('a,button')) advanceFeature()
   if (e.key.toLowerCase() === 's' && !quiz.panorama && !quiz.typing) skip()
 })
@@ -764,6 +799,7 @@ async function loadGame() {
 if (matchMedia('(pointer: coarse)').matches) $('#zoomTip').textContent = 'Pinch to zoom'
 initPanorama()
 initTyping()
+initTrivia()
 loadGame()
 initTeams()
 initSharing()

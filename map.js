@@ -238,7 +238,7 @@ class Globe {
     // The photo replaces the prompt without resizing the canvas. Keep
     // the globe centered in the remaining space, including after rotation.
     new ResizeObserver(() => {
-      if (this.data.physical || this.drawOverlay) this.resize()
+      if (this.data.physical || this.drawOverlay || document.body.classList.contains('trivia-mode')) this.resize()
     }).observe(document.querySelector('.dock'))
     this.resize()
   }
@@ -668,14 +668,14 @@ class Globe {
 
   paintCountries(ctx, moving) {
     let stripes
-    for (const { country, correct } of this.answers) {
+    for (const { country, correct, color } of this.answers) {
       const pieces = this.level.countries.get(country.id)
       const shape = this.path(pieces)
       const dot = new Path2D()
       this.answeredDot(dot, country)
       if (extraIslands[country.id]) this.answeredDot(dot, extraIslands[country.id])
       const perfect = this.perfect.has(country.region)
-      ctx.fillStyle = perfect ? '#b2f55b' : correct ? '#52d5a1' : '#ff8274'
+      ctx.fillStyle = color ?? (perfect ? '#b2f55b' : correct ? '#52d5a1' : '#ff8274')
       ctx.fill(shape, 'evenodd')
       ctx.fill(dot)
       this.played.set(country.id, { shape, dot })

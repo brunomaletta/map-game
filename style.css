@@ -983,7 +983,7 @@ main:has(#results[open]) .zoomed .legend {
 }
 
 /* World Features */
-#featuresPreview {
+#featuresPreview, #triviaPreview {
   grid-row: 1 / 3;
   width: 100%;
   aspect-ratio: 148 / 124;

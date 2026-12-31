@@ -1,5 +1,4 @@
 /* Where am I? */
-#mapPicker .maps .where-choice { grid-column: span 2; }
 .where-choice i {
   background: linear-gradient(135deg,#24376622,#442e2a11),url(assets/scene-preview.webp) center/cover;
   grid-row: 1/3; width:100%; aspect-ratio:1.6; border-radius:7px;

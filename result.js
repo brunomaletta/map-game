@@ -4,7 +4,8 @@
 // world/name links byte-for-byte stable and always decode them as such.
 // Version 4 is for World country names with variable capital bonuses.
 const quizIds = ['world', 'capitals', 'china', 'china-capitals', 'brazil', 'brazil-capitals',
-  'canada', 'canada-capitals', 'australia', 'australia-capitals', 'features']
+  'canada', 'canada-capitals', 'australia', 'australia-capitals', 'features',
+  'trivia', 'trivia-fact', 'trivia-daily', 'trivia-fact-daily']
 // Version 5 uses the same board IDs for typed answers, without miss distances.
 // Version 6 wraps a world format (2–5) with the 197-place roster. Inserting
 // EH into the old sorted list would shift every country index after Egypt.
@@ -13,7 +14,7 @@ function originalWorld(countries) {
   return countries.filter(c => c.id !== 'EH')
 }
 function validQuizId(id) {
-  return quizIds.includes(id) || (id.startsWith('type-') && id !== 'type-features' && quizIds.includes(id.slice(5)))
+  return quizIds.includes(id) || (id.startsWith('type-') && id !== 'type-features' && !id.startsWith('type-trivia') && quizIds.includes(id.slice(5)))
 }
 const resultModes = ['solo', 'practice', 'sample', 'alternate', 'grouped']
 
@@ -53,6 +54,7 @@ async function encodeResult(game, time, countries) {
   const ids = (game.legacyCountries || countries).map(c => c.id).sort()
   const teams = game instanceof TeamMatch
   const mode = teams ? game.turnOrder : game.sample ? 'sample' : game.practice ? 'practice' : 'solo'
+  const trivia = game.quizId?.startsWith('trivia')
   const typing = game.quizId?.startsWith('type-')
   const quiz = quizIds.indexOf(typing ? game.quizId.slice(5) : game.quizId ?? 'world')
   const capitals = game.capitalScoring
@@ -82,6 +84,7 @@ async function encodeResult(game, time, countries) {
       if (!answer) continue
       put(+answer.correct, 1)
       if (typing) continue
+      if (trivia && !Number.isFinite(answer.km)) { put(32766,15); continue }
       if (answer.correct) {
         if (capitals) put(answer.km, 15)
         continue
@@ -119,7 +122,7 @@ async function encodeResult(game, time, countries) {
       }
       return pool.filter(id => chosen.has(id))
     }
-    const selected = mode === 'practice' ? subset(ids, new Set(game.countries.map(c => c.id))) : ids
+    const selected = mode === 'practice' || trivia ? subset(ids, new Set(game.countries.map(c => c.id))) : ids
     const played = subset(selected, new Set(game.answers.map(a => a.country.id)))
     const misses = new Map(game.answers.filter(a => !a.correct).map(a => [a.country.id, a.points]))
     for (const id of subset(played, misses)) put(misses.get(id), 10)
@@ -130,6 +133,11 @@ async function encodeResult(game, time, countries) {
       put(+full, 1)
       if (!full) for (const id of played) if (hits.has(id)) put(hits.get(id), 7)
     }
+  }
+  // Two bits per country preserve the original facts for retries.
+  if (trivia) {
+    const selected = teams ? game.turns.map(t => t.country) : game.countries
+    for (const id of selected.map(c => c.id).sort()) put(game.facts[id],2)
   }
   const sum = checksum(bytes)
   bytes.push(sum >> 8, sum & 255)
@@ -158,17 +166,18 @@ function unpackResult(bytes, countries, maps, version) {
   const capitals = version === 4
   checkResult(quiz < quizIds.length)
   checkResult(!expanded || quiz <= 1)
-  checkResult(!typing || quizIds[quiz] !== 'features')
+  const trivia = quizIds[quiz].startsWith('trivia')
+  checkResult(!typing || (!trivia && quizIds[quiz] !== 'features'))
   let filter
   if (quizIds[quiz] === 'features') {
     filter = read(10)
     countries = featureDeck(features, filter)
     checkResult(countries.length)
-  } else if (quiz >= 2) {
+  } else if (!trivia && quiz >= 2) {
     const key = quizIds[quiz].split('-')[0]
     checkResult(maps?.[key]?.countries)
     countries = maps[key].countries
-  } else if (!expanded) countries = originalWorld(countries)
+  } else if (!expanded && !trivia) countries = originalWorld(countries)
   const mode = resultModes[read(3)]
   checkResult(version !== 3 || quiz)
   checkResult(version === 2 || mode !== 'sample')
@@ -202,11 +211,12 @@ function unpackResult(bytes, countries, maps, version) {
       }
       if (typing) return [id, undefined, team]
       let km = read(15)
+      if (trivia && km === 32766) return [id, undefined, team]
       if (km === 32767) km = new DataView(Uint8Array.from({length: 8}, () => read()).buffer).getFloat64(0)
       checkResult(km >= 0)
       return [id, km, team]
     })
-    game = restoreTurns(mode, names, turns, countries, capitalDistances, typing)
+    game = restoreTurns(mode, names, turns, countries, capitalDistances, typing || trivia)
   } else {
     function subset(items) {
       const count = read()
@@ -225,7 +235,7 @@ function unpackResult(bytes, countries, maps, version) {
       }
       return items.filter((_, i) => indices.has(i) !== invert)
     }
-    const selected = mode === 'practice' ? subset(pool) : pool
+    const selected = mode === 'practice' || trivia ? subset(pool) : pool
     checkResult(selected.length)
     const played = new Set(subset(selected))
     const misses = new Map(subset([...played]).map(country => [country, read(10)]))
@@ -245,6 +255,14 @@ function unpackResult(bytes, countries, maps, version) {
         checkResult(bonus <= MAX_POINTS - COUNTRY_POINTS)
         game.record({country, correct: true, points: COUNTRY_POINTS + bonus, bonus, km: null})
       } else game.answer(true)
+    }
+  }
+  if (trivia) {
+    const selected = game.turns ? game.turns.map(t => t.country) : game.countries
+    game.facts = {}
+    for (const id of selected.map(c => c.id).sort()) {
+      game.facts[id] = read(2)
+      checkResult(game.facts[id] < 3)
     }
   }
   const padding = data.length * 8 - offset

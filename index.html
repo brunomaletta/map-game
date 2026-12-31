@@ -9,6 +9,7 @@
   <link rel="icon" href="assets/globe.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="panorama.css">
+  <link rel="stylesheet" href="trivia.css">
   <script defer src="assets/flags.js"></script>
   <script defer src="assets/geo.js"></script>
   <script defer src="assets/world.js"></script>
@@ -25,6 +26,8 @@
   <script defer src="share.js"></script>
   <script defer src="panorama.js"></script>
   <script defer src="typing.js"></script>
+  <script defer src="assets/trivia.js"></script>
+  <script defer src="trivia.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -127,6 +130,31 @@
     </aside>
 
     <div class="dock">
+      <section id="triviaCard" aria-label="Country trivia" hidden>
+        <div class="trivia-bar">
+          <span id="triviaStep" class="label gold"></span>
+          <button class="learning-link" data-learning></button>
+        </div>
+        <div id="triviaQuestion">
+          <h2 id="triviaClue"></h2>
+          <div id="triviaChoices"></div>
+          <button id="triviaPass" class="secondary">Reveal answer</button>
+        </div>
+        <div id="triviaReveal" aria-live="polite" hidden>
+          <button id="expandTrivia" aria-label="View larger picture and credits"><img id="triviaPhoto" alt=""></button>
+          <div class="trivia-story">
+            <div id="triviaOutcome"></div>
+            <h2 id="triviaPlace"></h2>
+            <p id="triviaText"></p>
+            <p id="triviaCorrection"></p>
+          </div>
+          <div class="trivia-footer">
+            <a id="triviaSource" target="_blank" rel="noopener noreferrer">Learn more ↗</a>
+            <button id="triviaCredits">Image credit</button>
+            <button id="triviaNext" class="primary"></button>
+          </div>
+        </div>
+      </section>
       <form id="typePrompt" hidden autocomplete="off">
         <div id="typeFields">
           <label for="typedName" class="label gold" id="typeLabel"></label>
@@ -220,6 +248,7 @@
         <span><strong id="finalAccuracy"></strong> accuracy</span>
       </div>
       <p id="capitalSummary" class="gold" hidden></p>
+      <button class="learning-link" data-learning hidden></button>
       <div id="regionResults"></div>
       <details id="best" hidden>
         <summary>Personal bests</summary>
@@ -233,6 +262,16 @@
     </dialog>
   </main>
 
+  <dialog id="learning" class="team-dialog" aria-labelledby="learningTitle">
+    <button class="icon dismiss" aria-label="Close" data-close>×</button>
+    <div class="label gold">Country Trivia · Solo</div>
+    <h2 id="learningTitle">Learning globe</h2>
+    <div id="learningStats"></div>
+    <canvas id="learningMap" width="680" height="600" aria-label="Your progress by country. Drag or use arrow keys to rotate." tabindex="0"></canvas>
+    <div id="learningLegend"></div>
+    <p id="learningNote"></p>
+    <details><summary>Review facts you’ve seen</summary><div id="notebook"></div></details>
+  </dialog>
   <dialog id="photoViewer" aria-labelledby="photoTitle">
     <button class="icon dismiss" aria-label="Close photo" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
     <h2 id="photoTitle"></h2>
@@ -258,9 +297,13 @@
             <input type="radio" name="board" value="features">
             <span><img id="featuresPreview" alt=""><strong>World Features</strong><small>160 places · Photos</small></span>
           </label>
+          <label>
+            <input type="radio" name="board" value="trivia">
+            <span><img id="triviaPreview" alt=""><strong>Country Trivia</strong><small>591 facts · Photos</small></span>
+          </label>
           <label class="where-choice">
             <input type="radio" name="board" value="where">
-            <span><i aria-hidden="true"></i><strong>Where am I?</strong><small>Explore 360° scenes and drop a pin</small></span>
+            <span><i aria-hidden="true"></i><strong>Where am I?</strong><small>360° scenes</small></span>
           </label>
           <label>
             <input type="radio" name="board" value="china">
@@ -302,6 +345,26 @@
           <label><input type="radio" name="clue" value="capital"><span>Capital city</span></label>
         </div>
       </fieldset>
+      <div id="triviaOptions" hidden>
+        <fieldset class="turn-order">
+          <legend class="label">Trivia mode</legend>
+          <div>
+            <label><input type="radio" name="triviaMode" value="trivia" checked><span>Guess the country</span></label>
+            <label><input type="radio" name="triviaMode" value="trivia-fact"><span>Guess the fact</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="turn-order">
+          <legend class="label">Solo questions</legend>
+          <div>
+            <label><input type="radio" name="triviaCount" value="5"><span>5</span></label>
+            <label><input type="radio" name="triviaCount" value="10" checked><span>10</span></label>
+            <label><input type="radio" name="triviaCount" value="20"><span>20</span></label>
+            <label><input type="radio" name="triviaCount" value="197"><span>All</span></label>
+            <label><input type="radio" name="triviaCount" value="daily"><span>Daily</span></label>
+          </div>
+        </fieldset>
+        <button type="button" class="learning-link" data-learning></button>
+      </div>
       <div id="featureOptions" hidden>
         <fieldset class="turn-order">
           <legend class="label">Difficulty</legend>
@@ -509,6 +572,8 @@
     <p>In <b class="gold">Where am I?</b>, pick a country to see only its map. Turn on <b>Mix countries</b> to combine several on the globe. Drag the 360° photo to look around. Turn off HD to save data.</p>
     <p>Choose Place a pin, tap the map and lock in your guess. Go back to Scene as often as you like. Earn 1,000 points within 25 km. The score halves every 1,500 km beyond that.</p>
     <p>Teams see the same scene. Look away while another team places its pin. Guesses and points appear together after the last turn. An optional timer locks your current pin when time runs out. No pin earns zero.</p>
+    <p><b class="gold">Country Trivia</b> has three facts per place. Find the country on the globe for 1,000 points or partial credit for a near miss. In Guess the fact, pick the true statement for 1,000 points. A wrong choice or reveal earns zero. Read the answer at your own pace.</p>
+    <p>Solo progress is saved in this browser. Daily mixes five new questions with five reviews when available. Missed facts return sooner. Teams can choose their own question counts without changing solo progress.</p>
     <p>Choose <b class="gold">World Features</b> to find rivers, straits, peaks and more. Zoom in for smaller lakes and waterways. Guess on land or water. A direct hit earns 1,000 points anywhere inside an outline, within 2 km of a river or canal, or within 5 km of a summit.</p>
     <p>Distance to the nearest part of the feature earns 900 points at 10 km, 800 at 50 km, 700 at 100 km, 400 at 500 km and 200 at 1,000 km. The clock pauses while you read. Tap a picture for a larger view and credits.</p>
     <p>Use the map menu to choose the world, China, Brazil, Canada or Australia. Drag to move the map. Click the named country, province, state or territory. Water and previously colored areas don’t count.</p>
